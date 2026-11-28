@@ -4,8 +4,18 @@ umask 077
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 node_binary=$(command -v node)
 repository_dir=$(git -C "$project_dir" rev-parse --path-format=absolute --git-common-dir)
-if [[ "$repository_dir" != /home/deck/Projects/tag.analysis.tw/.git || "$node_binary" != /home/deck/.local/bin/node ]]; then
-  echo 'This service unit targets skyhong-SM. Adjust the runtime paths for another host.' >&2
+# The units run /home/deck/.local/bin/node (on sky-server /home/deck links to
+# /home/sky); build with the same binary.
+if [[ $(readlink -f "$node_binary") != $(readlink -f /home/deck/.local/bin/node) ]]; then
+  echo 'Put /home/deck/.local/bin first on PATH: the services run that node.' >&2
+  exit 1
+fi
+# The main checkout (the repository a detached deploy worktree belongs to)
+# holds the production .env the services read: /home/deck/Projects/tag.analysis.tw
+# on skyhong-SM, /srv/tag-observe/app on sky-server.
+checkout_dir=$(dirname -- "$repository_dir")
+if [[ ! -f "$checkout_dir/.env" ]]; then
+  echo "No production .env in $checkout_dir; the services would start without their configuration." >&2
   exit 1
 fi
 cd "$project_dir"
@@ -18,7 +28,9 @@ if [[ "$commit_id" != "$(git rev-parse origin/main)" ]]; then
   echo 'Push the scanned checkpoint to origin/main before deployment.' >&2
   exit 1
 fi
-release_root=/home/deck/.local/share/tag-analysis
+# Resolved: npm 11 rejects `npm ci --prefix` through the /home/deck symlink
+# ("Missing: .staging-…@0.1.0 from lock file").
+release_root=$(realpath -m /home/deck/.local/share/tag-analysis)
 release_dir="$release_root/releases/$commit_id"
 available_bytes=$(node -e "const s=require('node:fs').statfsSync('/home');process.stdout.write(String(s.bavail*s.bsize))")
 if (( available_bytes < 40 * 1024 * 1024 * 1024 )); then
@@ -26,6 +38,19 @@ if (( available_bytes < 40 * 1024 * 1024 * 1024 )); then
   exit 1
 fi
 mkdir -p "$release_root/releases" "$HOME/.config/systemd/user"
+# The release smoke test starts the release's own Playwright Chromium; the
+# browser lives in ~/.cache/ms-playwright, which hosts lose on cache clean-ups.
+# A no-op when the matching build is already there.
+install_browser() {
+  node "$1/node_modules/playwright/cli.js" install chromium-headless-shell
+}
+# Units name the skyhong-SM checkout; point them at this host's.
+install_unit() {
+  local target="$HOME/.config/systemd/user/$(basename -- "$1")"
+  sed "s#/home/deck/Projects/tag.analysis.tw#$checkout_dir#g" "$1" > "$target.tmp"
+  chmod 644 "$target.tmp"
+  mv -f -- "$target.tmp" "$target"
+}
 exec 9>"$release_root/deploy.lock"
 flock -n 9 || { echo 'Another preview deployment is running.' >&2; exit 1; }
 if [[ ! -d "$release_dir" ]]; then
@@ -56,12 +81,14 @@ JS
   ln -s "$release_root/next-cache" "$staging_dir/web/.next/standalone/web/.next/cache"
   rm -rf "$staging_dir/web/node_modules" "$staging_dir/web/.next/cache"
   printf '%s\n' "$commit_id" > "$staging_dir/COMMIT"
+  install_browser "$staging_dir"
   node "$project_dir/tools/release-smoke.js" "$staging_dir"
   chmod -R a-w "$staging_dir"
   mv -- "$staging_dir" "$release_dir"
   staging_dir=''
 else
   [[ $(cat "$release_dir/COMMIT") == "$commit_id" ]] || { echo 'Release identity mismatch.' >&2; exit 1; }
+  install_browser "$release_dir"
   node "$project_dir/tools/release-smoke.js" "$release_dir"
 fi
 
@@ -104,10 +131,9 @@ trap rollback EXIT
 ln -s -- "$release_dir" "$release_root/.current-next-$$"
 mv -Tf -- "$release_root/.current-next-$$" "$release_root/current"
 switched=1
-install -m 644 "$project_dir/runtime/tag-analysis.service" "$unit_path"
-install -m 644 "$project_dir/runtime/tag-worker.service" "$HOME/.config/systemd/user/tag-worker.service"
-install -m 644 "$project_dir/runtime/tag-web.service" "$HOME/.config/systemd/user/tag-web.service"
-install -m 644 "$project_dir/runtime/tag-backup.service" "$project_dir/runtime/tag-backup.timer" "$HOME/.config/systemd/user/"
+for unit in tag-analysis.service tag-worker.service tag-web.service tag-backup.service tag-backup.timer; do
+  install_unit "$project_dir/runtime/$unit"
+done
 systemctl --user daemon-reload
 systemctl --user enable tag-analysis.service tag-worker.service tag-web.service tag-backup.timer
 systemctl --user restart tag-web.service tag-worker.service

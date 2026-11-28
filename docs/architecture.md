@@ -125,6 +125,8 @@ npm test && npm run typecheck && npm run lint
 3. push 到 `origin/main`。
 4. `scripts/install-service.sh`：工作目錄必須乾淨且等於 `origin/main`；以 commit 建立固定 release（`~/.local/share/tag-analysis/releases/<commit>`）、建置 Next、切換並重啟服務。
 
+`PATH` 須以 `/home/deck/.local/bin` 開頭（服務用這個 node）。腳本不綁主機：systemd unit 裡的 checkout 路徑會換成部署 worktree 所屬的主 checkout（skyhong-SM 為 `/home/deck/Projects/tag.analysis.tw`，sky-server 為 `/srv/tag-observe/app`），服務讀那裡的 `.env`；主 checkout 沒有 `.env` 就拒絕部署。release 目錄用實際路徑（sky-server 的 `/home/deck` 是指向 `/home/sky` 的 symlink，npm 11 經 symlink 執行 `npm ci --prefix` 會誤報 lock 不同步）。smoke test 前會用 release 自己的 Playwright 補裝 Chromium headless shell（已裝則略過）。
+
 其他 session 有未提交修改時，可在同一個 repository 建立乾淨的 detached worktree，從該 worktree 執行部署腳本。仍需先掃描並 push 該 commit，且部署版本必須等於 `origin/main`。腳本會檢查 standalone 目錄內每個媒體 PNG 是否與 manifest 的版本相符；切換失敗時會將網頁、爬蟲與 API 一起切回前一版本。
 
 回退：重新部署前一個 commit（release 目錄保留）；`systemctl --user stop tag-worker.service` 停止所有排程，既有資料仍可讀。
