@@ -1,12 +1,12 @@
 import { and, desc, eq, gte, max, or } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { type TagPersonStatus, tagAvatarCandidates, tagPeople, tagPeopleLog, tagStats } from '../db/schema.ts';
+import { type TagPersonStatus, tagAvatarCandidates, tagPeople, tagPeopleLog, tagPictureVotes, tagStats } from '../db/schema.ts';
 import { submitPicture } from '../pictures/submissions.ts';
 import { selectDiscoveryEntries } from '../v1/ranking-discovery.ts';
 import { loadRanking } from '../v1/routes.ts';
 import { inspect, quality, renderAvatar, sameFace, sameShot, type Verdict } from './portrait.ts';
 import { alignFace, cosine, decode, embed, type Rgb } from './vision.ts';
-import { candidateFiles, download, type FileInfo, fileInfo, findPerson } from './wikidata.ts';
+import { candidateFiles, download, type FileInfo, fileInfo, findPerson, personById } from './wikidata.ts';
 
 // One person tag → Wikidata person → best Commons photos → sketch avatars
 // (docs/tag-avatars.md). Every photo that passes is scored; the best is
@@ -55,14 +55,29 @@ async function reference(seen: Seen[]) {
   return best;
 }
 
-export async function processTag(db: Db, tag: string, { log = (() => {}) as Log, force = false } = {}) {
+/**
+ * An admin's pick among namesakes (`qid`, e.g. the politician 吳宗憲 rather
+ * than the better-known entertainer) is kept in the note, so later runs,
+ * `--force` included, look up that person instead of searching again.
+ */
+export const PINNED = /^管理員指定 (Q\d+)/;
+
+export async function processTag(
+  db: Db,
+  tag: string,
+  { log = (() => {}) as Log, force = false, qid }: { log?: Log; force?: boolean; qid?: string } = {},
+) {
   const [prior] = await db.select().from(tagPeople).where(eq(tagPeople.tag, tag));
   if (prior?.status === 'nonhuman') return { tag, status: prior.status, skipped: true };
   // An admin's choice and readers' votes (docs/tag-pictures.md) outlive re-runs.
-  if (prior && !force && (prior.status === 'chosen' || prior.status === 'hidden' || prior.status === 'voted'))
+  if (prior && !force && !qid && (prior.status === 'chosen' || prior.status === 'hidden' || prior.status === 'voted'))
     return { tag, status: prior.status, skipped: true };
   const now = new Date();
-  const person = await findPerson(tag);
+  const pinned = qid ?? prior?.note?.match(PINNED)?.[1] ?? null;
+  const person = pinned ? await personById(pinned, tag) : await findPerson(tag);
+  if (qid && !person) throw Error(`${qid} is not a human on Wikidata`);
+  // Votes name candidate ranks of the previous person's photos.
+  const switched = !!person && !!prior?.wikidataId && prior.wikidataId !== person.qid;
   const save = async (status: TagPersonStatus, note: string | null, rows: (typeof tagAvatarCandidates.$inferInsert)[], show = true) => {
     const row = {
       tag,
@@ -70,8 +85,9 @@ export async function processTag(db: Db, tag: string, { log = (() => {}) as Log,
       label: person?.label?.slice(0, 120) ?? null,
       description: person?.description?.slice(0, 255) ?? null,
       facts: person?.facts ?? null,
-      status,
-      note,
+      // The admin already chose this person: show the best photo without review.
+      status: pinned && (status === 'auto' || status === 'review') ? ('chosen' as const) : status,
+      note: pinned ? `管理員指定 ${pinned}${note ? `；${note}` : ''}`.slice(0, 120) : note,
       shownRank: rows.length && show ? 1 : null,
       checkedAt: now,
       reviewedBy: null,
@@ -83,10 +99,11 @@ export async function processTag(db: Db, tag: string, { log = (() => {}) as Log,
       await tx.insert(tagPeople).values(row).onDuplicateKeyUpdate({ set: row });
       await tx.delete(tagAvatarCandidates).where(eq(tagAvatarCandidates.tag, tag));
       if (rows.length) await tx.insert(tagAvatarCandidates).values(rows);
+      if (switched) await tx.delete(tagPictureVotes).where(and(eq(tagPictureVotes.tag, tag), eq(tagPictureVotes.kind, 'avatar')));
       return true;
     });
     if (!saved) return { tag, status: 'nonhuman' as const, skipped: true };
-    return { tag, qid: person?.qid ?? null, status, note, kept: rows.length };
+    return { tag, qid: person?.qid ?? null, status: row.status, note: row.note, kept: rows.length };
   };
   if (!person) return save('none', null, []);
 

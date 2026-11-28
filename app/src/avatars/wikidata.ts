@@ -99,6 +99,25 @@ export async function findPerson(tag: string): Promise<Person | null> {
   // better-known non-person among the exact matches, or as the top result, wins.
   const rival = (q: Entity | undefined) => q && !isHuman(q) && !ids(q.claims?.P31).some((c) => WIKIMEDIA.has(c)) && links(q) >= links(e);
   if ([...items, found[top]].some(rival)) return null;
+  return describe(e, tag, {
+    namesakes: humans.length - 1,
+    // 「川普」 is part of 「唐納·川普」, a name; 「天氣」 for 柏木由紀 is a nickname.
+    aliasOnly: hits.find((h) => h.id === e.id)?.match.type !== 'label' && !(pick(e.labels) ?? '').includes(tag),
+  });
+}
+
+/**
+ * The Wikidata person `qid`, chosen by an admin for `tag` when the automatic
+ * match picked a namesake (吳宗憲: the entertainer has the most articles, the
+ * news means the politician). Null unless the item is a human.
+ */
+export async function personById(qid: string, tag: string): Promise<Person | null> {
+  const e = (await entities([qid], 'labels|descriptions|aliases|claims|sitelinks'))[qid];
+  if (!e || !ids(e.claims?.P31).includes(HUMAN)) return null;
+  return describe(e, tag, { namesakes: 0, aliasOnly: false });
+}
+
+async function describe(e: Entity, tag: string, match: Pick<Person, 'namesakes' | 'aliasOnly'>): Promise<Person> {
   const c = e.claims ?? {};
   // Current posts have a start time (P580) and no end time (P582); undated
   // entries (川普 is still listed as a CEO) are not counted as current.
@@ -137,9 +156,7 @@ export async function findPerson(tag: string): Promise<Person | null> {
     },
     photos: strings(c.P18),
     categories: strings(c.P373),
-    namesakes: humans.length - 1,
-    // 「川普」 is part of 「唐納·川普」, a name; 「天氣」 for 柏木由紀 is a nickname.
-    aliasOnly: hits.find((h) => h.id === e.id)?.match.type !== 'label' && !(pick(e.labels) ?? '').includes(tag),
+    ...match,
   };
 }
 

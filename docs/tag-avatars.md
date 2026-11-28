@@ -28,7 +28,10 @@ worker 每日 04:40（`TAG_AVATARS_CRON`）跑 `tag-avatars`（`jobs/tag-avatars
 ```sh
 node --env-file=.env tools/tag-avatars.ts 賴清德 苗博雅   # 指定標籤
 node --env-file=.env tools/tag-avatars.ts --top 100       # 最近 7 天上過新聞排行（tag_stats 第 3 級）、30 天內沒查過的 100 個標籤
+node --env-file=.env tools/tag-avatars.ts 吳宗憲 --qid Q124293468   # 指定同名人物
 ```
+
+**指定同名人物**：自動比對取條目最多的一位，新聞說的可能是另一位（「吳宗憲」條目最多的是藝人，2026 年新聞說的是國民黨政治人物）。`--qid` 改用指定的 Wikidata 人物重新收集照片，第一名直接顯示（狀態 `chosen`），舊照片的票數清除。指定記在 `note`（「管理員指定 Q…」），之後重跑（含 `--force`）都查這個人，不再搜尋。
 
 `--force` 連同管理員選定、隱藏過或 30 天內查過的標籤一起重跑。Wikimedia API 一律帶描述性 User-Agent，遇到 429／5xx 會退避重試。
 
