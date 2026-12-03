@@ -234,7 +234,9 @@ export function registerRankingPools(
           nextCursor:
             next < m.eligibleTotal ? Buffer.from(JSON.stringify({ snapshotId: m.snapshotId, offset: next })).toString('base64url') : null,
         });
-      } catch {
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT' && (Date.parse(m.expiresAt) <= now().getTime() || store.retired(m.snapshotId)))
+          return reply.code(409).send({ error: 'snapshot expired; request new pool' });
         reply.code(503);
         note(req, reply, 'snapshot-page-unreadable');
         return reply.send({ error: 'ranking pool page unreadable', available: false, incompleteReason: 'snapshot-page-unreadable' });

@@ -162,6 +162,42 @@ describe('immutable complete API pagination and integrity', () => {
       await app.close();
     }
   });
+  it('keeps cursors on their original collection and reports retirement during a page read as expiry', async () => {
+    const { app, store, read, dir, clock } = await api(501);
+    try {
+      const original = (await app.inject(url)).json();
+      const first = (await app.inject(`/api/v1/ranking-pools/${original.snapshotId}?limit=499`)).json();
+      expect(first.entries).toHaveLength(499);
+      const continuation = `?limit=499&cursor=${first.nextCursor}`;
+      const nextUrl = `/api/v1/ranking-pools/${original.snapshotId}${continuation}`;
+
+      const result = await read.mock.results[0].value;
+      clock.at += 600_001;
+      read.mockResolvedValueOnce({ ...result, candidateTotal: 1, entries: result.entries.slice(0, 1) });
+      const updated = (await app.inject(url)).json();
+      expect(updated.eligibleTotal).toBe(1);
+      expect((await app.inject(`/api/v1/ranking-pools/${updated.snapshotId}${continuation}`)).statusCode).toBe(409);
+      const last = (await app.inject(nextUrl)).json();
+      expect(last).toMatchObject({ eligibleTotal: 501, offset: 499, nextCursor: null, checksum: original.checksum });
+      expect(last.entries.map((entry: { rank: number }) => entry.rank)).toEqual([500, 501]);
+
+      const page = store.page.bind(store);
+      vi.spyOn(store, 'page').mockImplementationOnce((manifest, offset, limit) => {
+        clock.at = Date.parse(manifest.expiresAt);
+        fs.mkdirSync(store.expiredRoot, { recursive: true });
+        fs.renameSync(store.dir(manifest.snapshotId), path.join(store.expiredRoot, manifest.snapshotId));
+        return page(manifest, offset, limit);
+      });
+      const expired = await app.inject(nextUrl);
+      expect(expired.statusCode).toBe(409);
+      expect(expired.json()).toEqual({ error: 'snapshot expired; request new pool' });
+      expect(expired.headers['cache-control']).toBe('no-store');
+    } finally {
+      await app.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(store.expiredRoot, { recursive: true, force: true });
+    }
+  });
   it('has gzip and retains all four credential no-store predicates', async () => {
     const { app } = await api(1);
     try {
