@@ -5,7 +5,7 @@ import { mediaCategoryDefs, mediaCategories as memberTable } from './db/schema.t
 
 // Media groups in the DB (藍營、綠營、新聞、科技與 3C…); media-catalog.json
 // only seeds an empty DB. Since 2026-10-24 the tags readers see come from
-// traffic.observe.tw (media-traffic/site-tags.ts) and only the camp groups are edited at
+// site.observe.tw (media-traffic/site-tags.ts) and only the camp groups are edited at
 // /admin/media/ (app/src/admin/routes.ts). The other groups are kept as they
 // were: the rankings, events and keyword peers still use them as analysis
 // cohorts (news, 3c…), and they are the rollback copy of the old tags.
@@ -38,7 +38,7 @@ export const SEED_LABELS: Record<string, string> = {
   partner: '新聞合作',
 };
 const ALL_LABEL = '所有媒體';
-/** Political lean: the only groups still edited in tag, never sent to traffic.observe.tw. */
+/** Political lean: the only groups still edited in tag, never sent to site.observe.tw. */
 export const CAMP_KEYS = ['blue', 'green'] as const;
 
 export type CategoryDef = { key: string; label: string; sort: number };

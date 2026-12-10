@@ -181,7 +181,7 @@ export async function buildApp(
   const own = db ? { db, close: async () => {} } : config.tagDbUrl ? createDb(config.tagDbUrl) : null;
   const labels = own ? keepMediaCategoriesFresh(own.db, { warn: (err) => app.log.warn({ err }, 'media labels refresh failed') }) : null;
   await labels?.ready;
-  // Non-political media tags from traffic.observe.tw (media-traffic/site-tags.ts); startup only waits for the saved copy.
+  // Non-political media tags from site.observe.tw (media-traffic/site-tags.ts); startup only waits for the saved copy.
   const tags = own ? keepMediaTagsFresh({ warn: (err) => app.log.warn({ err }, 'media tags refresh failed') }) : null;
   await tags?.restored;
   // Admin refetch crawls in this process too, so it reads the generated crawl rules (crawl/rules/state.ts).

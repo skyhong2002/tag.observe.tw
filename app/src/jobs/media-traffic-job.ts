@@ -21,7 +21,7 @@ import { syncFromService, type TrafficService, trafficService } from '../media-t
  * (經濟日報 on money.udn.com, 科技新報…) are fetched too, as are the article hosts
  * in media-traffic-hosts.json. Discovery sources, removed outlets and retired
  * domains are left out. Per outlet, since one outlet can publish on several
- * domains (traffic.observe.tw's site tags are keyed by domain, site-tags.ts).
+ * domains (site.observe.tw's site tags are keyed by domain, site-tags.ts).
  */
 export const publisherDomainsByMedia = () => {
   const skip = (media: string) => excludedMedia.has(media) || ['google_news', 'dongtaiwang'].includes(media);
@@ -59,7 +59,7 @@ export const publisherDomains = () => [...new Set([...publisherDomainsByMedia().
  * is left of the run's request budget goes to other services' lookups
  * (external.ts, docs/similarweb-requests.md); none while tag's run was
  * refused, still has outlets due, or a refusal is less than six hours old.
- * With traffic.observe.tw configured (service.ts) tag sends nothing to
+ * With site.observe.tw configured (service.ts) tag sends nothing to
  * Similarweb: it registers its outlets there and mirrors the result.
  */
 export async function runMediaTrafficJob(
@@ -76,7 +76,7 @@ export async function runMediaTrafficJob(
     const { updated, ...result } = await syncFromService(domains, await readLiveTraffic(), service, { request });
     await writeLiveTraffic(result);
     if (db) await saveTrafficHistory(db, result.domains);
-    return { via: 'traffic.observe.tw', domains: result.domains.length, updated, status: result.status, checkedAt: result.checkedAt };
+    return { via: 'site.observe.tw', domains: result.domains.length, updated, status: result.status, checkedAt: result.checkedAt };
   }
   const { updated, remaining, attempted, ...result } = await refreshTraffic(domains, await readLiveTraffic(), { request, pauseMs });
   await writeLiveTraffic(result);

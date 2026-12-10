@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { registerExternalTraffic } from './external-routes.ts';
 import { emptyTraffic } from './live.ts';
 import { emptyRadar } from './radar.ts';
-import { syncFromService, syncRadarFromService, trafficService } from './service.ts';
+import { siteServiceUrl, syncFromService, syncRadarFromService, trafficService } from './service.ts';
 
 const service = { url: 'http://127.0.0.1:18150', token: 'x'.repeat(40) };
 
@@ -14,7 +14,24 @@ describe('trafficService', () => {
       url: 'http://127.0.0.1:18150',
       token: 't',
     });
-    expect(() => trafficService({ TAG_TRAFFIC_SERVICE_URL: 'https://traffic.observe.tw', TAG_TRAFFIC_SERVICE_TOKEN: 't' })).toThrow();
+    expect(() => trafficService({ TAG_SITE_SERVICE_URL: 'https://site.observe.tw', TAG_SITE_SERVICE_TOKEN: 't' })).toThrow();
+  });
+
+  it('prefers TAG_SITE_SERVICE_* and still reads the old TAG_TRAFFIC_SERVICE_* names', () => {
+    expect(trafficService({ TAG_SITE_SERVICE_URL: 'http://127.0.0.1:18150', TAG_SITE_SERVICE_TOKEN: 'new' })).toEqual({
+      url: 'http://127.0.0.1:18150',
+      token: 'new',
+    });
+    expect(
+      trafficService({
+        TAG_SITE_SERVICE_URL: 'http://127.0.0.1:18151',
+        TAG_SITE_SERVICE_TOKEN: 'new',
+        TAG_TRAFFIC_SERVICE_URL: 'http://127.0.0.1:18150',
+        TAG_TRAFFIC_SERVICE_TOKEN: 'old',
+      }),
+    ).toEqual({ url: 'http://127.0.0.1:18151', token: 'new' });
+    expect(siteServiceUrl({ TAG_TRAFFIC_SERVICE_URL: ' http://127.0.0.1:18150 ' })).toBe('http://127.0.0.1:18150');
+    expect(siteServiceUrl({})).toBeUndefined();
   });
 });
 

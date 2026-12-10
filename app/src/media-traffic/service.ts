@@ -1,22 +1,27 @@
 import type { DomainTraffic, LiveTraffic } from './live.ts';
 import type { RadarDomain, RadarSnapshot } from './radar.ts';
 
-// traffic.observe.tw (its own repo and database, docs/similarweb-requests.md)
+// site.observe.tw (its own repo and database, docs/similarweb-requests.md)
 // takes over every data.similarweb.com request on this machine once
-// TAG_TRAFFIC_SERVICE_URL is set: the media-traffic job then hands it tag's
+// TAG_SITE_SERVICE_URL is set: the media-traffic job then hands it tag's
 // outlet list and mirrors back what it has stored, and /internal/similarweb
 // forwards blog's lookups there. Unset, tag calls Similarweb itself as before.
+
+type Env = Record<string, string | undefined>;
+/** TAG_SITE_SERVICE_*, falling back to the pre-rename TAG_TRAFFIC_SERVICE_* names that older .env files still use. */
+export const siteServiceUrl = (env: Env = process.env) => (env.TAG_SITE_SERVICE_URL || env.TAG_TRAFFIC_SERVICE_URL)?.trim() || undefined;
+const siteServiceToken = (env: Env) => env.TAG_SITE_SERVICE_TOKEN || env.TAG_TRAFFIC_SERVICE_TOKEN;
 
 export interface TrafficService {
   url: string;
   token: string;
 }
-export function trafficService(env: Record<string, string | undefined> = process.env): TrafficService | null {
-  const url = env.TAG_TRAFFIC_SERVICE_URL?.replace(/\/+$/, '');
-  const token = env.TAG_TRAFFIC_SERVICE_TOKEN;
+export function trafficService(env: Env = process.env): TrafficService | null {
+  const url = siteServiceUrl(env)?.replace(/\/+$/, '');
+  const token = siteServiceToken(env);
   if (!url || !token) return null;
   // Loopback only: the token must never leave the machine.
-  if (!/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(url)) throw Error('TAG_TRAFFIC_SERVICE_URL must be http://127.0.0.1:<port>');
+  if (!/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(url)) throw Error('TAG_SITE_SERVICE_URL must be http://127.0.0.1:<port>');
   return { url, token };
 }
 

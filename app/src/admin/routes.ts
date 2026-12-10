@@ -23,7 +23,7 @@ import {
   robotsObservations,
 } from '../db/schema.ts';
 import { CAMP_KEYS, categoriesOf, categoryDefs, refreshMediaCategories } from '../media-categories.ts';
-import { mediaTagDomains, mediaTags, TRAFFIC_SITE } from '../media-traffic/site-tags.ts';
+import { mediaTagDomains, mediaTags, SITE_ORIGIN } from '../media-traffic/site-tags.ts';
 import { iconUrl } from '../v1/icons.ts';
 import { articleDetail, hostOf, lookupUrl, outletSummary } from './lookup.ts';
 import { userActivity } from './user-activity.ts';
@@ -128,7 +128,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db, { requireAdmin
     return {
       media,
       categories: campDefs(),
-      trafficSite: TRAFFIC_SITE,
+      trafficSite: SITE_ORIGIN,
     };
   });
 
@@ -174,7 +174,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db, { requireAdmin
       definitions: campDefs(),
       logLabels: Object.fromEntries(categoryDefs().map((d) => [d.key, d.label])),
       ...tagsOf(media),
-      trafficSite: TRAFFIC_SITE,
+      trafficSite: SITE_ORIGIN,
       crawler: spec ? { group: spec.group, disabled: disabled().has(media), aggregator: Boolean(spec.discovery) } : null,
       runs,
       log,
@@ -244,7 +244,7 @@ export function registerAdminRoutes(app: FastifyInstance, db: Db, { requireAdmin
   // New tags are created on site.observe.tw now (media-traffic/site-tags.ts).
   app.post('/auth/admin/categories', async (request, reply) => {
     if (!(await admin(request, reply, true))) return reply;
-    return reply.code(410).send({ error: '媒體標籤改到網站雷達管理', manage: `${TRAFFIC_SITE}/sites/` });
+    return reply.code(410).send({ error: '媒體標籤改到網站雷達管理', manage: `${SITE_ORIGIN}/sites/` });
   });
 
   // 「重抓這一篇」: fetch the page now, inline, and report the stored result.

@@ -47,7 +47,7 @@ export function registerExternalTraffic(
     if (!requester) reply.code(404).send({ error: 'not found' });
     return requester;
   };
-  // With traffic.observe.tw configured, the same calls go there unchanged (it knows the same
+  // With site.observe.tw configured, the same calls go there unchanged (it knows the same
   // requester tokens), so blog keeps its address while the service owns the queue.
   const forward = async (request: FastifyRequest, reply: FastifyReply, svc: TrafficService) => {
     const response = await fetch(`${svc.url}${request.url}`, {

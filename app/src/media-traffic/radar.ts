@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { TrafficFetchError, trafficDomain } from './live.ts';
+import { siteServiceUrl } from './service.ts';
 
 export interface RadarDomain {
   domain: string;
@@ -22,8 +23,8 @@ export interface RadarSnapshot {
   domains: RadarDomain[];
 }
 export const radarToken = () => process.env.CLOUDFLARE_RADAR_API_TOKEN?.trim();
-/** Radar is available from tag's own token or, once configured, from traffic.observe.tw (service.ts), which holds the token. */
-export const radarConfigured = () => Boolean(radarToken() || process.env.TAG_TRAFFIC_SERVICE_URL?.trim());
+/** Radar is available from tag's own token or, once configured, from site.observe.tw (service.ts), which holds the token. */
+export const radarConfigured = () => Boolean(radarToken() || siteServiceUrl());
 export const radarFile = () => process.env.TAG_MEDIA_RADAR_FILE || join(homedir(), '.local/share/tag-analysis/media-radar.json');
 export const emptyRadar = (): RadarSnapshot => ({
   version: 1,

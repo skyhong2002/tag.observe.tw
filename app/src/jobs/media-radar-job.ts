@@ -6,7 +6,7 @@ import { publisherDomains } from './media-traffic-job.ts';
 
 /**
  * `db` records every Radar period in the snapshot (history.ts); the snapshot itself keeps only the latest.
- * With traffic.observe.tw configured, tag calls no Cloudflare API: the service fetches Radar for every
+ * With site.observe.tw configured, tag calls no Cloudflare API: the service fetches Radar for every
  * watched domain (tag's outlets included) and tag mirrors the latest period per outlet.
  */
 export async function runMediaRadarJob(
@@ -24,5 +24,5 @@ export async function runMediaRadarJob(
       result.error ||
         (result.status === 'unconfigured' ? 'Cloudflare Radar token is not configured' : 'No Cloudflare Radar rankings available'),
     );
-  return { ...(service ? { via: 'traffic.observe.tw' } : {}), domains: result.domains.length, checkedAt: result.checkedAt };
+  return { ...(service ? { via: 'site.observe.tw' } : {}), domains: result.domains.length, checkedAt: result.checkedAt };
 }

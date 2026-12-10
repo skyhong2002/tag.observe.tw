@@ -21,8 +21,8 @@ import { type TrafficService, trafficService } from './service.ts';
 // a file so a restart while traffic is down still has it; with neither, media
 // simply show no tags (the camp labels and every outlet still show).
 
-export const TRAFFIC_SITE = 'https://site.observe.tw';
-export const trafficSiteUrl = (domain: string) => `${TRAFFIC_SITE}/site/${encodeURIComponent(domain)}/#tags`;
+export const SITE_ORIGIN = 'https://site.observe.tw';
+export const siteTagsUrl = (domain: string) => `${SITE_ORIGIN}/site/${encodeURIComponent(domain)}/#tags`;
 const POLITICAL_TAGS = new Set(['藍', '綠', '藍營', '綠營', '藍營傾向', '綠營傾向', '藍營傾向媒體', '綠營傾向媒體']);
 
 interface TagItem {

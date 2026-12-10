@@ -28,6 +28,7 @@ import { runWritingJob, runWritingPeopleJob } from './jobs/writing-job.ts';
 import { LEGACY_OWNERSHIP_POLICY } from './legacy/ownership-policy.ts';
 import { keepMediaCategoriesFresh } from './media-categories.ts';
 import { radarConfigured } from './media-traffic/radar.ts';
+import { siteServiceUrl } from './media-traffic/service.ts';
 import { jobDuration, jobRuns as jobRunsMetric, metricsContentType, metricsText, snapshotAge, snapshotArticles } from './metrics.ts';
 import { archiveStoreFromEnv } from './nearline/store.ts';
 
@@ -140,8 +141,8 @@ await queue.upsertJobScheduler(
 if (radarConfigured()) {
   await queue.upsertJobScheduler(
     'media-radar-daily',
-    // traffic.observe.tw runs Radar from 03:35 (Taipei) for ~1000 domains, so mirror after it is done.
-    { pattern: process.env.MEDIA_RADAR_CRON || (process.env.TAG_TRAFFIC_SERVICE_URL ? '15 5 * * *' : '45 3 * * *') },
+    // site.observe.tw runs Radar from 03:35 (Taipei) for ~1000 domains, so mirror after it is done.
+    { pattern: process.env.MEDIA_RADAR_CRON || (siteServiceUrl() ? '15 5 * * *' : '45 3 * * *') },
     { name: 'media-radar', data: {}, opts: { removeOnComplete: 20, removeOnFail: 20 } },
   );
 } else await queue.removeJobScheduler('media-radar-daily');

@@ -6,11 +6,11 @@ import {
   keepMediaTagsFresh,
   mediaTags,
   mediaTagsFetchedAt,
+  SITE_ORIGIN,
   setMediaTagsForTest,
-  TRAFFIC_SITE,
+  siteTagsUrl,
   tagDomainsByMedia,
   tagsFromResponse,
-  trafficSiteUrl,
 } from './site-tags.ts';
 
 const service = { url: 'http://127.0.0.1:18150', token: 'x'.repeat(40) };
@@ -72,7 +72,7 @@ describe('keepMediaTagsFresh', () => {
     expect(JSON.parse(readFileSync(file, 'utf8')).domains['udn.com']).toEqual(['新聞']);
   });
 
-  it('keeps the last good snapshot when traffic.observe.tw fails', async () => {
+  it('keeps the last good snapshot when site.observe.tw fails', async () => {
     setMediaTagsForTest({ fetchedAt: '2026-10-24T00:00:00.000Z', domains: { 'udn.com': ['新聞'] } }, domains);
     const { request } = serving({ error: 'Not Found' }, 404);
     const warned: unknown[] = [];
@@ -84,7 +84,7 @@ describe('keepMediaTagsFresh', () => {
     expect(mediaTagsFetchedAt()).toBe('2026-10-24T00:00:00.000Z');
   });
 
-  it('starts from the saved file when traffic.observe.tw is down, and shows no tags with neither', async () => {
+  it('starts from the saved file when site.observe.tw is down, and shows no tags with neither', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'tag-site-tags-')), 'tags.json');
     const down = (async () => {
       throw Error('connect ECONNREFUSED');
@@ -139,8 +139,8 @@ describe('tagDomainsByMedia', () => {
 
 describe('public site links', () => {
   it('links directly to the renamed site and preserves the tag path and fragment', () => {
-    expect(TRAFFIC_SITE).toBe('https://site.observe.tw');
-    expect(trafficSiteUrl('news.ltn.com.tw')).toBe('https://site.observe.tw/site/news.ltn.com.tw/#tags');
-    expect(trafficSiteUrl('example.com/a?b')).toBe('https://site.observe.tw/site/example.com%2Fa%3Fb/#tags');
+    expect(SITE_ORIGIN).toBe('https://site.observe.tw');
+    expect(siteTagsUrl('news.ltn.com.tw')).toBe('https://site.observe.tw/site/news.ltn.com.tw/#tags');
+    expect(siteTagsUrl('example.com/a?b')).toBe('https://site.observe.tw/site/example.com%2Fa%3Fb/#tags');
   });
 });
