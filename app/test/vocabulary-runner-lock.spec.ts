@@ -39,7 +39,9 @@ it('waits for an overlapping run to release the writer lock instead of exiting b
   const d = await setup();
   const held = holdWriterLock(d);
   setTimeout(() => held.close(), 200);
-  await expect(runVocabulary(db, { directory: d, mode: 'reconcile', lockWaitMs: 5000 })).rejects.toBe(reached);
+  await expect(
+    runVocabulary(db, { directory: d, mode: 'reconcile', lockWaitMs: 5000, probe: async () => ({ status: 200, ttfbMs: 10 }) }),
+  ).rejects.toBe(reached);
 });
 
 it('stops waiting when the run is aborted', async () => {
