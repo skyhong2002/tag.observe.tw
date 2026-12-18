@@ -17,6 +17,7 @@ import { keepMediaTagsFresh } from './media-traffic/site-tags.ts';
 import { registerTaiwanShares } from './media-traffic/taiwan-share.ts';
 import { httpDuration, httpRequests, metricsContentType, metricsText, serviceRequests } from './metrics.ts';
 import { registerPictureRoutes } from './pictures/routes.ts';
+import { hiddenArticleId } from './public-article-visibility.ts';
 import { API_KEY_MAX_PER_MINUTE, API_MAX_PER_MINUTE, apiKeyLookup } from './reader/api-keys.ts';
 import { registerReaderRoutes } from './reader/routes.ts';
 import { serviceClients } from './service-clients.ts';
@@ -72,6 +73,7 @@ export async function buildApp(
     routerOptions: { maxParamLength: 8192, ignoreTrailingSlash: false, ignoreDuplicateSlashes: false },
   });
   const startedAt = Date.now();
+  const hiddenArticleIds = config.hiddenArticleIds ?? new Set();
   // The app listens on 127.0.0.1 only; public traffic arrives via cloudflared,
   // which always sets cf-connecting-ip. Local callers (Prometheus, Next SSR,
   // tools) never carry it.
@@ -81,6 +83,10 @@ export async function buildApp(
   // (added before the rate limiter so 429s carry it too).
   app.addHook('onRequest', async (request, reply) => {
     if (request.url.startsWith('/api/')) reply.header('access-control-allow-origin', '*');
+  });
+  app.addHook('preHandler', async (request, reply) => {
+    const path = request.url.split('?')[0];
+    if (hiddenArticleId(path, hiddenArticleIds) !== null) return reply.code(404).send({ error: 'article not found' });
   });
   // Apply after handlers and the limiter, including early 429 responses.
   // Header presence is enough: invalid credentials must not enter a shared cache.

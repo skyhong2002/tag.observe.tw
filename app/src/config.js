@@ -1,4 +1,9 @@
 import { loginConfig } from './auth/google-login.ts';
+import { parseHiddenArticleIds } from './public-article-visibility.ts';
+
+// Emergency public takedown. The records remain in `articles`; setting the
+// environment variable replaces this temporary default when the list changes.
+const DEFAULT_PUBLIC_HIDDEN_ARTICLE_IDS = '160061304,160061302,160107786';
 
 export function loadConfig(env = process.env) {
   const port = Number(env.PORT || 18130);
@@ -15,6 +20,7 @@ export function loadConfig(env = process.env) {
     port,
     tagDbUrl: env.TAG_DB_URL,
     uiOrigin: uiOrigin.origin,
+    hiddenArticleIds: parseHiddenArticleIds(env.PUBLIC_HIDDEN_ARTICLE_IDS ?? DEFAULT_PUBLIC_HIDDEN_ARTICLE_IDS),
     logLevel: env.LOG_LEVEL || 'info',
     login: loginConfig(env),
     adminer: adminerSecret ? { origin: adminerOrigin.origin, secret: adminerSecret } : null,
