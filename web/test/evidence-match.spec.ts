@@ -145,3 +145,17 @@ it.each([
 ])('does not rely on a generic action or conflicting amounts in %s and %s', (a, b) => {
   expect(matchEvidence([article(1, a)], [topic(b)]).groups).toHaveLength(0);
 });
+
+it('separates 竹北市 from 台北市 and does not locate 越南投資 in 南投', () => {
+  const a = article(1, '竹北市高鐵站附近大樓火警 消防出動');
+  const taipei = topic('台北市大樓火警 消防出動');
+  const hsinchu = topic('新竹縣竹北大樓火警 消防出動');
+  const result = matchEvidence([a], [taipei, hsinchu]);
+  expect(result.groups[0].matches.map((m) => m.topic)).toEqual([hsinchu]);
+  const vietnam = '台商赴越南投資設廠';
+  expect(matchEvidence([article(2, vietnam)], [topic(vietnam)]).groups[0].matches[0].reasons.join()).not.toContain('同提南投');
+});
+it('explains both cities in a genuine comparison', () => {
+  const result = matchEvidence([article(1, '雙北小內閣比一比')], [topic('雙北小內閣名單')]);
+  expect(result.groups[0].matches[0].reasons.join()).toContain('台北、新北');
+});

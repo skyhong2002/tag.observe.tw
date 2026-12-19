@@ -135,7 +135,7 @@ export function createTopicSource() {
     if (response.status === 429) {
       const retry = response.headers.get('retry-after') ?? '';
       const until = /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry);
-      pausedUntil = Math.max(pausedUntil, Date.now() + MINUTE, Number.isFinite(until) ? until : 0);
+      pausedUntil = Math.max(pausedUntil, Date.now() + MINUTE, Number.isFinite(until) ? Math.min(until, Date.now() + 60 * MINUTE) : 0);
     }
     return parsePage(await readJson(response), date, offset, limit);
   }

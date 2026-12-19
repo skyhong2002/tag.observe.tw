@@ -172,3 +172,13 @@ it('limits concurrent cold days, aborts a hung source and rejects oversized deco
   fetch.mockResolvedValueOnce(report([row], [], { padded: 'x'.repeat(2 * 1024 * 1024) }));
   expect((await load(['2026-12-15'])).status).toBe('unavailable');
 });
+
+it('bounds anomalously large Retry-After values to an hour', async () => {
+  vi.useFakeTimers();
+  const { fetch, load } = setup();
+  fetch.mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'retry-after': '99999999' } })).mockResolvedValueOnce(report());
+  expect((await load([date])).status).toBe('unavailable');
+  vi.advanceTimersByTime(3_600_001);
+  expect((await load([date])).status).toBe('empty');
+  expect(fetch).toHaveBeenCalledTimes(2);
+});

@@ -3,7 +3,7 @@ import type { Article, EvidenceGroup, Topic } from './evidence-types.mts';
 // The hour is an observation in 有影's digest, not the publication time of
 // any particular video. Either medium may cover a development first.
 const DAY = 24 * 60 * 60 * 1000;
-const regions = /台北|新北|基隆|桃園|新竹|苗栗|台中|彰化|南投|雲林|嘉義|台南|高雄|屏東|宜蘭|花蓮|台東|澎湖|金門|連江/g;
+const regions = /台北|新北|基隆|桃園|新竹|苗栗|台中|彰化|(?<!越)南投|雲林|嘉義|台南|高雄|屏東|宜蘭|花蓮|台東|澎湖|金門|連江/g;
 const countries = /美國|中國|日本|印度|南韓|北韓|俄羅斯|烏克蘭|菲律賓|新加坡|越南|德國|法國|英國|加拿大|澳洲|伊朗|以色列/g;
 const organizations = /台積電|輝達|微軟|谷歌|亞馬遜|英特爾|三星|民進黨|國民黨|民眾黨/g;
 const portfolios =
@@ -61,7 +61,8 @@ function analyze(title: string, date: string) {
     // phrases. A city in the publisher's name isn't necessarily the venue.
     .replace(/\s+[-–—|]\s*[^|]{1,48}(?:郵報|時報|日報|晚報|傳媒|電視台|新聞網?|生活網)(?:\s+[-–—|]\s*.{1,48})?\s*$/u, ' ')
     .replaceAll('臺', '台')
-    .replace(/(?<![新台雙])北市(?!場)/g, '台北市')
+    .replace(/(?:新竹縣)?竹北市?/g, '新竹縣竹北')
+    .replace(/(?<![新台雙竹])北市(?!場)/g, '台北市')
     .replace(/雙北/g, '台北 新北')
     .replace(/特朗普/g, '川普')
     .replace(/普京/g, '普丁')
@@ -187,7 +188,7 @@ function incompatible(a: Headline, b: Headline) {
 
 function compare(a: Headline, b: Headline, grouping: boolean) {
   if (!(Math.abs(a.at - b.at) <= DAY) || incompatible(a, b)) return;
-  const place = a.places.find((p) => b.places.includes(p));
+  const place = a.places.filter((p) => b.places.includes(p)).join('、');
   // A comparison can be evidence for each city, but must not join their news.
   if (grouping && (a.places.length > 1 || b.places.length > 1) && a.places.join() !== b.places.join()) return;
   if (grouping && (a.nations.length > 1 || b.nations.length > 1) && a.nations.join() !== b.nations.join()) return;
@@ -215,7 +216,7 @@ type Pair = NonNullable<ReturnType<typeof compare>>;
 function explain(a: Headline, b: Headline, pair: Pair) {
   const reasons = ['發稿與議題時段相距 24 小時內'];
   const uncertainties: string[] = [];
-  if (a.cabinet) reasons.push(`同談${pair.place ?? '地方'}人事`);
+  if (a.cabinet) reasons.push(`同談${pair.place || '地方'}人事`);
   else if (pair.event) reasons.push(`同談${pair.event}`);
   if (pair.place && !a.cabinet) reasons.push(`同提${pair.place}`);
   if (pair.phrases.length) reasons.push(`標題共用詞（含別稱）「${pair.phrases.slice(0, 3).join('」、「')}」`);
