@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CAMP_LABEL, FullBar } from '@/components/CampBar';
 import EventChart, { type EventSeriesPoint } from '@/components/EventChart';
+import EventEvidence from '@/components/EventEvidence';
 import EventTagCloud from '@/components/EventTagCloud';
 import KeywordFlow, { KeywordFlowLegend } from '@/components/KeywordFlow';
 import MediaHoverLink from '@/components/MediaHoverLink';
@@ -257,6 +258,7 @@ export default async function EventThreadPage({
         news.push(n);
       }
   const jump = [
+    ['evidence', '新聞與影片'],
     ...(leads.length > 0 ? ([['leads', '重點報導']] as const) : []),
     ['trend', '時間變化'],
     ['tags', '標籤'],
@@ -364,6 +366,8 @@ export default async function EventThreadPage({
           </nav>
         </div>
       </header>
+
+      <EventEvidence key={t.id} threadId={t.id} />
 
       {leads.length > 0 && (
         <section className="space-y-3">
