@@ -3,7 +3,9 @@ import type { Article, EvidenceGroup, Topic } from './evidence-types.mts';
 // The hour is an observation in 有影's digest, not the publication time of
 // any particular video. Either medium may cover a development first.
 const DAY = 24 * 60 * 60 * 1000;
-const regions = /台北|新北|基隆|桃園|新竹|苗栗|台中|彰化|(?<!越)南投|雲林|嘉義|台南|高雄|屏東|宜蘭|花蓮|台東|澎湖|金門|連江/g;
+// Don't split a preceding place/brand ending in 南 (河南投資, 華南投信).
+const regions =
+  /台北|新北|基隆|桃園|新竹|苗栗|台中|彰化|(?<![越河雲海華湖濟江嶺])南投|雲林|嘉義|台南|高雄|屏東|宜蘭|花蓮|台東|澎湖|金門|連江/g;
 const countries = /美國|中國|日本|印度|南韓|北韓|俄羅斯|烏克蘭|菲律賓|新加坡|越南|德國|法國|英國|加拿大|澳洲|伊朗|以色列/g;
 const organizations = /台積電|輝達|微軟|谷歌|亞馬遜|英特爾|三星|民進黨|國民黨|民眾黨/g;
 const portfolios =
@@ -61,7 +63,7 @@ function analyze(title: string, date: string) {
     // phrases. A city in the publisher's name isn't necessarily the venue.
     .replace(/\s+[-–—|]\s*[^|]{1,48}(?:郵報|時報|日報|晚報|傳媒|電視台|新聞網?|生活網)(?:\s+[-–—|]\s*.{1,48})?\s*$/u, ' ')
     .replaceAll('臺', '台')
-    .replace(/(?:新竹縣)?竹北市?/g, '新竹縣竹北')
+    .replace(/(?<!新)(?:新竹縣)?竹北市?/g, '新竹縣竹北')
     .replace(/(?<![新台雙竹])北市(?!場)/g, '台北市')
     .replace(/雙北/g, '台北 新北')
     .replace(/特朗普/g, '川普')

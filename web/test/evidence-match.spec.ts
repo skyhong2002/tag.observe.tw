@@ -159,3 +159,18 @@ it('explains both cities in a genuine comparison', () => {
   const result = matchEvidence([article(1, '雙北小內閣比一比')], [topic('雙北小內閣名單')]);
   expect(result.groups[0].matches[0].reasons.join()).toContain('台北、新北');
 });
+
+it.each(['河南投資案 台商關注', '雲南投資案 台商關注', '海南投資案 台商關注', '華南投信投資布局'])(
+  'does not invent a Nantou location across the word boundary in %s',
+  (title) => {
+    const { groups } = matchEvidence([article(1, title)], [topic(title)]);
+    expect(groups[0].matches[0].reasons.join()).not.toContain('同提南投');
+  },
+);
+
+it('preserves real Nantou locations and the North District of Hsinchu', () => {
+  const local = (title: string) => matchEvidence([article(1, title)], [topic(title)]).groups[0].matches[0].reasons.join();
+  expect(local('南投資源回收廠火警')).toContain('同提南投');
+  expect(local('新竹北區大樓火警')).not.toContain('竹北區');
+  expect(local('新竹北區大樓火警')).toContain('同提新竹');
+});
