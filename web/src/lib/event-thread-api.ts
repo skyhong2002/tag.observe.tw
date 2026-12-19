@@ -14,11 +14,11 @@ export const threadUrl = (id: string) => `${API_ORIGIN}/api/v1/events/threads/${
  * would tell the reader the event does not exist. Coverage and series are
  * optional extras: they fall back to null.
  */
-export async function fetchThreadPart<T>(id: string, part: '' | '/coverage' | '/series'): Promise<T | null> {
+export async function fetchThreadPart<T>(id: string, part: '' | '/coverage' | '/series', signal?: AbortSignal): Promise<T | null> {
   const url = `${threadUrl(id)}${part}`;
   const revalidate = part === '/series' ? 300 : 120;
   const load = async () => {
-    const res = await fetch(url, { next: { revalidate } });
+    const res = await fetch(url, { next: { revalidate }, signal });
     if (!res.ok) throw new ThreadStatus(res.status);
     return (await res.json()) as T;
   };
