@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { dayText } from '@/lib/taipei-time';
 import { type ComparisonData, sourceStatusLabels } from '@/lib/traffic-comparison.mts';
 import { CampBasis } from './events';
 import { inlineLink, methodHeading, methodList, methodTerm } from './styles';
@@ -63,7 +64,7 @@ export function MediaOverviewMethod({ camp = true }: { camp?: boolean }) {
           小時的抓取全部失敗；未啟用＝尚未啟用定期抓取、已停用或僅作為引用來源。各媒體頁標頭的狀態依同一規則，寫作持續收錄、近期無新文章、暫時無法更新、已停止收錄。
         </dd>
         <dt className={methodTerm}>藍綠</dt>
-        <dd>「偏藍」「偏綠」的標示與篩選，和首頁新聞量、事件頁的藍綠對照用同一份名單，由本站維護，不屬於 網站雷達的標籤。</dd>
+        <dd>「偏藍」「偏綠」的標示與篩選，和首頁的篇數占比、事件頁的藍綠對照用同一份名單，由本站維護，不屬於 網站雷達的標籤。</dd>
       </dl>
       {camp && <CampBasis />}
     </>
@@ -105,7 +106,7 @@ export type MediaSourcesStatus = Pick<
 const httpCode = (error: string | null) => error?.match(/HTTP \d+/)?.[0];
 function fetchState(status: keyof typeof sourceStatusLabels | null, checkedAt: string | null, error: string | null) {
   const code = httpCode(error);
-  return `${status ? sourceStatusLabels[status] : '尚未抓取'}${code ? `（${code}）` : ''}${checkedAt ? `，最近檢查 ${checkedAt.slice(0, 10)}` : ''}${
+  return `${status ? sourceStatusLabels[status] : '尚未抓取'}${code ? `（${code}）` : ''}${checkedAt ? `，最近檢查 ${dayText(checkedAt)}` : ''}${
     status && !['ok', 'pending'].includes(status) ? '；已有數值保留上次成功資料' : ''
   }。`;
 }
@@ -182,7 +183,7 @@ export function MediaSourcesMethod({
         ) : (
           'GeneHong 原始流量表單'
         )}
-        （由 Gene Hong 維護{sheet ? `，${sheet.retrievedAt.slice(0, 10)} 匯入` : ''}）的流量欄經逐筆比對，就是 Similarweb
+        （由 Gene Hong 維護{sheet ? `，${dayText(sheet.retrievedAt)} 匯入` : ''}）的流量欄經逐筆比對，就是 Similarweb
         的估算月造訪量以百萬為單位，因此本頁不另列。表單另有人工標記的分類欄，本站基準名單媒體的藍綠即依此標記（見下）；這不是 Similarweb
         的政治傾向評分。
       </p>
@@ -220,7 +221,7 @@ export function CrawlerMethod() {
     <>
       <h3 className={methodHeading}>新聞爬蟲</h3>
       <p>
-        「新聞爬蟲」列出各媒體的抓取方式、下載工具與程式碼；收錄篇數見
+        「新聞爬蟲」列出各媒體近 24 小時收錄是否正常；抓取方式、下載工具與程式碼在「顯示技術細節」。收錄篇數見
         <Link href="/media/" className={inlineLink}>
           媒體收錄概況
         </Link>
@@ -244,8 +245,8 @@ export function CrawlerMethod() {
         <dd>標籤可多選；同組符合任一標籤，不同組交叉篩選。點欄名可切換升冪／降冪。</dd>
         <dt className={methodTerm}>欄位</dt>
         <dd>
-          執行頻率按媒體個別設定；下次可爬取是最早允許巡查的時間（台北），實際開始仍受佇列影響。近期失敗包含近 24
-          小時巡查與內文抓取的部分失敗；累計收錄是本站爬蟲儲存的歷史紀錄（含專題頁，不含歷史匯入），探索平台計發現紀錄。
+          執行頻率按媒體個別設定；下次可爬取是最早允許巡查的時間（台北），實際開始仍受佇列影響。「近 24
+          小時」計巡查與內文抓取的次數，部分失敗也算：全部成功是「正常」，不到一半失敗是「偶有失敗」，一半以上是「常失敗」；累計收錄是本站爬蟲儲存的歷史紀錄（含專題頁，不含歷史匯入），探索平台計發現紀錄。
         </dd>
         <dt className={methodTerm}>議題／專題</dt>
         <dd>

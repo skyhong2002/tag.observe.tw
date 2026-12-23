@@ -4,11 +4,14 @@ import Image from 'next/image';
 import { Fragment, type ReactNode, useMemo, useState } from 'react';
 import FilterSuggestInput from '@/components/FilterSuggestInput';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
+import { secondaryAction } from '@/lib/action-styles';
 import { taipei } from '@/lib/api';
 import {
   type CrawlerGroup,
   type CrawlerSort,
   crawlerGroups,
+  crawlerState,
+  crawlerStateLabel,
   crawlerTags,
   emptyCrawlerFilters,
   type MediaCrawler,
@@ -19,6 +22,7 @@ import {
   topicSourceKindLabels,
 } from '@/lib/media-crawlers.mts';
 import { localMediaIcon, mediaIconClass } from '@/lib/media-icons';
+import { count } from '@/lib/numbers';
 import { table } from '@/lib/table-styles';
 import MediaHoverLink from './MediaHoverLink';
 import SortIndicator from './SortIndicator';
@@ -29,15 +33,16 @@ const columns: Array<{ key: CrawlerSort; label: string }> = [
   { key: 'schedule', label: '執行頻率' },
   { key: 'totalCollected', label: '累計收錄' },
   { key: 'nextCrawl', label: '下次可爬取' },
-  { key: 'failures', label: '近期失敗' },
+  { key: 'failures', label: '近 24 小時' },
   ...crawlerGroups,
   { key: 'code', label: '程式碼' },
   { key: 'topics', label: '議題／專題' },
 ];
+const TECHNICAL = new Set<CrawlerSort>(['methods', 'tools', 'code']);
 const tagStyle = 'inline-flex shrink-0 items-center whitespace-nowrap rounded border px-1.5 py-0.5 text-xs leading-4';
 const tagColors: Record<CrawlerGroup, string> = {
   methods: 'border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-900 dark:bg-zinc-950 dark:text-zinc-200',
-  tools: 'border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-200',
+  tools: 'border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-900 dark:bg-zinc-950 dark:text-zinc-200',
   content: 'border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-900 dark:bg-zinc-950 dark:text-zinc-200',
 };
 const sourceKindColors: Record<TopicSourceKind, string> = {
@@ -79,6 +84,10 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
   const [sort, setSort] = useState<CrawlerSort>('totalCollected');
   const [descending, setDescending] = useState(true);
   const [expanded, setExpanded] = useState<string[]>([]);
+  // How each site is read (methods, tools, code) is for people who want to check the work; everyone else first needs whether it works.
+  const [technical, setTechnical] = useState(false);
+  const shownColumns = technical ? columns : columns.filter(({ key }) => !TECHNICAL.has(key));
+  const shownGroups = technical ? crawlerGroups : crawlerGroups.filter(({ key }) => !TECHNICAL.has(key));
   const options = useMemo(
     () =>
       crawlerGroups.map((group) => ({
@@ -111,13 +120,17 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
           value={query}
           items={suggestions}
           onValueChange={setQuery}
-          aria-label="搜尋媒體或爬蟲資訊"
-          placeholder="搜尋媒體、國家、抓取方式或工具"
-          className="w-full max-w-sm rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
+          aria-label="搜尋媒體、國家、收錄內容或抓取方式"
+          placeholder="搜尋媒體或國家"
+          wrapperClassName="w-full sm:w-72"
+          className="min-h-11 w-full rounded-lg border border-zinc-300 bg-transparent px-3 text-sm dark:border-zinc-700"
         />
         <span role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
           {rows.length} / {media.length} 個來源
         </span>
+        <button type="button" aria-pressed={technical} onClick={() => setTechnical(!technical)} className={secondaryAction}>
+          {technical ? '收起技術細節' : '顯示技術細節'}
+        </button>
         {filtered && (
           <button
             type="button"
@@ -131,39 +144,46 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
           </button>
         )}
       </div>
-      <PhoneDisclosure label={`篩選爬蟲標籤 · ${Object.values(filters).flat().join('、') || '全部'}`}>
-        <section className="space-y-2" aria-label="爬蟲標籤篩選">
-          {options.map(({ key, label, tags }) => (
-            <fieldset key={key} className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <legend className="sr-only">{label}</legend>
-              <span aria-hidden="true" className="w-16 shrink-0 text-xs text-zinc-600 dark:text-zinc-400">
-                {label}
-              </span>
-              {tags.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  aria-pressed={filters[key].includes(tag)}
-                  onClick={() => toggle(key, tag)}
-                  className={`${tagStyle} ${filters[key].includes(tag) ? `${tagColors[key]} ring-1 ring-current` : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}
-                >
-                  {filters[key].includes(tag) && (
-                    <span aria-hidden="true" className="mr-1">
-                      ✓
-                    </span>
-                  )}
-                  {tag}
-                </button>
-              ))}
-            </fieldset>
-          ))}
+      {technical && (
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          多數網站直接下載網頁（Undici、curl）；要執行程式才有內容的網站用瀏覽器載入（Playwright、Chromium）。抓取方式、工具與程式碼都列在表格裡，也可以用來篩選。
+        </p>
+      )}
+      <PhoneDisclosure label={`篩選收錄內容 · ${Object.values(filters).flat().join('、') || '全部'}`}>
+        <section className="space-y-2" aria-label="收錄內容篩選">
+          {options
+            .filter(({ key }) => technical || !TECHNICAL.has(key))
+            .map(({ key, label, tags }) => (
+              <fieldset key={key} className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <legend className="sr-only">{label}</legend>
+                <span aria-hidden="true" className="w-16 shrink-0 text-xs text-zinc-600 dark:text-zinc-400">
+                  {label}
+                </span>
+                {tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={filters[key].includes(tag)}
+                    onClick={() => toggle(key, tag)}
+                    className={`${tagStyle} ${filters[key].includes(tag) ? `${tagColors[key]} ring-1 ring-current` : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}
+                  >
+                    {filters[key].includes(tag) && (
+                      <span aria-hidden="true" className="mr-1">
+                        ✓
+                      </span>
+                    )}
+                    {tag}
+                  </button>
+                ))}
+              </fieldset>
+            ))}
         </section>
       </PhoneDisclosure>
       <TableScroller compact={[2, 1, 4]} card label="爬蟲資訊表格，可左右捲動">
         <table className="w-full whitespace-nowrap text-left text-xs xl:[&_td]:px-1.5 xl:[&_th]:px-1.5">
           <thead className="bg-zinc-50 text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
             <tr>
-              {columns.map(({ key, label }) => (
+              {shownColumns.map(({ key, label }) => (
                 <th
                   key={key}
                   scope="col"
@@ -189,6 +209,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
             {rows.map((row) => {
               const icon = localMediaIcon(row.media);
               const tags = crawlerTags(row);
+              const state = crawlerState(row);
               return (
                 <Fragment key={row.media}>
                   <tr className={table.row}>
@@ -258,21 +279,20 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                       className={`${table.cell} py-1.5`}
                       title={
                         row.crawlHealth?.lastFailureAt
-                          ? `近24小時巡查與內文抓取；最後有錯誤：${taipei(row.crawlHealth.lastFailureAt)}`
-                          : '近24小時巡查與內文抓取紀錄；包含部分抓取失敗'
+                          ? `近 24 小時巡查與內文抓取；最後有錯誤：${taipei(row.crawlHealth.lastFailureAt)}`
+                          : '近 24 小時巡查與內文抓取紀錄；包含部分抓取失敗'
                       }
                     >
-                      {!row.crawlHealth?.runs24h ? (
-                        '尚無執行紀錄'
-                      ) : row.crawlHealth.failures24h ? (
-                        <span className="text-amber-700 dark:text-amber-400">
-                          {row.crawlHealth.failures24h} / {row.crawlHealth.runs24h} 次有錯誤
-                        </span>
-                      ) : (
-                        '近24小時無失敗'
-                      )}
+                      <span className={state === 'most' ? 'text-amber-700 dark:text-amber-400' : ''}>
+                        {crawlerStateLabel[state]}
+                        {row.crawlHealth && (state === 'some' || state === 'most') && (
+                          <span className="ml-1">
+                            {count(row.crawlHealth.runs24h)} 次中 {count(row.crawlHealth.failures24h)} 次
+                          </span>
+                        )}
+                      </span>
                     </td>
-                    {crawlerGroups.map(({ key, label }) => (
+                    {shownGroups.map(({ key, label }) => (
                       <td key={key} className={`${table.cell} py-1.5`}>
                         <div
                           className="flex items-center gap-1"
@@ -302,29 +322,31 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                         </div>
                       </td>
                     ))}
-                    <td className={`${table.cell} py-1.5`}>
-                      <div className="flex items-center gap-3">
-                        {row.crawler?.links.length ? (
-                          <CellItems
-                            label="程式碼連結"
-                            items={row.crawler.links.map((link) => (
-                              <a
-                                key={link.url}
-                                href={link.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={`${row.title}：${link.label}（另開視窗）`}
-                                className="text-brand-700 underline underline-offset-2 dark:text-brand-400"
-                              >
-                                {link.label} ↗
-                              </a>
-                            ))}
-                          />
-                        ) : (
-                          <span className="text-zinc-600 dark:text-zinc-400">未設定爬蟲</span>
-                        )}
-                      </div>
-                    </td>
+                    {technical && (
+                      <td className={`${table.cell} py-1.5`}>
+                        <div className="flex items-center gap-3">
+                          {row.crawler?.links.length ? (
+                            <CellItems
+                              label="程式碼連結"
+                              items={row.crawler.links.map((link) => (
+                                <a
+                                  key={link.url}
+                                  href={link.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`${row.title}：${link.label}（另開視窗）`}
+                                  className="text-brand-700 underline underline-offset-2 dark:text-brand-400"
+                                >
+                                  {link.label} ↗
+                                </a>
+                              ))}
+                            />
+                          ) : (
+                            <span className="text-zinc-600 dark:text-zinc-400">未設定爬蟲</span>
+                          )}
+                        </div>
+                      </td>
+                    )}
                     <td className={`${table.cell} py-1.5`}>
                       {row.topics ? (
                         <button
@@ -344,7 +366,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                             aria-hidden="true"
                             className={`size-1.5 shrink-0 rounded-full ${topicProblem(row.topics) ? 'bg-amber-500' : 'bg-zinc-500'}`}
                           />
-                          議題 {row.topics.counts.topic}・專題 {row.topics.counts.feature}
+                          議題 {count(row.topics.counts.topic)}・專題 {count(row.topics.counts.feature)}
                           <span aria-hidden="true" className="text-zinc-600 dark:text-zinc-400">
                             {expanded.includes(row.media) ? '▾' : '▸'}
                           </span>
@@ -356,7 +378,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                   </tr>
                   {row.topics && expanded.includes(row.media) && (
                     <tr id={`topic-sources-${row.media}`} className="bg-zinc-50/60 dark:bg-zinc-900/40">
-                      <td colSpan={columns.length} className={`${table.cell} whitespace-normal`}>
+                      <td colSpan={shownColumns.length} className={`${table.cell} whitespace-normal`}>
                         <TopicSources title={row.title} topics={row.topics} />
                       </td>
                     </tr>
@@ -386,7 +408,7 @@ function TopicSources({ title, topics }: { title: string; topics: MediaTopicSour
         {topics.checkedAt && <span>{taipei(topics.checkedAt)} 檢查</span>}
         {topics.lastSuccessAt && topics.lastSuccessAt !== topics.checkedAt && <span>最後成功 {taipei(topics.lastSuccessAt)}</span>}
         <span>
-          累計議題 {topics.counts.topic}・專題 {topics.counts.feature}
+          累計議題 {count(topics.counts.topic)}・專題 {count(topics.counts.feature)}
         </span>
         {topics.rulesUrl && (
           <a
@@ -415,7 +437,7 @@ function TopicSources({ title, topics }: { title: string; topics: MediaTopicSour
               >
                 {source.url.replace(/^https?:\/\//, '')}
               </a>
-              <span className="text-zinc-600 dark:text-zinc-400">{source.items} 筆</span>
+              <span className="text-zinc-600 dark:text-zinc-400">{count(source.items)} 筆</span>
               {source.error && (
                 <span className="min-w-0 max-w-full truncate text-amber-700 dark:text-amber-400 sm:max-w-sm" title={source.error}>
                   {source.error}

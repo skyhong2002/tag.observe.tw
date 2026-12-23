@@ -11,6 +11,7 @@ import type { MediaInfo } from '@/lib/api';
 import { cleanEventHeadline, clipHeadline, selectEventLead } from '@/lib/event-presentation.mts';
 import { dayKeywordFlow } from '@/lib/keyword-flow.mts';
 import { type ArchivedThread, dayStories, dayStoryAsEvent, type EventDay, type EventItem } from '@/lib/pages';
+import { dayText, shortDay, taipeiDayKey, weekdayOf } from '@/lib/taipei-time';
 
 // The event table's default view: one Taipei day, each story ranked by how
 // long and how high it ran that day (its hourly scores summed), with the
@@ -20,9 +21,7 @@ import { type ArchivedThread, dayStories, dayStoryAsEvent, type EventDay, type E
 const HOUR = 3600e3;
 export const dayHref = (day: string) => `/event/?day=${day}`;
 export const hourHref = (iso?: string) => (iso ? `/event/?at=${encodeURIComponent(iso)}` : '/event/?view=hour');
-export const taipeiDay = (iso: string) => new Date(Date.parse(iso) + 8 * HOUR).toISOString().slice(0, 10);
-const weekday = (day: string) => '日一二三四五六'[new Date(`${day}T00:00:00Z`).getUTCDay()];
-const mmdd = (day: string) => day.slice(5).replace('-', '/');
+export const taipeiDay = taipeiDayKey;
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Start of hour `i` (0–23) of a Taipei day, as an ISO instant. */
 const hourOf = (day: string, i: number) => new Date(Date.parse(`${day}T00:00:00+08:00`) + i * HOUR).toISOString();
@@ -91,9 +90,9 @@ const previousDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 2
 function EmptyDay({ day, prev, today }: { day: string; prev: string; today: boolean }) {
   return (
     <EmptyState
-      title={today ? '今天還沒有整理出事件' : `${mmdd(day)} 沒有整理出事件`}
+      title={today ? '今天還沒有整理出事件' : `${shortDay(day)} 沒有整理出事件`}
       actions={[
-        { href: dayHref(prev), label: `看前一天（${mmdd(prev)}）的事件` },
+        { href: dayHref(prev), label: `看前一天（${shortDay(prev)}）的事件` },
         { href: '/ranking/', label: '看關鍵字排行' },
       ]}
     >
@@ -134,7 +133,7 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
         media={media}
         scoreLabel={daily ? '全天熱度' : undefined}
         meta={<DayRun e={e} t={s.lead} day={data.day} />}
-        trailSpan={daily ? `${data.day} 各小時` : undefined}
+        trailSpan={daily ? `${dayText(data.day)} 各小時` : undefined}
         footer={<Folded threads={s.folded} />}
       />
     );
@@ -156,14 +155,13 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
           </a>
         </div>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {data.day}（{weekday(data.day)}）
+          {dayText(data.day)}（{weekdayOf(data.day)}）
           {stories.length === 0
             ? today
               ? '今天到目前為止還沒有事件'
               : '這一天沒有事件'
             : `${today ? '今天到目前為止' : '整天'}的 ${stories.length} 件事`}
-          {daily && '，依全天熱度排序，同一件事的多條事件串併在一起'}
-          <MethodLink className="ml-2 text-xs" />
+          {daily && '，依全天熱度排序，同一件事的多條事件串併在一起'} <MethodLink className="text-xs" />
         </p>
         {/* The camp baseline only describes the day's events; with none it would contradict the empty table. */}
         {data.baseline && events.length > 0 && (
@@ -183,7 +181,7 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
               <KeywordFlowLegend major={false}>
                 <span>每欄是一個小時，列出當時前 8 名事件的關鍵字；點時間看那一小時的事件表。</span>
               </KeywordFlowLegend>
-              <KeywordFlow {...flow} unit="名次分" label={`${data.day} 各小時的事件關鍵字`} />
+              <KeywordFlow {...flow} unit="名次分" label={`${dayText(data.day)} 各小時的事件關鍵字`} />
             </div>
           }
         />
@@ -192,7 +190,7 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
         <p className="rounded-xl border border-zinc-200 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
           今天才過了 {data.dayHours?.length ?? 0} 個小時，事件還在累積。
           <Link href={dayHref(prev)} className="ml-1 text-brand-700 hover:underline dark:text-brand-400">
-            看昨天（{mmdd(prev)}）的整理 →
+            看昨天（{shortDay(prev)}）的整理 →
           </Link>
         </p>
       )}

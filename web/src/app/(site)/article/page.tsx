@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
-import { ArticleFacets, ArticleList, ArticlePager, type ListingLink, RangeChips } from '@/components/ArticleResults';
+import { ArticleFacets, ArticleList, ArticlePager, type ListingLink, ListScope, RangeChips } from '@/components/ArticleResults';
 import LoadFailure from '@/components/LoadFailure';
 import PeriodEvents from '@/components/PeriodEvents';
-import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
 import { fetchMedia, type MediaInfo } from '@/lib/api';
 import { fetchArticleListing, isCamp, periodLabel, rangeDays, validCursor } from '@/lib/article-search';
@@ -52,11 +51,7 @@ export default async function ArticleIndexPage({ searchParams }: { searchParams:
       <SectionTabs here="/article/" />
       <h1 className="text-2xl font-semibold tracking-tight">最新文章</h1>
       <RangeChips days={days} defaultDays={DEFAULT_DAYS} link={link} />
-      {!cursor && threads.length > 0 && (
-        <PhoneDisclosure label="這段期間的焦點事件">
-          <PeriodEvents threads={threads} days={days} media={media} />
-        </PhoneDisclosure>
-      )}
+      {!cursor && threads.length > 0 && <PeriodEvents threads={threads} days={days} media={media} />}
       {!page ? (
         <LoadFailure noindex title="文章列表暫時無法載入" />
       ) : (
@@ -69,7 +64,10 @@ export default async function ArticleIndexPage({ searchParams }: { searchParams:
             </aside>
           )}
           <div className="min-w-0 space-y-4">
-            <h2 className="text-lg font-semibold tracking-tight">{cursor ? '更早的文章' : '所有文章'}</h2>
+            <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-tight">
+              {cursor ? '更早的文章' : camp ? '篩選的文章' : '所有文章'}
+              <ListScope facets={facets} span={periodLabel(days)} camp={camp} link={link} />
+            </h2>
             <ArticleList
               page={page}
               byHour={days === 1}

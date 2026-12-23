@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { primaryAction } from '@/lib/action-styles';
 import { removeSave, type Save, saves, setSave, when } from '@/lib/reader';
 import { asRequestError } from '@/lib/request';
-import { button, card, field, Loading } from '../ReaderGate';
+import { button, field, Loading } from '../ReaderGate';
 
 // Saved articles and events, newest first, each with the reader's own note.
 export default function Saved() {
@@ -30,11 +32,11 @@ export default function Saved() {
       </EmptyState>
     );
   return (
-    <ul className={`${card} divide-y divide-zinc-200 dark:divide-zinc-800`}>
+    <NewsList className="text-sm">
       {list.map((s) => (
         <SavedRow key={`${s.kind}:${s.id}`} save={s} />
       ))}
-    </ul>
+    </NewsList>
   );
 }
 
@@ -58,7 +60,7 @@ function SavedRow({ save }: { save: Save }) {
   const a = save.article;
   const e = save.event;
   return (
-    <li className="news-row px-4 py-3">
+    <li className="news-row py-3">
       <p className="text-xs text-zinc-600 dark:text-zinc-400">
         {save.kind === 'article'
           ? a
@@ -73,7 +75,7 @@ function SavedRow({ save }: { save: Save }) {
         a ? (
           <>
             <Link href={`/article/${a.id}/`} className="news-title mt-1 block text-base font-medium hover:underline">
-              {a.title}
+              <Phrases text={a.title} />
             </Link>
             <SourceLink url={a.url} showUrl />
           </>

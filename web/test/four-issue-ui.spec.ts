@@ -37,6 +37,7 @@ function component(path: string, imports: Record<string, unknown> = {}, states?:
     'react/jsx-runtime': requireWeb('react/jsx-runtime'),
     'next/link': { default: link },
     '@/lib/action-styles': new Proxy({}, { get: (_, name) => String(name) }),
+    '@/lib/numbers': { count: String },
     ...imports,
   };
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');

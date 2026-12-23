@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { CampBadge, FullBar, SplitBar } from '@/components/CampBar';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
+import Phrases from '@/components/Phrases';
 import SafeImage from '@/components/SafeImage';
 import type { MediaInfo } from '@/lib/api';
 import { periodLabel } from '@/lib/article-search';
@@ -94,50 +96,57 @@ export default function PeriodEvents({ threads, days, media }: { threads: Period
           {days === 1 ? '今天的事件排行' : '每日事件表'} →
         </Link>
       </div>
-      <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-        <li className="md:col-span-2 lg:col-span-3">
-          <Link
-            prefetch={false}
-            href={threadHref(lead)}
-            className="group grid grid-cols-1 overflow-hidden rounded-xl border border-zinc-300 bg-white hover:border-brand-700 md:grid-cols-[18rem_minmax(0,1fr)] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-500"
-          >
-            <Cover
-              t={lead}
-              className="relative aspect-video md:aspect-auto md:h-full [&_img]:absolute [&_img]:inset-0"
-              sizes="(max-width: 768px) 100vw, 288px"
-            />
-            <span className="flex min-w-0 flex-col justify-center gap-2 p-4">
+      <Link
+        prefetch={false}
+        href={threadHref(lead)}
+        className="group grid grid-cols-1 overflow-hidden rounded-xl border border-zinc-300 bg-white hover:border-brand-700 md:grid-cols-[18rem_minmax(0,1fr)] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-500"
+      >
+        <Cover t={lead} className="relative max-md:hidden md:h-full [&_img]:absolute [&_img]:inset-0" sizes="288px" />
+        <span className="flex min-w-0 flex-col justify-center gap-2 p-4 md:col-start-2">
+          {/* Phones: a small picture beside the headline, so the first event and the list below share a screen. */}
+          <span className="flex items-start gap-3">
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="text-xs font-medium text-brand-700 dark:text-brand-400">最受關注</span>
-              <span className="text-xl font-semibold leading-snug group-hover:underline">{threadHeadline(lead)}</span>
-              <span className="text-xs text-zinc-600 dark:text-zinc-400">
-                {lead.majorTags
-                  .slice(0, 5)
-                  .map((tag) => `#${tag}`)
-                  .join(' ')}
+              <span className="text-lg font-semibold leading-snug group-hover:underline md:text-xl">
+                <Phrases text={threadHeadline(lead)} words={lead.majorTags} />
               </span>
-              {lead.coverage && <FullBar c={lead.coverage} />}
-              <Reach t={lead} bar={false} />
-              <Angles t={lead} media={media} />
             </span>
-          </Link>
-        </li>
-        {rest.map((t, i) => (
-          // Phones get the lead and three more, so the stream is not six screens down.
-          <li key={t.id} className={i >= 3 ? 'hidden md:block' : undefined}>
-            <Link
-              prefetch={false}
-              href={threadHref(t)}
-              className="group flex h-full gap-3 rounded-xl border border-zinc-300 bg-white p-3 hover:border-brand-700 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-500"
-            >
-              <Cover t={t} className="aspect-square w-16 rounded-lg sm:w-20" sizes="80px" />
-              <span className="flex min-w-0 flex-col gap-1.5">
-                <span className="line-clamp-2 font-medium leading-snug group-hover:underline">{threadHeadline(t)}</span>
-                <Reach t={t} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+            <Cover t={lead} className="aspect-square w-20 rounded-lg md:hidden" sizes="80px" />
+          </span>
+          <span className="text-xs text-zinc-600 dark:text-zinc-400">
+            {lead.majorTags
+              .slice(0, 5)
+              .map((tag) => `#${tag}`)
+              .join(' ')}
+          </span>
+          {lead.coverage && <FullBar c={lead.coverage} />}
+          <Reach t={lead} bar={false} />
+          <Angles t={lead} media={media} />
+        </span>
+      </Link>
+      {rest.length > 0 && (
+        <PhoneDisclosure label={`其他 ${rest.length} 件主要事件`}>
+          <ol className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" start={2}>
+            {rest.map((t) => (
+              <li key={t.id}>
+                <Link
+                  prefetch={false}
+                  href={threadHref(t)}
+                  className="group flex h-full gap-3 rounded-xl border border-zinc-300 bg-white p-3 hover:border-brand-700 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-500"
+                >
+                  <Cover t={t} className="aspect-square w-16 rounded-lg sm:w-20" sizes="80px" />
+                  <span className="flex min-w-0 flex-col gap-1.5">
+                    <span className="line-clamp-2 font-medium leading-snug group-hover:underline">
+                      <Phrases text={threadHeadline(t)} words={t.majorTags} />
+                    </span>
+                    <Reach t={t} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </PhoneDisclosure>
+      )}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArticleFacets, ArticleList, ArticlePager, type ListingLink } from '@/components/ArticleResults';
+import { ArticleFacets, ArticleList, ArticlePager, type ListingLink, ListScope } from '@/components/ArticleResults';
 import { filterChipClass, filterRowClass } from '@/components/FilterChips';
 import LoadFailure from '@/components/LoadFailure';
 import PictureLink from '@/components/PictureLink';
@@ -36,7 +36,9 @@ import { tagHours } from '@/lib/tag-query';
 
 export const revalidate = 60;
 /** Reports above the figures; the rest of the page's thirty follow the charts. */
-const NEWEST = 5;
+const NEWEST = 10;
+/** How many of them a phone shows before 展開. */
+const NEWEST_ON_PHONE = 5;
 /** Whole Taipei days in the daily keyword flow, before today. */
 const FLOW_DAYS = 13;
 /** Hours since Taipei midnight, counting the current one, so the flow's days start at midnight. */
@@ -154,18 +156,15 @@ export default async function TagPage({ params, searchParams }: { params: Promis
   ) : (
     <section id="reports" className="min-w-0 scroll-mt-20 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="text-lg font-semibold tracking-tight">
+        <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-tight">
           {older ? '更早的報導' : '最新報導'}
-          {facets && (
-            <span className="ml-2 text-sm font-normal tabular-nums text-zinc-600 dark:text-zinc-400">
-              {span} {(camp ? facets.camps[camp] : facets.total).toLocaleString('zh-TW')} 篇
-            </span>
-          )}
+          <ListScope facets={facets} span={span} camp={camp} link={link} />
         </h2>
         {ranges}
       </div>
       <ArticleList
         page={{ ...page, articles: newest }}
+        phoneRows={older ? undefined : NEWEST_ON_PHONE}
         byHour={hours <= 24}
         empty={`${span}沒有標成 #${tag} 的報導${camp ? '（目前只看單一傾向）' : ''}。`}
       />

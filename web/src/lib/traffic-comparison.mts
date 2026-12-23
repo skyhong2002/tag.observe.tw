@@ -275,7 +275,7 @@ export function overrideTitle(tw: TaiwanShare) {
   if (!tw || !('override' in tw) || !tw.override) return undefined;
   const original =
     tw.similarweb == null ? '無資料' : 'share' in tw.similarweb ? percent(tw.similarweb.share) : `低於 ${percent(tw.similarweb.below)}`;
-  return `人工修正（Similarweb 為 ${original}）：${tw.override.note}・${tw.override.updatedAt.slice(0, 10)}`;
+  return `人工修正（Similarweb 為 ${original}）：${tw.override.note}・${tw.override.updatedAt.slice(0, 10).replaceAll('-', '/')}`;
 }
 /** Channels with a share, largest first. */
 export const channelShares = (profile: TrafficProfile | undefined) =>

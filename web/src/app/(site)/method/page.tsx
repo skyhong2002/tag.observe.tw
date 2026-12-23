@@ -132,7 +132,7 @@ const link = 'text-brand-700 hover:underline dark:text-brand-400';
 
 export default function MethodPage() {
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,48rem)_13rem] lg:justify-between lg:gap-12">
+    <div className="lg:grid lg:grid-cols-[minmax(0,48rem)_16rem] lg:justify-center lg:gap-16">
       <article className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight">資料來源與計算方式</h1>
         {/* Narrow screens: the groups up top. Wide screens use the side outline instead. */}

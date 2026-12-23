@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Sparkline from '@/components/Sparkline';
 import { fetchHomeRanking, type HomeRankingRow, homeRankingRows } from '@/lib/home-ranking.mts';
+import { count } from '@/lib/numbers';
 import styles from './home.module.css';
 import RecoveryNotice from './RecoveryNotice';
 import { useRecovery } from './useRecovery';
@@ -36,7 +37,7 @@ export default function HomeRanking({ initialRows }: { initialRows: HomeRankingR
                 {e.tag} <RankChange e={e} />
               </strong>
               <small>
-                {e.mediaCount} 家媒體 · {e.count} 篇
+                {e.mediaCount} 家媒體 · {count(e.count)} 篇
               </small>
             </span>
             <span className={styles.rankTrend}>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CAMP_LONG, CAMP_TEXT, CampDot } from '@/components/EventCampDot';
 import MediaHoverLink from '@/components/MediaHoverLink';
+import Phrases from '@/components/Phrases';
 import SafeImage from '@/components/SafeImage';
 import SourceLink from '@/components/SourceLink';
 import { taipei, taipeiHour } from '@/lib/api';
@@ -15,7 +16,9 @@ import {
   type ThreadHour,
   type TimedArticle,
 } from '@/lib/event-thread.mts';
+import { count } from '@/lib/numbers';
 import { articleHref } from '@/lib/reading.mts';
+import { dayWithWeekday } from '@/lib/taipei-time';
 import { CampJump, CampRows } from './CampComparison';
 import HeadlineRowView from './HeadlineRowView';
 
@@ -71,6 +74,7 @@ function HeadlineRow({
   return (
     <HeadlineRowView
       column={column}
+      titleNode={<Phrases text={a.title} />}
       a={{
         id: a.id,
         title: a.title,
@@ -104,7 +108,7 @@ export function LeadStories({ items }: { items: TimedArticle[] }) {
               <span className="tabular-nums">{taipei(a.publishedAt)}</span>
             </p>
             <Link href={articleHref(a)} className={`block font-semibold leading-snug hover:underline ${i === 0 ? 'text-lg' : ''}`}>
-              {a.title}
+              <Phrases text={a.title} />
             </Link>
             {a.description && (
               <p className={`text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 ${i === 0 ? 'line-clamp-4' : 'line-clamp-3'}`}>
@@ -137,7 +141,7 @@ export function LooseReports({ items }: { items: TimedArticle[] }) {
   return (
     <details className={`${card} px-3 py-2 text-sm`}>
       <summary className="cursor-pointer select-none py-1 text-zinc-700 dark:text-zinc-300">
-        只帶到一個主要標籤的報導（{items.length} 篇）
+        只帶到一個主要標籤的報導（{count(items.length)} 篇）
         <span className="ml-2 text-xs text-zinc-600 dark:text-zinc-400">多半是同一標籤下的其他新聞</span>
       </summary>
       <ul className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -150,7 +154,6 @@ export function LooseReports({ items }: { items: TimedArticle[] }) {
 }
 
 export type GroupSpan = 'day' | 'hour';
-const dayLabel = (day: string) => `${day.slice(5).replace('-', '/')}（${'日一二三四五六'[new Date(`${day}T00:00:00Z`).getUTCDay()]}）`;
 
 function HourHeading({ g, rankAt, span }: { g: HourGroup; rankAt: Map<number, ThreadHour>; span: GroupSpan }) {
   if (span === 'day') return <DayHeading g={g} rankAt={rankAt} />;
@@ -159,7 +162,7 @@ function HourHeading({ g, rankAt, span }: { g: HourGroup; rankAt: Map<number, Th
   return (
     <h3 className="mb-1 flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
       {taipeiHour(iso)}
-      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 篇</span>
+      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{count(g.items.length)} 篇</span>
       <span className="flex items-center gap-1.5 text-xs font-normal text-zinc-600 dark:text-zinc-400">
         {CAMP_ORDER.filter((c) => g.byCamp[c].length > 0).map((c) => (
           <span key={c} className="inline-flex items-center gap-1">
@@ -189,8 +192,8 @@ function DayHeading({ g, rankAt }: { g: HourGroup; rankAt: Map<number, ThreadHou
   const best = ranks.length ? Math.min(...ranks.map((h) => h.rank)) : null;
   return (
     <h3 className="mb-1 flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
-      {dayLabel(day)}
-      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 篇</span>
+      {dayWithWeekday(day)}
+      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{count(g.items.length)} 篇</span>
       <span className="flex items-center gap-1.5 text-xs font-normal text-zinc-600 dark:text-zinc-400">
         {CAMP_ORDER.filter((c) => g.byCamp[c].length > 0).map((c) => (
           <span key={c} className="inline-flex items-center gap-1">
@@ -235,7 +238,7 @@ export function CampColumns({ groups, rankAt, span }: { groups: HourGroup[]; ran
     <p className={`mb-1 flex items-center gap-1.5 text-xs font-medium ${c === 'other' ? '' : 'max-md:sr-only'} ${CAMP_TEXT[c]}`}>
       <CampDot camp={c} labelled={false} />
       {CAMP_LONG[c]}
-      <span className="font-normal text-zinc-600 dark:text-zinc-400">{n ? `${n} 篇` : '沒有報導'}</span>
+      <span className="font-normal text-zinc-600 dark:text-zinc-400">{n ? `${count(n)} 篇` : '沒有報導'}</span>
     </p>
   );
   return (
@@ -279,7 +282,7 @@ export function ByOutlet({ byOutlet, order }: { byOutlet: CoverageOutlet[]; orde
             <MediaHoverLink media={o.media} icon={16} className="hover:underline">
               {o.title}
             </MediaHoverLink>
-            <span className="ml-auto text-xs font-normal tabular-nums text-zinc-600 dark:text-zinc-400">{o.articles.length} 篇</span>
+            <span className="ml-auto text-xs font-normal tabular-nums text-zinc-600 dark:text-zinc-400">{count(o.articles.length)} 篇</span>
           </div>
           <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
             {[...o.articles]

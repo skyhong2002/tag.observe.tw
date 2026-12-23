@@ -112,7 +112,7 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
             showOnEmpty
             name="source"
             defaultValue={source?.name ?? sp.source}
-            placeholder="媒體名稱，例如：中央社"
+            placeholder="例如：中央社"
             aria-invalid={!!sourceError}
             aria-describedby={sourceError ? 'source-error' : undefined}
             className={`${input} aria-invalid:ring-2 aria-invalid:ring-red-600`}

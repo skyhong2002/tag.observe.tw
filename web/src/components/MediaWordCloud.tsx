@@ -1,5 +1,6 @@
 import LoadFailure from '@/components/LoadFailure';
 import WordCloud from '@/components/WordCloud';
+import { count } from '@/lib/numbers';
 import type { CloudTerm } from '@/lib/word-cloud.mts';
 
 /** A keyword with its share here and at the outlet's peers (null until the API has compared). */
@@ -51,13 +52,13 @@ export default function MediaWordCloud({
         label: t.label,
         count: t.count,
         href: href(t.label),
-        ariaLabel: `${t.label}，${t.count} 篇報導${t.distinctive ? '，本站特別常報導' : ''}`,
+        ariaLabel: `${t.label}，${count(t.count)} 篇報導${t.distinctive ? '，本站特別常報導' : ''}`,
         // Orange marks keywords this outlet covers far more than its peers.
         tone: t.distinctive ? 'brand' : 'strong',
         card: {
           badge: t.distinctive ? { text: '本站特別常報導', tone: 'soft' } : undefined,
           rows: [
-            ['報導', `${t.count} 篇`],
+            ['報導', `${count(t.count)} 篇`],
             ...(t.share !== undefined && t.peerShare != null
               ? [['本站比例', percent(t.share)] as [string, string], ['同類媒體', percent(t.peerShare)] as [string, string]]
               : []),

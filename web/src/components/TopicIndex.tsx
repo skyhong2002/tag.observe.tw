@@ -6,11 +6,13 @@ import MediaIcon from '@/components/MediaIcon';
 import MediaSidebar from '@/components/MediaSidebar';
 import MethodLink from '@/components/MethodLink';
 import { TopicMethod } from '@/components/MethodNotes';
+import NewsList from '@/components/NewsList';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
 import TopicCard, { kindNoun, topicHref, topicMediaHref } from '@/components/TopicCard';
 import TopicCheckStatus from '@/components/TopicCheckStatus';
 import { secondaryAction } from '@/lib/action-styles';
+import { count } from '@/lib/numbers';
 import {
   type FeedTopic,
   fetchTopicSearch,
@@ -71,8 +73,8 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{kind === 'feature' ? '專題' : '議題表'}</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {kind === 'feature' ? '彙整各家媒體針對特定主題持續製作與更新的系列報導。' : '彙整各家媒體關於同一議題的相關新聞報導。'}
-          <MethodLink className="ml-3 text-xs" />
+          {kind === 'feature' ? '彙整各家媒體針對特定主題持續製作與更新的系列報導。' : '彙整各家媒體關於同一議題的相關新聞報導。'}{' '}
+          <MethodLink className="text-xs" />
         </p>
       </div>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
@@ -80,7 +82,15 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
           {data ? <MediaList media={media} kind={kind} /> : <LoadFailure title="媒體清單暫時無法載入" />}
         </MediaSidebar>
         <div className="mt-5 min-w-0 space-y-6 lg:col-start-1 lg:row-start-1 lg:mt-0">
-          <KeywordBar kind={kind} tags={tagCounts} active={tag} q={q} base={base} tagHref={tagHref} />
+          <KeywordBar
+            kind={kind}
+            // The chosen keyword counts what is listed under it, so the chip and the list cannot disagree.
+            tags={tagCounts.map((t) => (t.tag === tag && !q && found ? { ...t, [kind]: stillUpdating(found.topics) } : t))}
+            active={tag}
+            q={q}
+            base={base}
+            tagHref={tagHref}
+          />
           {tag || q ? (
             <SearchResults kind={kind} found={found} tag={tag} q={q} />
           ) : (
@@ -95,7 +105,7 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
                     {g.key === 'unknown' ? unknownUpdate : g.label}
                     <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 個</span>
                   </h2>
-                  <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                  <NewsList>
                     {g.items.map((t) => (
                       <TopicCard
                         key={t.id}
@@ -107,7 +117,7 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
                         href={topicHref(t.media, t.id, kind)}
                       />
                     ))}
-                  </ul>
+                  </NewsList>
                 </section>
               ))}
             </>
@@ -117,6 +127,9 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
     </div>
   );
 }
+
+/** The number on a keyword: topics still being updated. A 專題 never "stops", so all of them count. */
+const stillUpdating = (topics: FeedTopic[]) => topics.filter((t) => t.status !== 'ended').length;
 
 const SHOWN_TAGS = 18;
 /** Keywords and title search for the current kind. */
@@ -149,7 +162,7 @@ function KeywordBar({
           prefetch={false}
           href={on ? base : tagHref(t.tag)}
           aria-current={on ? 'page' : undefined}
-          title={`${t[kind]} 個${kindNoun(kind)}`}
+          title={kind === 'topic' ? `${t[kind]} 個仍在更新的議題` : `${t[kind]} 個專題`}
           className={`inline-flex items-baseline gap-1 ${filterChipClass(on)}`}
         >
           {t.tag}
@@ -173,6 +186,7 @@ function KeywordBar({
       )}
       {chips.length > 0 && (
         <PhoneDisclosure label={active ? `關鍵字 · ${active}` : `依關鍵字瀏覽（${chips.length}）`}>
+          {kind === 'topic' && <p className="mb-1.5 text-xs text-zinc-600 dark:text-zinc-400">關鍵字旁是仍在更新的議題數</p>}
           {shown.length > 0 && <ul className="flex flex-wrap gap-1.5 text-xs">{shown.map(chip)}</ul>}
           {more.length > 0 && (
             <details open={more.some((t) => t.tag === active)} className="text-xs">
@@ -195,7 +209,7 @@ function KeywordBar({
           aria-label={`搜尋${kindNoun(kind)}名稱`}
           placeholder={`搜尋${kindNoun(kind)}名稱`}
           wrapperClassName="min-w-0 flex-1"
-          className="min-h-11 w-full rounded-lg border border-zinc-300 bg-transparent px-3 text-sm outline-none focus:border-brand-600 dark:border-zinc-700"
+          className="min-h-11 w-full rounded-lg border border-zinc-300 bg-transparent px-3 text-sm dark:border-zinc-700"
         />
         <button type="submit" className={secondaryAction}>
           搜尋
@@ -218,6 +232,7 @@ function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag
       <LoadFailure noindex title="篩選結果暫時無法載入" detail={`資料來源沒有回應，不代表沒有符合的${kindNoun(kind)}。可以重試一次。`} />
     );
   const label = [tag && `「${tag}」`, q && `名稱含「${q}」`].filter(Boolean).join('、');
+  const ended = found.topics.length - stillUpdating(found.topics);
   const outlets: Array<{ media: string; title: string; items: FeedTopic[] }> = [];
   for (const t of found.topics) {
     const last = outlets.at(-1);
@@ -231,8 +246,12 @@ function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag
           {label}
         </h2>
         <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
-          {found.total ? `${found.mediaCount} 家媒體的 ${found.counts[kind]} 個${kindNoun(kind)}` : `沒有符合的${kindNoun(kind)}。`}
-          {found.topics.length < found.total && `，列出前 ${found.topics.length} 個`}
+          {found.total
+            ? `${count(found.mediaCount)} 家媒體的 ${count(found.counts[kind])} 個${kindNoun(kind)}`
+            : `沒有符合的${kindNoun(kind)}。`}
+          {found.topics.length < found.total && `，列出前 ${count(found.topics.length)} 個`}
+          {/* The keyword's own number leaves the stopped ones out: say how many the list adds. */}
+          {ended > 0 && `，其中 ${count(ended)} 個已停更（關鍵字旁的數字只算仍在更新的 ${count(found.topics.length - ended)} 個）`}
           {tag && (
             <>
               {' · '}
@@ -333,7 +352,7 @@ function TagRace({ topics }: { topics: FeedTopic[] }) {
                       <MediaIcon media={o.media} title={o.mediaTitle} />
                       <span className="truncate">{o.mediaTitle}</span>
                     </Link>
-                    <span className="ml-auto flex items-center gap-1.5 whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
+                    <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
                       {o.start ? (
                         <>
                           <time dateTime={o.start}>{taipeiDate(o.start)} 開始</time>

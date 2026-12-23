@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import MediaIcon from '@/components/MediaIcon';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import TopicCover from '@/components/TopicCover';
-import { taipei } from '@/lib/api';
 import { isAllowedImage } from '@/lib/images';
+import { count } from '@/lib/numbers';
 import type { Topic, TopicCoverage, TopicKind } from '@/lib/pages';
 import { articleHref } from '@/lib/reading.mts';
-import { taipeiDayLabel as taipeiDate } from '@/lib/taipei-time';
+import { taipeiDayLabel as taipeiDate, taipeiTime } from '@/lib/taipei-time';
 import { updatedAtOf } from '@/lib/topic-update.mts';
 
 // Story dates can be years old, so with the year and without the time.
@@ -48,13 +49,13 @@ export default function TopicCard({
   const detailHref = href ?? topicHref(media, topic.id, kind);
   const titleNode = (
     <Link href={detailHref} className="hover:underline">
-      {title}
+      <Phrases text={title} words={topic.coverage?.tags} />
     </Link>
   );
   return (
     <li
       id={`topic-${topic.id}`}
-      className="flex max-sm:grid max-sm:grid-cols-[5rem_minmax(0,1fr)] scroll-mt-20 gap-3 rounded-lg border border-transparent py-3 target:-mx-3 target:border-brand-400 target:bg-brand-50 target:px-3 dark:target:border-brand-700 dark:target:bg-brand-950/40"
+      className="flex max-sm:grid max-sm:grid-cols-[5rem_minmax(0,1fr)] scroll-mt-20 gap-3 py-3 target:-mx-3 target:rounded-lg target:bg-brand-50 target:px-3 dark:target:bg-brand-950/40"
     >
       <TopicCover src={image} href={detailHref} />
       <div className="flex min-w-0 flex-1 flex-col gap-1 max-sm:contents">
@@ -69,17 +70,21 @@ export default function TopicCard({
             </span>
           )}
         </h3>
-        <span className="max-sm:col-span-full flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-600 dark:text-zinc-400">
+        <span className="max-sm:col-span-full flex flex-wrap items-center gap-x-3 text-xs text-zinc-600 dark:text-zinc-400">
           {showMedia && (
             <Link href={topicMediaHref(media, kind)} className="flex items-center gap-1 hover:underline">
               <MediaIcon media={media} title={mediaTitle} />
               {mediaTitle}
             </Link>
           )}
-          {showMedia && <span aria-hidden>·</span>}
-          {updated && `最後更新 ${taipeiDate(updated)}`}
-          {updated && <span aria-hidden>·</span>}
-          {topic.time && !topic.backlog ? `首次發現 ${taipei(topic.time)}` : '本站收錄前已發布'}
+          {updated && <span className="whitespace-nowrap">最後更新 {taipeiDate(updated)}</span>}
+          {topic.time && !topic.backlog ? (
+            <span className="whitespace-nowrap" title={taipeiTime(topic.time, true)}>
+              首次發現 {taipeiDate(topic.time)}
+            </span>
+          ) : (
+            <span className="whitespace-nowrap">本站收錄前已發布</span>
+          )}
           <SourceLink url={topic.url} label={`原站${noun}`} showUrl />
         </span>
         {topic.coverage && <Coverage c={topic.coverage} />}
@@ -99,23 +104,25 @@ export function Coverage({ c }: { c: TopicCoverage }) {
           <Link
             key={tag}
             href={`/tag/${encodeURIComponent(tag)}`}
-            className="inline-flex items-center rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-800 hover:underline dark:bg-zinc-800 dark:text-zinc-200"
+            className="inline-flex items-center text-zinc-800 hover:underline max-lg:-my-2.5 dark:text-zinc-200"
           >
-            {tag}
+            <span className="rounded bg-zinc-100 px-1.5 py-0.5 dark:bg-zinc-800">{tag}</span>
           </Link>
         ))}
         <span>
-          其他相關報導：近 3 天 {c.count}
+          其他相關報導：近 3 天 {count(c.count)}
           {c.capped ? '+' : ''} 篇 · {c.mediaCount} 家媒體
         </span>
       </div>
       <ul className="space-y-0.5">
         {c.latest.slice(0, 2).map((a) => (
-          <li key={a.url} className="news-row grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-1.5 py-1">
+          <li key={a.url} className="news-row grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 py-1">
+            <span className="text-zinc-600 dark:text-zinc-400">{a.mediaTitle}</span>
             <Link href={articleHref(a)} className="news-headline text-zinc-700 hover:underline dark:text-zinc-300">
-              <span className="line-clamp-1 max-sm:line-clamp-2">{a.title}</span>
+              <span className="line-clamp-1 max-sm:line-clamp-2">
+                <Phrases text={a.title} words={c.tags} />
+              </span>
             </Link>
-            <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{a.mediaTitle}</span>
             <SourceLink url={a.url} showUrl className="col-span-full justify-self-start" />
           </li>
         ))}

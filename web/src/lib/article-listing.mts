@@ -28,7 +28,7 @@ export function sectionByTime<T extends { publishedAt: string }>(items: readonly
   const out: TimeSection<T>[] = [];
   for (const item of items) {
     const d = new Date(Date.parse(item.publishedAt) + TPE);
-    const day = `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+    const day = `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
     const key = byHour ? d.toISOString().slice(0, 13) : d.toISOString().slice(0, 10);
     const label = byHour ? `${day} ${String(d.getUTCHours()).padStart(2, '0')}:00` : `${day}（${'日一二三四五六'[d.getUTCDay()]}）`;
     const last = out.at(-1);

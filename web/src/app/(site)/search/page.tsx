@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArticleFacets, ArticleList, ArticlePager, type ListingLink, RangeChips } from '@/components/ArticleResults';
+import { ArticleFacets, ArticleList, ArticlePager, type ListingLink, ListScope, RangeChips } from '@/components/ArticleResults';
 import EmptyState from '@/components/EmptyState';
 import LoadFailure from '@/components/LoadFailure';
 import MethodLink from '@/components/MethodLink';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
+import Phrases from '@/components/Phrases';
 import SectionTabs from '@/components/SectionTabs';
 import TagSummaryCard from '@/components/TagSummaryCard';
 import { fetchMedia, fetchTagSeries, fetchTagStatus, type MediaInfo } from '@/lib/api';
@@ -79,38 +80,34 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <>
           <RangeChips days={days} defaultDays={31} link={link} />
 
-          {(!!tagged || relatedEvents.length > 0) && (
-            <PhoneDisclosure label={[tagged ? '標籤趨勢' : '', relatedEvents.length ? '相關事件' : ''].filter(Boolean).join('與')}>
-              <div className="space-y-4">
-                {tagged ? (
-                  <TagSummaryCard tag={q} tagged={tagged} span={periodLabel(days)} status={status} points={series?.points ?? null} />
-                ) : null}
-
-                {relatedEvents.length > 0 && (
-                  <section className="space-y-2" aria-label="相關焦點事件">
-                    <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">相關焦點事件</h2>
-                    <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                      {relatedEvents.map((e) => {
-                        const lead = selectEventLead(e.news, e.major);
-                        return (
-                          <li key={e.relatedEventPk}>
-                            <Link
-                              href={`/eve/${e.relatedEventPk}/`}
-                              className="block h-full rounded-xl border border-zinc-300 bg-white p-3 text-sm hover:border-brand-700 dark:border-zinc-800 dark:bg-zinc-900"
-                            >
-                              <span className="text-xs text-zinc-600 dark:text-zinc-400">{e.major.slice(0, 3).join(' · ')}</span>
-                              <span className="mt-1 line-clamp-2 block font-medium">
-                                {lead ? clipHeadline(lead.title) : e.major.join('、')}
-                              </span>
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                )}
-              </div>
+          {tagged ? (
+            <PhoneDisclosure label="標籤趨勢">
+              <TagSummaryCard tag={q} tagged={tagged} span={periodLabel(days)} status={status} points={series?.points ?? null} />
             </PhoneDisclosure>
+          ) : null}
+
+          {relatedEvents.length > 0 && (
+            <section className="space-y-2" aria-label="相關焦點事件">
+              <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">相關焦點事件</h2>
+              <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                {relatedEvents.map((e) => {
+                  const lead = selectEventLead(e.news, e.major);
+                  return (
+                    <li key={e.relatedEventPk}>
+                      <Link
+                        href={`/eve/${e.relatedEventPk}/`}
+                        className="block h-full rounded-xl border border-zinc-300 bg-white p-3 text-sm hover:border-brand-700 dark:border-zinc-800 dark:bg-zinc-900"
+                      >
+                        <span className="text-xs text-zinc-600 dark:text-zinc-400">{e.major.slice(0, 3).join(' · ')}</span>
+                        <span className="mt-1 line-clamp-2 block font-medium">
+                          <Phrases text={lead ? clipHeadline(lead.title) : e.major.join('、')} words={e.major} />
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
           <div className="grid grid-cols-1 gap-3 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
             {facets && facets.total > 0 && (
@@ -121,6 +118,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               </aside>
             )}
             <div className="min-w-0 space-y-4">
+              <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-tight">
+                符合的報導
+                <ListScope facets={facets} span={periodLabel(days)} camp={camp} link={link} />
+              </h2>
               <ArticleList page={page} q={q} empty={<NoResults q={q} days={days} camp={!!camp} link={link} />} />
               <ArticlePager page={page} cursor={cursor} link={link} />
             </div>

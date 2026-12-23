@@ -1,4 +1,5 @@
 import { cleanEventHeadline, selectEventLead } from '@/lib/event-presentation.mts';
+import { count } from '@/lib/numbers';
 import { C, CARD_SIZE, CampSplit, cardJson, clip, Empty, pageCard } from '@/lib/page-card';
 export const alt = '新文易數：事件表';
 export const size = CARD_SIZE;
@@ -34,7 +35,7 @@ export default async function Image() {
               {e.coverage && (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', marginLeft: 16 }}>
                   <span style={{ fontSize: 18, color: C.muted, marginBottom: 0 }}>
-                    {e.coverage.outlets.length} 家 · {e.coverage.articles} 篇
+                    {e.coverage.outlets.length} 家 · {count(e.coverage.articles)} 篇
                   </span>
                   <CampSplit camps={e.coverage.camps} />
                 </div>

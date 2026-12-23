@@ -1,18 +1,23 @@
 import Link from 'next/link';
+import { useId } from 'react';
 import ArticleThumbnail from '@/components/ArticleThumbnail';
 import FilterChips from '@/components/FilterChips';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
+import NewsList from '@/components/NewsList';
 import PendingLabel from '@/components/PendingLabel';
 import { threadHeadline, threadHref } from '@/components/PeriodEvents';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { secondaryAction } from '@/lib/action-styles';
 import { type MediaInfo, taipei } from '@/lib/api';
 import { matchThread, sectionByTime, taipeiClock } from '@/lib/article-listing.mts';
 import { CAMPS, type Camp, type Facets, type Hit, RANGES, type SearchResult } from '@/lib/article-search';
 import { clipHeadline } from '@/lib/event-presentation.mts';
+import { count } from '@/lib/numbers';
 import type { PeriodThread } from '@/lib/pages';
+import { matchRanges } from '@/lib/phrases.mts';
 import { leftoverEntities } from '@/lib/plain-spaces';
 import { articleHref } from '@/lib/reading.mts';
 
@@ -21,25 +26,6 @@ import { articleHref } from '@/lib/reading.mts';
 // of articles in time sections, and the cursor pager.
 
 export type ListingLink = (patch: Partial<Record<'days' | 'camp' | 'cursor', string | null>>) => string;
-
-function Highlight({ text, q }: { text: string; q: string }) {
-  if (!q) return text;
-  const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i'));
-  return (
-    <>
-      {parts.map((p, i) =>
-        i % 2 ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: split parts have no identity
-          <mark key={i} className="rounded-sm bg-amber-100 px-0.5 text-inherit dark:bg-amber-900/60">
-            {p}
-          </mark>
-        ) : (
-          p
-        ),
-      )}
-    </>
-  );
-}
 
 export function RangeChips({
   days,
@@ -64,6 +50,34 @@ export function RangeChips({
 }
 
 const OUTLETS = 10;
+const campName = (camp: Camp) => `${CAMPS.find((c) => c.key === camp)?.label ?? ''}媒體`;
+
+/** What the list below holds, in words beside its heading: 過去 3 天偏綠媒體 1,566 篇, with the way back to all of them. */
+export function ListScope({ facets, span, camp, link }: { facets?: Facets | null; span: string; camp: Camp | null; link: ListingLink }) {
+  if (!facets) return null;
+  return (
+    <span className="text-sm font-normal tabular-nums text-zinc-600 dark:text-zinc-400">
+      {span}
+      {camp ? (
+        <>
+          {' '}
+          <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
+            {campName(camp)} {count(facets.camps[camp])} 篇
+          </strong>
+          <Link
+            href={link({ camp: null, cursor: null })}
+            scroll={false}
+            className="ml-2 inline-flex items-center text-brand-700 hover:underline max-lg:-my-3 pointer-coarse:-my-3 dark:text-brand-400"
+          >
+            看全部 {count(facets.total)} 篇
+          </Link>
+        </>
+      ) : (
+        ` ${count(facets.total)} 篇`
+      )}
+    </span>
+  );
+}
 
 /** The camp split and outlet list of every article matched, not only this
  *  page. Narrow enough for the listing's side column. */
@@ -87,9 +101,7 @@ export function ArticleFacets({
   if (facets.total <= 0) return null;
   const top = facets.media[0]?.count ?? 1;
   return (
-    <PhoneDisclosure
-      label={`${(camp ? facets.camps[camp] : facets.total).toLocaleString()} 篇${camp ? ' · ' + CAMPS.find((c) => c.key === camp)?.label : ''} · 查看媒體分布`}
-    >
+    <PhoneDisclosure label={`${camp ? campName(camp) + ' ' : ''}${count(camp ? facets.camps[camp] : facets.total)} 篇 · 查看媒體分布`}>
       <section
         className="space-y-4 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
         aria-label="文章的媒體分布"
@@ -97,15 +109,15 @@ export function ArticleFacets({
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {subject}
           {span}
-          <strong className="mx-1 block text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
-            {facets.total.toLocaleString()} 篇
-          </strong>
+          <strong className="block text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{count(facets.total)} 篇</strong>
           來自 {facets.media.length} 家媒體
-          <span className="block text-xs text-zinc-600 dark:text-zinc-400">本站收錄的全部媒體，首頁新聞量只算「新聞媒體」類別</span>
+          <span className="block text-xs text-zinc-600 dark:text-zinc-400">
+            全部收錄媒體；首頁的占比只算「新聞媒體」固定名單，所以比例不同
+          </span>
         </p>
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between text-xs text-zinc-600 dark:text-zinc-400">
-            <span>各陣營文章篇數占比（點選篩選）</span>
+            <span>全部收錄媒體的篇數占比（點選篩選）</span>
             {camp && (
               <Link href={link({ camp: null, cursor: null })} scroll={false} className="text-brand-700 hover:underline dark:text-brand-400">
                 看全部
@@ -172,11 +184,15 @@ export function ArticleFacets({
   );
 }
 
-function ArticleRow({ a, q, thread }: { a: Hit; q: string; thread: PeriodThread | null }) {
+const MARK = 'rounded-sm bg-amber-100 text-inherit dark:bg-amber-900/60';
+
+function ArticleRow({ a, q, thread, folded }: { a: Hit; q: string; thread: PeriodThread | null; folded: boolean }) {
   const badge = CAMPS.find((c) => c.key === a.camp);
   const href = articleHref(a);
+  const title = clipHeadline(a.title);
+  const summary = leftoverEntities(a.description ?? '');
   return (
-    <li className="news-row flex items-start gap-3 py-2.5">
+    <li className={`news-row flex items-start gap-3 py-2.5 ${folded ? 'fold-rest' : ''}`}>
       <div className="min-w-0 flex-1">
         <p className="news-meta flex items-center gap-x-1.5 text-xs text-zinc-600 dark:text-zinc-400">
           <MediaHoverLink media={a.media} className="min-w-0 font-medium hover:underline">
@@ -196,27 +212,27 @@ function ArticleRow({ a, q, thread }: { a: Hit; q: string; thread: PeriodThread 
         <h3 className="text-base font-medium leading-6">
           <Link href={href} className="news-headline block hover:text-brand-700 dark:hover:text-brand-400">
             <span className="line-clamp-2">
-              <Highlight text={clipHeadline(a.title)} q={q} />
+              <Phrases text={title} words={a.tags} marks={matchRanges(title, q)} markClass={MARK} markAs="mark" />
             </span>
           </Link>
         </h3>
         {a.description && (
           <p className="mt-0.5 line-clamp-1 sm:line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">
-            <Highlight text={leftoverEntities(a.description)} q={q} />
+            <Phrases text={summary} marks={matchRanges(summary, q)} markClass={MARK} markAs="mark" />
           </p>
         )}
         <SourceLink url={a.url} showUrl />
-        {(thread || a.tags.length > 0) && (
-          <p className="news-tags flex flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
-            {thread && (
-              <Link
-                href={threadHref(thread)}
-                className="max-w-full truncate rounded bg-brand-50 px-1.5 py-px font-medium text-brand-800 hover:underline dark:bg-brand-950 dark:text-brand-300"
-                title="這篇的關鍵字與這件事件的主要關鍵字相符"
-              >
+        {thread && (
+          <p className="news-event my-1 text-xs">
+            <Link href={threadHref(thread)} className="hover:underline" title="這篇的關鍵字與這件事件的主要關鍵字相符">
+              <span className="truncate rounded bg-brand-50 px-1.5 py-0.5 font-medium text-brand-800 dark:bg-brand-950 dark:text-brand-300">
                 相關事件：{threadHeadline(thread, 24)}
-              </Link>
-            )}
+              </span>
+            </Link>
+          </p>
+        )}
+        {a.tags.length > 0 && (
+          <p className="news-tags flex flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
             {a.tags.slice(0, thread ? 4 : 6).map((t) => (
               <Link
                 key={t}
@@ -242,6 +258,7 @@ export function ArticleList({
   empty,
   byHour = false,
   threads = [],
+  phoneRows,
 }: {
   page: SearchResult;
   q?: string;
@@ -249,7 +266,10 @@ export function ArticleList({
   empty: React.ReactNode;
   byHour?: boolean;
   threads?: PeriodThread[];
+  /** Phones show this many rows and open the rest on request. */
+  phoneRows?: number;
 }) {
+  const fold = useId();
   if (page.articles.length === 0)
     return typeof empty === 'string' ? (
       <p className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
@@ -258,21 +278,32 @@ export function ArticleList({
     ) : (
       empty
     );
+  const folded = new Set(phoneRows && page.articles.length > phoneRows ? page.articles.slice(phoneRows).map((a) => a.id) : []);
   return (
-    <div className="space-y-4">
+    <div className="fold space-y-4">
+      {folded.size > 0 && <input type="checkbox" id={fold} className="peer sr-only sm:hidden" aria-label={`顯示其餘 ${folded.size} 篇`} />}
       {sectionByTime(page.articles, byHour).map((s) => (
-        <section key={s.key} aria-label={s.label}>
+        <section key={s.key} aria-label={s.label} className={s.items.every((a) => folded.has(a.id)) ? 'fold-rest' : undefined}>
           <h2 className="sticky top-14 z-10 flex items-center gap-2 bg-zinc-50/95 py-1.5 text-xs font-medium text-zinc-600 backdrop-blur dark:bg-zinc-950/95 dark:text-zinc-400">
             <span className="tabular-nums text-zinc-900 dark:text-zinc-100">{s.label}</span>
             <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" aria-hidden />
           </h2>
-          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <NewsList>
             {s.items.map((a) => (
-              <ArticleRow key={a.id} a={a} q={q} thread={matchThread(a.tags, threads)} />
+              <ArticleRow key={a.id} a={a} q={q} thread={matchThread(a.tags, threads)} folded={folded.has(a.id)} />
             ))}
-          </ul>
+          </NewsList>
         </section>
       ))}
+      {folded.size > 0 && (
+        <label
+          htmlFor={fold}
+          className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-lg text-sm font-medium text-brand-800 peer-checked:[&>.more]:hidden peer-not-checked:[&>.less]:hidden peer-focus-visible:outline-2 sm:hidden dark:text-brand-300"
+        >
+          <span className="more">再看 {folded.size} 篇 ▾</span>
+          <span className="less">收合 ▴</span>
+        </label>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import LoadFailure from '@/components/LoadFailure';
 import MethodLink from '@/components/MethodLink';
 import SectionTabs from '@/components/SectionTabs';
 import Sparkline from '@/components/Sparkline';
+import { count } from '@/lib/numbers';
 import { pageMetadata } from '@/lib/seo.mts';
 import { fetchWritingArticles, fetchWritingOverview, PLATFORM_LABEL, ROLE_LABEL, ROLES, type Role, share } from '@/lib/writing';
 import { DayPicker, daysQuery, writingDays } from './DayPicker';
@@ -172,7 +173,7 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
                         </Link>
                       ))}
                     <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
-                      {p.articles} 篇 · {p.outlets} 家
+                      {count(p.articles)} 篇 · {p.outlets} 家
                     </span>
                   </li>
                 ))}

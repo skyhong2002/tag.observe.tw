@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import ErrorState from '@/components/ErrorState';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SaveButton from '@/components/reader/SaveButton';
 import SourceLink from '@/components/SourceLink';
 import { secondaryAction } from '@/lib/action-styles';
 import { attempt } from '@/lib/notice';
 import { type Follow, follows, readerFetch, setFollow, when } from '@/lib/reader';
 import { useLoad } from '@/lib/use-load';
-import { card } from './ReaderGate';
 
 // What to follow next (GET /auth/me/suggestions, app/src/reader/suggestions.ts):
 // capsules on /my/following/, and the other camp's reports on /my/.
@@ -109,26 +110,30 @@ export function OtherSideReports({ other }: { other: OtherSide }) {
         近 30 天你讀的藍綠媒體報導有 {Math.round(other.share * 100)}% 來自{CAMP[other.camp]}，以下是{CAMP[OTHER[other.camp]]}
         的同主題報導。
       </p>
-      <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
+      <NewsList className="mt-3 text-sm">
         {other.articles.map((a) => (
-          <li key={a.id} className="px-3 py-2.5">
-            <p className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
+          <li key={a.id} className="news-row py-2.5">
+            <p className="news-meta flex flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
               <span className="font-medium">{a.mediaTitle}</span>
               <time dateTime={a.publishedAt}>{when(a.publishedAt)}</time>
               <Link href={`/tag/${encodeURIComponent(a.tag)}/`} className="hover:text-brand-700">
                 #{a.tag}
               </Link>
             </p>
-            <div className="mt-1 flex items-start justify-between gap-3">
-              <Link href={`/article/${a.id}/`} className="font-medium leading-snug hover:underline">
-                {a.title}
+            <h3 className="text-base font-medium leading-6">
+              <Link href={`/article/${a.id}/`} className="news-headline block hover:underline">
+                <Phrases text={a.title} words={[a.tag]} />
               </Link>
+            </h3>
+            <div className="flex items-center justify-between gap-x-3">
+              <span className="min-w-0">
+                <SourceLink url={a.url} showUrl />
+              </span>
               <SaveButton kind="article" id={a.id} className="shrink-0 !min-h-7 !px-2 !text-xs pointer-coarse:!min-h-11" />
             </div>
-            <SourceLink url={a.url} showUrl />
           </li>
         ))}
-      </ul>
+      </NewsList>
     </section>
   );
 }

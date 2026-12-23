@@ -38,7 +38,7 @@ export default function GroupRankingTable({
     }
   };
   const head = (key: SortKey, label: string) => (
-    <th aria-sort={sort === key ? (descending ? 'descending' : 'ascending') : 'none'} className={`${table.num} !py-1.5 font-medium`}>
+    <th aria-sort={sort === key ? (descending ? 'descending' : 'ascending') : 'none'} className={`${table.num} font-medium`}>
       <button
         type="button"
         onClick={() => sortBy(key)}
@@ -54,12 +54,12 @@ export default function GroupRankingTable({
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">
           <tr className="bg-(--table-head-bg)">
-            <th className={`${table.leadHead} !py-1.5 font-medium`}>標籤</th>
-            <th className={`${table.num} !py-1.5 font-medium`}>名次</th>
+            <th className={`${table.leadHead} font-medium`}>標籤</th>
+            <th className={`${table.num} font-medium`}>名次</th>
             {head('recent', `近 ${days} 天篇數`)}
             {head('previous', `前 ${days} 天`)}
             {head('change', '增減')}
-            {withSubgroups && <th className={`${table.cell} !py-1.5 font-medium whitespace-nowrap`}>子群組</th>}
+            {withSubgroups && <th className={`${table.cell} font-medium whitespace-nowrap`}>子群組</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -67,7 +67,7 @@ export default function GroupRankingTable({
             const delta = change(r);
             return (
               <tr key={r.tag} className={`${table.row} whitespace-nowrap`}>
-                <th scope="row" className={`${table.lead} !py-1.5 text-left font-normal`}>
+                <th scope="row" className={`${table.lead} text-left font-normal`}>
                   <div className={table.leadBox}>
                     <Link href={tagHref(r.tag)} className={`${table.leadText} block content-center hover:underline`}>
                       {r.tag}
@@ -75,16 +75,14 @@ export default function GroupRankingTable({
                   </div>
                   {withSubgroups && <RowDetails name={r.tag} />}
                 </th>
-                <td className={`${table.num} !py-1.5 text-zinc-600 dark:text-zinc-400`}>{rank.get(r.tag)}</td>
-                <td className={`${table.num} !py-1.5 font-medium`}>{r.recent.toLocaleString('zh-TW')}</td>
-                <td className={`${table.num} !py-1.5 text-zinc-600 dark:text-zinc-400`}>{r.previous.toLocaleString('zh-TW')}</td>
-                <td
-                  className={`${table.num} !py-1.5 ${delta > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-zinc-600 dark:text-zinc-400'}`}
-                >
+                <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{rank.get(r.tag)}</td>
+                <td className={`${table.num} font-medium`}>{r.recent.toLocaleString('zh-TW')}</td>
+                <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{r.previous.toLocaleString('zh-TW')}</td>
+                <td className={`${table.num} ${delta > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-zinc-600 dark:text-zinc-400'}`}>
                   {delta > 0 ? `+${delta.toLocaleString('zh-TW')}` : delta.toLocaleString('zh-TW')}
                 </td>
                 {withSubgroups && (
-                  <td className={`${table.cell} !py-1.5 text-xs text-zinc-600 dark:text-zinc-400`}>
+                  <td className={`${table.cell} text-xs text-zinc-600 dark:text-zinc-400`}>
                     {r.groups
                       .map((g) => subgroupLabel[g])
                       .filter(Boolean)

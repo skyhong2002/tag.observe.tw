@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { primaryAction } from '@/lib/action-styles';
 
 // 安裝 Web App: uses the browser's install prompt where there is one (Chrome,
 // Edge, Android; captured early by the root layout's inline script), otherwise
@@ -117,7 +118,7 @@ export default function InstallApp({ className, children = '安裝 Web App' }: {
           ))}
         </ol>
         <form method="dialog" className="mt-4 text-right">
-          <button type="submit" className="rounded-md bg-zinc-900 px-3 py-1.5 text-white dark:bg-zinc-100 dark:text-zinc-900">
+          <button type="submit" className={primaryAction}>
             知道了
           </button>
         </form>

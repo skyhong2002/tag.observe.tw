@@ -13,6 +13,7 @@ import TabButtons from '@/components/TabButtons';
 import TableScroller from '@/components/TableScroller';
 import { fetchDaily, type SimilarityDaily } from '@/lib/similarity';
 import { table } from '@/lib/table-styles';
+import { shortDay } from '@/lib/taipei-time';
 
 echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
 
@@ -41,7 +42,6 @@ const SHOWN = 12;
 /** Today's date in Asia/Taipei as YYYY-MM-DD. */
 const taipeiToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const shiftDay = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
-const shortDay = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
 
 function useDark() {
   const [dark, setDark] = useState(false);

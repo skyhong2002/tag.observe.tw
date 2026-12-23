@@ -49,9 +49,11 @@ import { fetchThreadPart } from '@/lib/event-thread-api';
 import { isAllowedImage } from '@/lib/images';
 import { threadKeywordFlow } from '@/lib/keyword-flow.mts';
 import { mediaNames } from '@/lib/media-names.mts';
+import { count } from '@/lib/numbers';
 import type { EventCoverage } from '@/lib/pages';
 import { articleHref } from '@/lib/reading.mts';
 import { pageMetadata, pageSchema } from '@/lib/seo.mts';
+import { dayWithWeekday, taipeiDayKey } from '@/lib/taipei-time';
 import ContinuationLinks from './ContinuationLinks';
 import HourTable from './HourTable';
 import OutletTable from './OutletTable';
@@ -145,11 +147,8 @@ function asEventCoverage(cov: Coverage, by: 'outlets' | 'articles'): EventCovera
   };
 }
 
-/** "10/8（四）" in Taipei time. */
-const mdDay = (iso: string) => {
-  const d = new Date(Date.parse(iso) + 8 * 3600e3);
-  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${'日一二三四五六'[d.getUTCDay()]}）`;
-};
+/** "10/08（四）" in Taipei time. */
+const mdDay = (iso: string) => dayWithWeekday(taipeiDayKey(iso));
 
 export default async function EventThreadPage({
   params,
@@ -317,10 +316,10 @@ export default async function EventThreadPage({
           <h1 className="text-2xl font-semibold leading-snug tracking-tight md:text-[1.75rem]">
             {lead ? (
               <Link href={articleHref(lead)} className="hover:underline">
-                <Phrases text={headline} />
+                <Phrases text={headline} words={t.majorTags} />
               </Link>
             ) : (
-              <Phrases text={headline} />
+              <Phrases text={headline} words={t.majorTags} />
             )}
           </h1>
           {lead && (
@@ -426,7 +425,7 @@ export default async function EventThreadPage({
               <ol className="space-y-5 [&>li+li]:border-t [&>li+li]:border-zinc-200 [&>li+li]:pt-5 dark:[&>li+li]:border-zinc-800">
                 {Array.from({ length: Math.max(greens.length, blues.length) }, (_, i) => (
                   <li key={greens[i]?.id ?? blues[i]?.id}>
-                    <CampPair green={greens[i] ?? null} blue={blues[i] ?? null} />
+                    <CampPair green={greens[i] ?? null} blue={blues[i] ?? null} words={t.majorTags} />
                   </li>
                 ))}
               </ol>
@@ -448,7 +447,7 @@ export default async function EventThreadPage({
               <>
                 帶到最多事件主要標籤的報導，每家媒體一則；點標題看本站節錄，全文請到原站。
                 <a href="#headlines" className="ml-1 text-brand-700 hover:underline dark:text-brand-400">
-                  全部 {coreCount} 篇標題在頁尾 ↓
+                  全部 {count(coreCount)} 篇標題在頁尾 ↓
                 </a>
               </>
             }
@@ -477,7 +476,7 @@ export default async function EventThreadPage({
           },
           {
             label: '報導',
-            value: cov ? `${cov.articles} 篇` : '—',
+            value: cov ? `${count(cov.articles)} 篇` : '—',
             note: cov ? `${cov.outlets} 家媒體 · ${mdDay(cov.from)} 起` : '報導分布暫時無法取得',
           },
           {
@@ -492,7 +491,7 @@ export default async function EventThreadPage({
               '—'
             ),
             note: cov
-              ? `篇數 偏綠 ${campCount('green', 'articles')} · 其他 ${campCount('other', 'articles')} · 偏藍 ${campCount('blue', 'articles')}`
+              ? `篇數 偏綠 ${count(campCount('green', 'articles'))} · 其他 ${count(campCount('other', 'articles'))} · 偏藍 ${count(campCount('blue', 'articles'))}`
               : undefined,
           },
         ]}
@@ -557,7 +556,7 @@ export default async function EventThreadPage({
       </section>
 
       <section className="space-y-3">
-        <SectionTitle id="outlets">各媒體報導量{cov ? `（${cov.outlets} 家 · ${cov.articles} 篇）` : ''}</SectionTitle>
+        <SectionTitle id="outlets">各媒體報導量{cov ? `（${cov.outlets} 家 · ${count(cov.articles)} 篇）` : ''}</SectionTitle>
         {!cov && <LoadFailure title="報導分布暫時無法載入" detail="沒有讀到各媒體的完整報導；事件的走勢、標籤與快照標題仍可參考。" />}
         {cov && cov.articles > 0 && (
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-zinc-300 bg-white p-4 text-sm md:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">

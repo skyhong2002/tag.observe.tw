@@ -24,8 +24,13 @@ export default async function SimilarityRepostsPage({ searchParams }: { searchPa
           query={relationshipQuery({ ...query, ...Object.fromEntries(periodQuery(similarityPeriod(query), threshold)) }).toString()}
         />
         <div>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            相似度門檻 {threshold}（內文約 {Math.round(threshold * 100)}% 相同才算相似） · <MethodLink />
+          <p className="meta-dots mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <span>
+              相似度門檻 {threshold}（內文約 {Math.round(threshold * 100)}% 相同才算相似）
+            </span>
+            <span>
+              <MethodLink />
+            </span>
           </p>
         </div>
       </header>

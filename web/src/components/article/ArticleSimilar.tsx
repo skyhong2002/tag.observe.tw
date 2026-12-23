@@ -2,6 +2,8 @@ import Link from 'next/link';
 import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { taipei } from '@/lib/api';
 import { clipHeadline } from '@/lib/event-presentation.mts';
@@ -50,7 +52,7 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
           {status}
         </p>
       ) : (
-        <ul className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+        <NewsList className="mt-2">
           {data.matches.map((match) => {
             const other = match.article;
             const headline = readingTitle(other.title);
@@ -73,7 +75,7 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
                 </div>
                 <p className="mt-1 break-words text-[15px] leading-7">
                   <Link href={`/article/${other.id}/`} className="news-title hover:text-brand-700 dark:hover:text-brand-400">
-                    {clipHeadline(headline.title)}
+                    <Phrases text={clipHeadline(headline.title)} />
                   </Link>
                 </p>
                 <SourceLink url={other.url} showUrl />
@@ -90,7 +92,7 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
               </li>
             );
           })}
-        </ul>
+        </NewsList>
       )}
       <p className="mt-2 text-xs">
         <Link href="/similarity/" className={linkStyle}>

@@ -2,8 +2,11 @@
  * Shared classes for data tables so every table behaves the same on phones.
  *
  * Three layouts:
- *  - Comparisons: TableScroller compact={[...]} promotes the sorted measure
- *    on phones. Add RowDetails inside the lead cell for more than four fields.
+ *  - Comparisons: TableScroller compact={[...]} gives phones two lines a row: the
+ *    name with the sorted measure, then the listed columns. Put RowDetails inside the
+ *    lead cell when there are more; it is the row's only expand button. Mark cells
+ *    that hold words rather than a figure `data-words`, and small print a second
+ *    line can do without `row-minor` (globals.css).
  *  - Wide tables (time axes): wrap in <TableScroller>, keep the first
  *    column sticky with `lead` + `leadBox`, and let the rest scroll sideways.
  *    On phones the lead column is capped at 8rem, and names can wrap so the outlet stays

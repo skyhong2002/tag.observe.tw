@@ -2,7 +2,8 @@ import MediaCrawlersTable from '@/components/MediaCrawlersTable';
 import MethodLink from '@/components/MethodLink';
 import SectionTabs from '@/components/SectionTabs';
 import { API_ORIGIN, taipei } from '@/lib/api';
-import type { MediaCrawler } from '@/lib/media-crawlers.mts';
+import { crawlerState, type MediaCrawler } from '@/lib/media-crawlers.mts';
+import { count } from '@/lib/numbers';
 import { PageDataError } from '@/lib/pages';
 import { pageMetadata } from '@/lib/seo.mts';
 
@@ -27,24 +28,38 @@ export default async function CrawlersPage({ searchParams }: { searchParams: Pro
   };
   const observed = data.media.filter((row) => (row.summary?.total ?? 0) > 0);
   const withSummary = observed.filter((row) => (row.summary?.withSummary ?? 0) > 0).length;
+  const active = data.media.filter((row) => row.schedule !== 'off');
+  const states = { ok: 0, some: 0, most: 0, none: 0, off: 0 };
+  for (const row of active) states[crawlerState(row)]++;
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold tracking-tight">新聞爬蟲</h1>
       <SectionTabs here="/crawlers/" />
-      <header>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          直接下載網頁（Undici、curl）或用瀏覽器載入動態內容（Playwright、Chromium）。 <MethodLink />
+      <section aria-label="收錄是否正常" className="space-y-2 rounded-xl border border-zinc-300 p-4 text-sm leading-6 dark:border-zinc-800">
+        <h2 className="text-base font-semibold">
+          {active.length - states.most - states.none} 家媒體收錄正常
+          {states.most > 0 && `，${states.most} 家最近常失敗`}
+        </h2>
+        <p className="text-zinc-700 dark:text-zinc-300">
+          本站定時到 {count(active.length)} 個來源找新報導。過去 24 小時，{states.ok} 家每次都成功，{states.some} 家偶有失敗
+          {states.most > 0 && `，${states.most} 家有一半以上的次數失敗`}
+          {states.none > 0 && `，${states.none} 家還沒有紀錄`}。
         </p>
-      </header>
-      {data.summaryWindow && (
-        <section aria-label="摘要統計範圍" className="rounded-lg bg-zinc-50 px-4 py-3 text-sm dark:bg-zinc-900">
-          {/* What counts as 摘要 is in the footer's 資料來源與計算方式 (CrawlerMethod). */}
-          <p>
-            近 7 天有文章的 {observed.length} 家刊登媒體中，{withSummary} 家至少一篇已取得摘要。
-            <span className="text-xs text-zinc-600 dark:text-zinc-400"> 更新於 {taipei(data.summaryWindow.until)}（台北）</span>
-          </p>
-        </section>
-      )}
+        <p className="text-zinc-700 dark:text-zinc-300">
+          某一次失敗不會刪掉已收錄的報導，但新報導可能晚一點才出現，常失敗的媒體這段期間的篇數也會偏低。
+        </p>
+        <p className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+          {data.summaryWindow && (
+            <span>
+              近 7 天有文章的 {count(observed.length)} 家媒體中，{count(withSummary)} 家有取得摘要
+            </span>
+          )}
+          <span>統計更新 {taipei(data.generatedAt)}</span>
+          <span>
+            <MethodLink />
+          </span>
+        </p>
+      </section>
       <MediaCrawlersTable key={q} media={data.media} initialQuery={q} asOf={data.generatedAt} />
     </div>
   );

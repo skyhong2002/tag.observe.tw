@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { type TagStatus, taipei, taipeiDate, taipeiHour } from '@/lib/api';
+import { count } from '@/lib/numbers';
 import DraftEvidence from './DraftEvidence';
 import MethodLink from './MethodLink';
 import TagDiscoveryBadges from './TagDiscoveryBadges';
@@ -79,7 +80,7 @@ export default function TagStatusPanel({ status }: { status: TagStatus }) {
           title="全部收錄報導中，這個關鍵字字串完全相同的第一篇，以及報導最多的一天（台北時間）"
         >
           首次出現：{taipeiDate(status.archive.firstAt)}
-          {status.archive.peakDay && ` · 全部歷史單日高峰：${taipeiDate(status.archive.peakDay)}（${status.archive.peakCount} 篇）`}
+          {status.archive.peakDay && ` · 全部歷史單日高峰：${taipeiDate(status.archive.peakDay)}（${count(status.archive.peakCount)} 篇）`}
         </p>
       )}
       {status.firstCollection && (
@@ -95,22 +96,28 @@ export default function TagStatusPanel({ status }: { status: TagStatus }) {
             <Link
               key={x.tag}
               href={`/tag/${encodeURIComponent(x.tag)}`}
-              title={`${x.count} 篇同時提到（${Math.round(x.share * 100)}%）`}
+              title={`${count(x.count)} 篇同時提到（${Math.round(x.share * 100)}%）`}
               className="inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-zinc-800 hover:bg-brand-50 hover:text-brand-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:text-brand-400"
             >
               {x.tag}
-              <span className="ml-1 text-xs text-zinc-600 dark:text-zinc-400">{x.count}</span>
+              <span className="ml-1 text-xs text-zinc-600 dark:text-zinc-400">{count(x.count)}</span>
             </Link>
           ))}
         </p>
       )}
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-        {r && `${taipeiHour(r.hourStart)} 時段的新聞媒體排行榜`}
-        {r && status.history && ' · '}
-        {status.history &&
-          `新聞媒體排行首次上榜 ${taipei(status.history.firstHour)} · 高峰 ${taipei(status.history.maxHour)}（24 小時 ${status.history.maxCount} 篇）`}
-        {(r || status.history) && ' · '}
-        <MethodLink />
+      <p className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+        {r && <span>{taipeiHour(r.hourStart)} 時段的新聞媒體排行榜</span>}
+        {status.history && (
+          <>
+            <span>新聞媒體排行首次上榜 {taipei(status.history.firstHour)}</span>
+            <span>
+              高峰 {taipei(status.history.maxHour)}（24 小時 {count(status.history.maxCount)} 篇）
+            </span>
+          </>
+        )}
+        <span>
+          <MethodLink />
+        </span>
       </p>
     </section>
   );

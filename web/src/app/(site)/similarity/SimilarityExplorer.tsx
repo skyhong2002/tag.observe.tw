@@ -64,7 +64,7 @@ const campOptions = [
 ] as const;
 const rangeDays = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86400e3) + 1;
 
-/** One article on one line: outlet, headline, time and byline. */
+/** One article: outlet, time and byline together, then the headline and its address. */
 function ArticleLine({ article, badge, dim = false }: { article: SimilarityArticle; badge?: string; dim?: boolean }) {
   const when = Number.isFinite(Date.parse(article.publishedAt)) ? taipei(article.publishedAt) : '刊登時間未取得';
   return (
@@ -78,7 +78,7 @@ function ArticleLine({ article, badge, dim = false }: { article: SimilarityArtic
       </span>
       <Link
         href={`/article/${article.id}/`}
-        className="news-title min-w-0 flex-1 basis-64 text-sm font-medium leading-6 hover:text-brand-700 dark:hover:text-brand-400"
+        className="news-title order-1 w-full min-w-0 text-sm font-medium leading-6 hover:text-brand-700 dark:hover:text-brand-400"
       >
         {article.title}
       </Link>
@@ -88,7 +88,7 @@ function ArticleLine({ article, badge, dim = false }: { article: SimilarityArtic
           <AuthorCredits credits={article.authors} media={article.media} attributions={article.attributions} />
         )}{' '}
       </span>
-      <div className="w-full min-w-0">
+      <div className="order-1 w-full min-w-0">
         <SourceLink url={article.url} label={`${article.mediaTitle} 原文`} showUrl />
       </div>
     </div>
@@ -281,7 +281,7 @@ function PeriodControls({ data }: { data: SimilarityData }) {
             setPeriod(event.target.value);
             if (event.target.value !== 'range') go({ hours: Number(event.target.value) }, data.threshold);
           }}
-          className={`${inlineControl} max-sm:w-32 w-36`}
+          className={`${inlineControl} w-40`}
         >
           {PERIOD_HOURS.map((hours) => (
             <option key={hours} value={hours}>
@@ -752,7 +752,7 @@ export default function SimilarityExplorer({
             </div>
           )}
           <div
-            className={`relative min-h-0 flex-1 ${fullscreen ? '' : 'max-sm:h-[25rem] max-sm:flex-none sm:min-h-[26rem]'}`}
+            className={`relative min-h-0 flex-1 ${fullscreen ? '' : 'max-sm:h-[28rem] max-sm:flex-none sm:min-h-[26rem]'}`}
             data-testid="media-graph-frame"
           >
             <SimilarityGraph
@@ -806,10 +806,15 @@ export default function SimilarityExplorer({
           )}
         </section>
         {!fullscreen && (
-          <p className="shrink-0 text-xs leading-4 text-zinc-600 dark:text-zinc-400">
-            本期 {number(data.index.pairs)} 組相似配對、{number(data.index.citations)} 則來源／引用
-            {data.index.pending > 0 ? `（另有 ${number(data.index.pending)} 篇尚待比對）` : ''} · <MethodLink /> · 統計更新{' '}
-            {taipei(data.generatedAt)}
+          <p className="meta-dots shrink-0 text-xs text-zinc-600 dark:text-zinc-400">
+            <span>
+              本期 {number(data.index.pairs)} 組相似配對、{number(data.index.citations)} 則來源／引用
+              {data.index.pending > 0 ? `（另有 ${number(data.index.pending)} 篇尚待比對）` : ''}
+            </span>
+            <span>
+              <MethodLink />
+            </span>
+            <span>統計更新 {taipei(data.generatedAt)}</span>
           </p>
         )}
       </div>

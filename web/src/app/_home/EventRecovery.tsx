@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CampBadge, SplitBar } from '@/components/CampBar';
 import { eventHeadline, eventHref } from '@/components/EventCard';
 import { fetchHomeEvents } from '@/lib/home-events.mts';
+import { count } from '@/lib/numbers';
 import styles from './home.module.css';
 import RecoveryNotice from './RecoveryNotice';
 import { useRecovery } from './useRecovery';
@@ -48,7 +49,7 @@ export default function EventRecovery() {
                 <div className={styles.compactDistribution}>
                   <SplitBar c={event.coverage} width="w-16" />
                   <span>
-                    {event.coverage.outlets.length} 家媒體 · {event.coverage.articles} 篇關聯報導
+                    {event.coverage.outlets.length} 家媒體 · {count(event.coverage.articles)} 篇關聯報導
                   </span>
                   <CampBadge c={event.coverage} />
                 </div>

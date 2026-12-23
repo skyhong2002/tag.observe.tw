@@ -12,6 +12,7 @@ import SortIndicator from '@/components/SortIndicator';
 import Sparkline from '@/components/Sparkline';
 import TableScroller from '@/components/TableScroller';
 import TagDiscoveryBadges from '@/components/TagDiscoveryBadges';
+import { primaryAction } from '@/lib/action-styles';
 import {
   type Category,
   fetchCategories,
@@ -25,6 +26,7 @@ import {
   taipeiDate,
   taipeiHour,
 } from '@/lib/api';
+import { count } from '@/lib/numbers';
 import { rankingCategoryNote, rankingNotice } from '@/lib/ranking-notice.mts';
 import { type RankingSearch, rankingHref, rankingQuery } from '@/lib/ranking-query.mts';
 import { canonicalQuery, pageMetadata } from '@/lib/seo.mts';
@@ -138,6 +140,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         return (dir === 'asc' ? c : -c) || a.position - b.position;
       })
     : [];
+  // Ranks run without gaps inside one answer; say so when a row did not arrive instead of leaving a hole unexplained.
+  const places = new Set(ranking?.entries.map((e) => e.position));
+  const missing =
+    sp.sort === 'first' || sp.sort === 'peak'
+      ? []
+      : Array.from({ length: Math.max(0, ...places) }, (_, i) => i + 1).filter((n) => !places.has(n));
   // Column definitions are in the footer's 資料來源與計算方式 (RankingMethod).
   const Th = ({ col, label, className = '' }: { col: Col; label: string; className?: string }) => (
     <th
@@ -187,8 +195,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           <h1 className="text-2xl font-semibold tracking-tight">{emerging ? '正在發酵的新聞關鍵字' : '新聞關鍵字排行榜'}</h1>
           {ranking && (
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              {taipeiHour(ranking.snapshot.hourStart)} 時段 · 只比較{current?.label}
-              {ranking.snapshot.mediaCount ? ` ${ranking.snapshot.mediaCount} 家` : ''} ·{' '}
+              {taipeiHour(ranking.snapshot.hourStart)} 時段 · 比較範圍：{category === 'all' ? '' : `「${current?.label}」`}
+              {ranking.snapshot.mediaCount ? `${count(ranking.snapshot.mediaCount)} 家固定名單` : '固定名單'} ·{' '}
               {ranking.snapshot.articleCount !== null ? `24 小時 ${ranking.snapshot.articleCount.toLocaleString()} 篇 · ` : ''}更新於{' '}
               {taipei(ranking.snapshot.computedAt)}
             </p>
@@ -253,8 +261,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
       {ranking?.snapshot.available && (
         <div id="ranking-table" className="scroll-mt-20 space-y-1">
           <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
-            符合條件 {ranking.matchedCount ?? ranking.entries.length} 個關鍵字
-            {emerging && !!ranking.unknownGrowthCount && ` · ${ranking.unknownGrowthCount} 個因缺少過往資料，暫不列入升溫榜`}
+            符合條件 {count(ranking.matchedCount ?? ranking.entries.length)} 個關鍵字 ，名次是在這些關鍵字裡依
+            {emerging ? '升溫量' : '爆發力'}排的
+            {missing.length > 0 && `；第 ${missing.join('、')} 名這次沒有收到資料，所以跳號`}
+            {emerging && !!ranking.unknownGrowthCount && ` · ${count(ranking.unknownGrowthCount)} 個因缺少過往資料，暫不列入升溫榜`}
           </p>
           {/* The figures in plain words, next to the table; the full definitions stay in 資料來源與計算方式. */}
           <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
@@ -373,7 +383,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                       <RankChange entry={e} />
                     </td>
                     <td className={table.num}>{e.normalized.toFixed(1)}</td>
-                    <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{e.count}</td>
+                    <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{count(e.count)}</td>
                     <td className="px-2 py-1 sm:px-3">
                       <TrendLine entry={e} />
                     </td>
@@ -382,7 +392,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                       className={`max-w-0 truncate whitespace-nowrap text-[13px] ${table.cell}`}
                       title={
                         related.length
-                          ? related.map((r) => `${r.tag} ${r.count} 篇（${Math.round(r.share * 100)}%）`).join('\n')
+                          ? related.map((r) => `${r.tag} ${count(r.count)} 篇（${Math.round(r.share * 100)}%）`).join('\n')
                           : undefined
                       }
                     >
@@ -436,7 +446,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                 limit: undefined,
               })}
               scroll={false}
-              className="rounded-lg bg-brand-700 px-4 py-2 font-medium text-white hover:bg-brand-800"
+              className={primaryAction}
             >
               <PendingLabel>
                 {notice.action === 'popular' ? '查看此分類熱門排行' : emerging ? '顯示此分類全部升溫關鍵字' : '顯示此分類全部關鍵字'}
@@ -509,7 +519,7 @@ function RankingCards({
                   <TagDiscoveryBadges isNew={e.new} signals={e.signals} firstCollection={e.firstCollection} gate={gate} />
                 </div>
                 <p className="mt-0.5 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
-                  分數 {e.normalized.toFixed(1)}・{e.count} 篇・{Object.keys(e.media).length} 家
+                  分數 {e.normalized.toFixed(1)}・{count(e.count)} 篇・{Object.keys(e.media).length} 家
                 </p>
               </div>
               <TrendLine entry={e} className="h-7 w-14" />
@@ -551,21 +561,21 @@ function ArchiveCells({ entry: e }: { entry: RankingEntry }) {
         className={`whitespace-nowrap tabular-nums ${table.cell}`}
         title={
           a?.peakDay
-            ? `全部歷史中報導最多的一天（台北時間）：${taipeiDate(a.peakDay)}，${a.peakCount} 篇`
+            ? `全部歷史中報導最多的一天（台北時間）：${taipeiDate(a.peakDay)}，${count(a.peakCount)} 篇`
             : e.charted
-              ? `全部歷史尚未算好。這是 2026/09/28 起本分類 24 小時篇數最多的時段：${taipeiHour(e.charted.maxHour)}，${e.charted.maxCount} 篇`
+              ? `全部歷史尚未算好。這是 2026/09/28 起本分類 24 小時篇數最多的時段：${taipeiHour(e.charted.maxHour)}，${count(e.charted.maxCount)} 篇`
               : '尚未算出全部歷史'
         }
       >
         {a?.peakDay ? (
           <>
             {taipeiDate(a.peakDay)}
-            <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{a.peakCount} 篇</span>
+            <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{count(a.peakCount)} 篇</span>
           </>
         ) : e.charted ? (
           <span className="text-zinc-600 dark:text-zinc-400">
             {taipeiDate(e.charted.maxHour)}
-            <span className="ml-1.5 text-xs">9/28 起</span>
+            <span className="ml-1.5 text-xs">09/28 起</span>
           </span>
         ) : (
           <span className="text-zinc-600 dark:text-zinc-400">—</span>

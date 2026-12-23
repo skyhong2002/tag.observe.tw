@@ -22,6 +22,7 @@ import {
   relationLabel,
   removalRequestHref,
 } from '@/lib/journalists';
+import { count } from '@/lib/numbers';
 import { PageDataError } from '@/lib/pages';
 import { readingTitle } from '@/lib/reading.mts';
 import { decodeRouteParam, pageMetadata } from '@/lib/seo.mts';
@@ -245,7 +246,7 @@ export default async function JournalistPage({
                       className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 hover:bg-brand-50 hover:text-brand-800 dark:bg-zinc-800 dark:hover:bg-brand-950 dark:hover:text-brand-300"
                     >
                       {item.tag}
-                      <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{item.count}</span>
+                      <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{count(item.count)}</span>
                     </Link>
                   </li>
                 ))}
@@ -336,7 +337,7 @@ export default async function JournalistPage({
                       )}
                       {article.matches > 0 && (
                         <a href="#similar-heading" className="hover:underline">
-                          {article.matches} 篇他站內文相近
+                          {count(article.matches)} 篇他站內文相近
                         </a>
                       )}
                       {!article.compared && readable && <span>未納入比對</span>}

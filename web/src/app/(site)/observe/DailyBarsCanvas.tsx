@@ -4,10 +4,9 @@ import { GridComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useRef, useState } from 'react';
+import { shortDay } from '@/lib/taipei-time';
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
-
-const shortDay = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
 
 function useDark() {
   const [dark, setDark] = useState(false);

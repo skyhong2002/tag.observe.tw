@@ -4,12 +4,15 @@ import Link from 'next/link';
 import { useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import FilterButtons from '@/components/FilterButtons';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { secondaryAction } from '@/lib/action-styles';
 import { taipeiTime } from '@/lib/taipei-time';
 import { useLoad } from '@/lib/use-load';
 import { adminFetch } from './AdminGate';
 import AdminLoad from './AdminLoad';
+import { type Batch, BatchBar, BatchCheck, useBatch } from './batch';
 
 // Readers' corrections (POST /auth/me/reports), newest open ones first.
 // 套用 writes the suggested tags through the same endpoint as /admin/media/,
@@ -39,6 +42,13 @@ export default function Reports() {
   const { data, error, reload } = useLoad(status, () =>
     adminFetch<{ open: number; reports: Report[] }>(`/auth/admin/reports?status=${status}`),
   );
+  const [reply, setReply] = useState('');
+  const batch = useBatch(
+    (data?.reports ?? []).map((report) => ({ id: report.id, name: `#${report.id} ${report.article?.title ?? '文章已不在本站'}`, report })),
+    status,
+  );
+  // 採納並套用 only touches reports that suggest tags for an article still here; the others are just accepted.
+  const resolveAll = (to: Status, applyTags = false) => batch.run(({ report }) => resolveReport(report, to, reply, applyTags), reload);
   return (
     <section>
       <FilterButtons
@@ -57,17 +67,46 @@ export default function Reports() {
           </EmptyState>
         </div>
       ) : (
-        <ul className="mt-3 divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white text-sm dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-          {data.reports.map((r) => (
-            <ReportRow key={r.id} report={r} onDone={() => void reload()} />
-          ))}
-        </ul>
+        <>
+          {status === 'open' && (
+            <BatchBar batch={batch}>
+              <input
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                maxLength={255}
+                aria-label="給這些讀者的共同說明"
+                placeholder="給讀者的說明（選填）"
+                className="min-h-11 w-56 max-w-full rounded-lg border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-950"
+              />
+              <button type="button" className={button} onClick={() => resolveAll('accepted', true)}>
+                採納並套用建議標籤
+              </button>
+              <button type="button" className={button} onClick={() => resolveAll('accepted')}>
+                採納
+              </button>
+              <button type="button" className={button} onClick={() => resolveAll('rejected')}>
+                不採納
+              </button>
+            </BatchBar>
+          )}
+          <NewsList className="mt-1 text-sm">
+            {data.reports.map((r) => (
+              <ReportRow key={r.id} report={r} batch={status === 'open' ? batch : null} onDone={() => void reload()} />
+            ))}
+          </NewsList>
+        </>
       )}
     </section>
   );
 }
 
-function ReportRow({ report: r, onDone }: { report: Report; onDone: () => void }) {
+async function resolveReport(r: Report, status: Status, resolution: string, applyTags: boolean) {
+  if (applyTags && r.article && r.tags)
+    await adminFetch(`/auth/admin/articles/${r.article.id}/tags`, { method: 'PUT', body: { tags: r.tags } });
+  await adminFetch(`/auth/admin/reports/${r.id}`, { method: 'PUT', body: { status, resolution } });
+}
+
+function ReportRow({ report: r, batch, onDone }: { report: Report; batch: Batch | null; onDone: () => void }) {
   const [reply, setReply] = useState(r.resolution ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -75,9 +114,7 @@ function ReportRow({ report: r, onDone }: { report: Report; onDone: () => void }
     setBusy(true);
     setError('');
     try {
-      if (applyTags && r.article && r.tags)
-        await adminFetch(`/auth/admin/articles/${r.article.id}/tags`, { method: 'PUT', body: { tags: r.tags } });
-      await adminFetch(`/auth/admin/reports/${r.id}`, { method: 'PUT', body: { status, resolution: reply } });
+      await resolveReport(r, status, reply, applyTags);
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -88,81 +125,84 @@ function ReportRow({ report: r, onDone }: { report: Report; onDone: () => void }
   const current = new Set(r.currentTags);
   const suggested = new Set(r.tags ?? []);
   return (
-    <li className="space-y-1.5 p-4 [overflow-wrap:anywhere]">
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-        #{r.id} · {KIND[r.kind]} · {r.reporter.name ?? r.reporter.email ?? '已刪除帳號'} · {when(r.createdAt)}
-      </p>
-      {r.article ? (
-        <div>
-          <Link href={`/article/${r.article.id}/`} className="block font-medium hover:underline">
-            【{r.article.mediaTitle}】{r.article.title}
-          </Link>
-          <SourceLink url={r.article.url} showUrl />
-        </div>
-      ) : (
-        <p className="text-zinc-600 dark:text-zinc-400">文章已不在本站。</p>
-      )}
-      {r.tags && (
-        <p className="flex flex-wrap gap-1 text-xs">
-          {[...new Set([...r.currentTags, ...r.tags])].map((t) => (
-            <span
-              key={t}
-              className={`rounded px-1.5 py-px ${!current.has(t) ? 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200' : !suggested.has(t) ? 'bg-red-100 text-red-900 line-through dark:bg-red-950 dark:text-red-200' : 'bg-zinc-100 dark:bg-zinc-800'}`}
-              title={!current.has(t) ? '建議新增' : !suggested.has(t) ? '建議移除' : '不變'}
-            >
-              {!current.has(t) && '＋'}
-              {t}
-            </span>
-          ))}
+    <li className="flex items-start gap-3 py-3 [overflow-wrap:anywhere]">
+      {batch && <BatchCheck batch={batch} id={r.id} name={`回報 #${r.id}`} />}
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          #{r.id} · {KIND[r.kind]} · {r.reporter.name ?? r.reporter.email ?? '已刪除帳號'} · {when(r.createdAt)}
         </p>
-      )}
-      {r.message && <p className="whitespace-pre-wrap">{r.message}</p>}
-      {r.status === 'open' ? (
-        <details>
-          <summary className="w-fit cursor-pointer py-1 text-sm font-medium text-brand-700 dark:text-brand-400">處理回報</summary>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <input
-              value={reply}
-              onChange={(e) => setReply(e.target.value)}
-              maxLength={255}
-              placeholder="給讀者的說明（選填）"
-              className="min-w-48 flex-1 rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700"
-            />
-            {r.tags && r.article && (
-              <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted', true)}>
-                套用建議標籤並採納
-              </button>
-            )}
-            <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted')}>
-              採納
-            </button>
-            <button type="button" className={button} disabled={busy} onClick={() => resolve('rejected')}>
-              不採納
-            </button>
-            {r.article && (
-              <Link
-                href={`/admin/media/?url=${encodeURIComponent(`${location.origin}/article/${r.article.id}/`)}&report=${r.id}`}
-                className={`${button} inline-flex items-center`}
-              >
-                打開編輯（標籤、署名、重抓）
-              </Link>
-            )}
+        {r.article ? (
+          <div>
+            <Link href={`/article/${r.article.id}/`} className="block font-medium hover:underline">
+              【{r.article.mediaTitle}】<Phrases text={r.article.title} words={r.currentTags} />
+            </Link>
+            <SourceLink url={r.article.url} showUrl />
           </div>
-        </details>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-          {STATUS[r.status]}
-          {r.resolution && `：${r.resolution}`}
-          <button type="button" className={button} disabled={busy} onClick={() => resolve('open')}>
-            改回待處理
-          </button>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
+        ) : (
+          <p className="text-zinc-600 dark:text-zinc-400">文章已不在本站。</p>
+        )}
+        {r.tags && (
+          <p className="flex flex-wrap gap-1 text-xs">
+            {[...new Set([...r.currentTags, ...r.tags])].map((t) => (
+              <span
+                key={t}
+                className={`rounded px-1.5 py-px ${!current.has(t) ? 'bg-brand-100 text-brand-900 dark:bg-brand-950 dark:text-brand-200' : !suggested.has(t) ? 'bg-red-100 text-red-900 line-through dark:bg-red-950 dark:text-red-200' : 'bg-zinc-100 dark:bg-zinc-800'}`}
+                title={!current.has(t) ? '建議新增' : !suggested.has(t) ? '建議移除' : '不變'}
+              >
+                {!current.has(t) && '＋'}
+                {t}
+              </span>
+            ))}
+          </p>
+        )}
+        {r.message && <p className="whitespace-pre-wrap">{r.message}</p>}
+        {r.status === 'open' ? (
+          <details>
+            <summary className="w-fit cursor-pointer py-1 text-sm font-medium text-brand-700 dark:text-brand-400">處理回報</summary>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <input
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                maxLength={255}
+                placeholder="給讀者的說明（選填）"
+                className="min-w-48 flex-1 rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700"
+              />
+              {r.tags && r.article && (
+                <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted', true)}>
+                  套用建議標籤並採納
+                </button>
+              )}
+              <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted')}>
+                採納
+              </button>
+              <button type="button" className={button} disabled={busy} onClick={() => resolve('rejected')}>
+                不採納
+              </button>
+              {r.article && (
+                <Link
+                  href={`/admin/media/?url=${encodeURIComponent(`${location.origin}/article/${r.article.id}/`)}&report=${r.id}`}
+                  className={`${button} inline-flex items-center`}
+                >
+                  打開編輯（標籤、署名、重抓）
+                </Link>
+              )}
+            </div>
+          </details>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+            {STATUS[r.status]}
+            {r.resolution && `：${r.resolution}`}
+            <button type="button" className={button} disabled={busy} onClick={() => resolve('open')}>
+              改回待處理
+            </button>
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+            {error}
+          </p>
+        )}
+      </div>
     </li>
   );
 }

@@ -3,7 +3,9 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { fetchTagSuggestions } from '@/components/FormSuggestInput';
 import SuggestInput, { type Suggestion } from '@/components/SuggestInput';
+import { primaryAction } from '@/lib/action-styles';
 import type { TagRelationType } from '@/lib/api';
+import { count } from '@/lib/numbers';
 import { asRequestError, requestError } from '@/lib/request';
 import { expireSession, loginHref, reloadSession, useSession } from '@/lib/session';
 
@@ -54,7 +56,7 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
         ...categories,
         ...tags
           .filter((t) => t.tag !== tag && !categories.some((c) => c.label === t.tag))
-          .map((t) => ({ key: `tag:${t.tag}`, label: t.tag, hint: `${t.articles} 篇` })),
+          .map((t) => ({ key: `tag:${t.tag}`, label: t.tag, hint: `${count(t.articles)} 篇` })),
       ];
     },
     [groups, tag],
@@ -111,7 +113,7 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
     ['alias', '是別名'],
   ];
   return (
-    <section className="mt-8 border-t border-zinc-200 pt-4 text-sm dark:border-zinc-800">
+    <section className="text-sm">
       <h2 className="text-base font-semibold">加一個</h2>
       {!session ? (
         <p role="status">正在確認登入狀態…</p>
@@ -183,11 +185,7 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
               placeholder="可附網址，勿填寫私人資料"
             />
           </label>
-          <button
-            type="submit"
-            disabled={busy || !target.trim()}
-            className="min-h-11 rounded-full bg-brand-700 px-4 text-white disabled:opacity-50"
-          >
+          <button type="submit" disabled={busy || !target.trim()} className={primaryAction}>
             {busy ? '送出中…' : '加入投票'}
           </button>
           {!target.trim() && <p className="text-xs text-zinc-600 dark:text-zinc-400">輸入分類或關鍵字後即可加入投票。</p>}

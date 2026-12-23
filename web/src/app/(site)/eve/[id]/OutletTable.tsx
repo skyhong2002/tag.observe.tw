@@ -4,6 +4,7 @@ import ExpandRows from '@/components/ExpandRows';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import { taipei } from '@/lib/api';
 import { CAMP_ORDER, type OutletRow, type OutletSort, sortOutletRows } from '@/lib/event-thread.mts';
+import { count } from '@/lib/numbers';
 import { articleHref } from '@/lib/reading.mts';
 import { CAMP_TEXT, CampDot } from './sections';
 
@@ -60,12 +61,12 @@ export default function OutletTable({
           {CAMP_LABEL[r.camp]}
         </span>
       </td>
-      <td className="px-3 py-2" title={`${r.title}：${r.articles} 篇，佔 ${Math.round((r.articles / Math.max(total, 1)) * 100)}%`}>
+      <td className="px-3 py-2" title={`${r.title}：${count(r.articles)} 篇，佔 ${Math.round((r.articles / Math.max(total, 1)) * 100)}%`}>
         <div className="flex items-center gap-2">
           <div className="h-2 flex-1" aria-hidden>
             <div className={`h-2 rounded-r ${CAMP_FILL[r.camp]}`} style={{ width: `${Math.max(1.5, (r.articles / max) * 100)}%` }} />
           </div>
-          <span className="w-8 text-right tabular-nums">{r.articles}</span>
+          <span className="w-8 text-right tabular-nums">{count(r.articles)}</span>
         </div>
       </td>
       <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">{taipei(r.first)}</td>
@@ -109,13 +110,13 @@ export default function OutletTable({
                 ) : null;
               })}
             </td>
-            <td className="px-3 py-2 text-right tabular-nums">{total}</td>
+            <td className="px-3 py-2 text-right tabular-nums">{count(total)}</td>
             <td className="px-3 py-2 text-xs">
               {CAMP_ORDER.map((c) => {
                 const n = rows.filter((r) => r.camp === c).reduce((s, r) => s + r.articles, 0);
                 return n ? (
                   <span key={c} className={`mr-2 whitespace-nowrap ${CAMP_TEXT[c]}`}>
-                    {CAMP_LABEL[c]} {n} 篇
+                    {CAMP_LABEL[c]} {count(n)} 篇
                   </span>
                 ) : null;
               })}

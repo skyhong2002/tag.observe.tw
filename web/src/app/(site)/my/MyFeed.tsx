@@ -4,10 +4,13 @@ import Link from 'next/link';
 import { useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SaveButton from '@/components/reader/SaveButton';
 import SourceLink from '@/components/SourceLink';
 import { quietAction } from '@/lib/action-styles';
 import { attempt, notify } from '@/lib/notice';
+import { count } from '@/lib/numbers';
 import { type Follow, followHref, prefs, readerFetch, setHiddenMedia, when } from '@/lib/reader';
 import { useLoad } from '@/lib/use-load';
 import { card, Loading, note } from './ReaderGate';
@@ -34,8 +37,6 @@ type FeedEvent = {
 };
 type Feed = { days: number; follows: Follow[]; articles: FeedArticle[]; events: FeedEvent[] };
 
-const chip =
-  'inline-flex items-center rounded bg-zinc-100 px-1.5 py-px text-xs text-zinc-700 hover:text-brand-700 dark:bg-zinc-800 dark:text-zinc-300';
 const label = (f: Follow, a?: FeedArticle) =>
   f.kind === 'tag'
     ? `#${f.target}`
@@ -93,12 +94,12 @@ export default function MyFeed() {
                   {e.active ? '進行中' : '已沉寂'} · 最近更新 {when(e.lastTime)}
                 </p>
                 <Link href={`/eve/${e.id}/`} className="mt-1 block font-medium hover:underline">
-                  {e.title}
+                  <Phrases text={e.title} words={e.tags} />
                 </Link>
                 <ul className="mt-2 space-y-1">
                   {e.headlines.slice(1).map((h) => (
                     <li key={h.url} className="text-xs text-zinc-600 dark:text-zinc-400">
-                      【{h.mediaTitle}】{h.title}
+                      【{h.mediaTitle}】<Phrases text={h.title} words={e.tags} />
                       <div>
                         <SourceLink url={h.url} showUrl />
                       </div>
@@ -112,7 +113,8 @@ export default function MyFeed() {
       )}
       <section>
         <h2 className="text-lg font-semibold">
-          近 {feed.days} 天的報導<span className="ml-2 text-sm font-normal text-zinc-600 dark:text-zinc-400">{articles.length} 篇</span>
+          近 {feed.days} 天的報導
+          <span className="ml-2 text-sm font-normal text-zinc-600 dark:text-zinc-400">{count(articles.length)} 篇</span>
         </h2>
         {!articles.length ? (
           <p className={note}>
@@ -123,33 +125,30 @@ export default function MyFeed() {
             </Link>
           </p>
         ) : (
-          <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
+          <NewsList className="mt-3 text-sm">
             {articles.map((a) => (
-              <li key={a.id} className="news-row px-3 py-2.5">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+              <li key={a.id} className="news-row py-2.5">
+                <p className="news-meta flex flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
                   <Link href={`/media/${encodeURIComponent(a.media)}/`} className="font-medium hover:underline">
                     {a.mediaTitle}
                   </Link>
-                  <time dateTime={a.publishedAt} className="tabular-nums">
-                    {when(a.publishedAt)}
-                  </time>
+                  <time dateTime={a.publishedAt}>{when(a.publishedAt)}</time>
                   {a.matched.map((f) => (
-                    <Link key={`${f.kind}:${f.target}`} href={followHref(f)} className={chip}>
+                    <Link key={`${f.kind}:${f.target}`} href={followHref(f)} className="hover:text-brand-700 hover:underline">
                       {label(f, a)}
                     </Link>
                   ))}
                 </p>
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-                  <Link
-                    href={`/article/${a.id}/`}
-                    className="news-headline min-w-0 flex-1 basis-64 text-base font-medium leading-6 hover:underline"
-                  >
-                    {a.title}
+                <h3 className="text-base font-medium leading-6">
+                  <Link href={`/article/${a.id}/`} className="news-headline block hover:underline">
+                    <Phrases text={a.title} words={a.tags} />
                   </Link>
-                  <div className="w-full min-w-0 sm:order-3">
+                </h3>
+                <div className="flex items-center justify-between gap-x-3 max-sm:flex-wrap">
+                  <span className="min-w-0">
                     <SourceLink url={a.url} showUrl />
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1 max-sm:order-2">
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1">
                     <SaveButton kind="article" id={a.id} className="!min-h-7 !px-2 !text-xs pointer-coarse:!min-h-11" />
                     <button
                       type="button"
@@ -164,7 +163,7 @@ export default function MyFeed() {
                 </div>
               </li>
             ))}
-          </ul>
+          </NewsList>
         )}
       </section>
       {suggestions?.reading?.otherSide && <OtherSideReports other={suggestions.reading.otherSide} />}

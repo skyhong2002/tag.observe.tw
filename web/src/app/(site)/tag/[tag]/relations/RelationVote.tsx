@@ -35,7 +35,7 @@ const PREFIX: Record<TagRelationType, string> = { 'is-a': '屬於', related: '�
 // Readers' own proposals first, then what the data says, then plain co-occurrence.
 const ORDER: Candidate['origin'][] = ['submission', 'alias', 'suggestion', 'cooccur'];
 const note = 'mt-3 text-sm text-zinc-600 dark:text-zinc-400';
-const answer = 'min-h-11 flex-1 rounded-full border px-2 text-base disabled:opacity-50';
+const answer = 'min-h-11 flex-1 whitespace-nowrap rounded-full border px-2 text-base disabled:opacity-50';
 
 function question(tag: string, c: Pick<Candidate, 'type' | 'target'>) {
   if (c.type === 'is-a') return `${tag}屬於「${c.target}」嗎？`;
@@ -274,10 +274,10 @@ export default function RelationVote({ tag }: { tag: string }) {
             <summary className="cursor-pointer text-zinc-700 dark:text-zinc-300">全部候選與你的回答（{state.candidates.length}）</summary>
             <ul className="mt-2 divide-y divide-zinc-200 dark:divide-zinc-800">
               {state.candidates.map((c) => (
-                <li key={c.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <li key={c.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2">
                   <span className="min-w-0 break-words">
                     {question(tag, c)}
-                    <span className="ml-1 text-xs text-zinc-600 dark:text-zinc-400">
+                    <span className="block text-xs text-zinc-600 dark:text-zinc-400">
                       {c.status === 'established' ? '已成立 · ' : ''}
                       {c.mine ? '你提出的 · ' : ''}是 {c.agree}・不是 {c.disagree}
                     </span>
@@ -293,7 +293,7 @@ export default function RelationVote({ tag }: { tag: string }) {
                             disabled={busy === c.key}
                             aria-pressed={on}
                             onClick={() => vote(c, on ? 0 : value)}
-                            className={`min-h-9 rounded-full border px-3 pointer-coarse:min-h-11 ${on ? 'border-brand-700 bg-brand-700 text-white' : 'border-zinc-300 dark:border-zinc-700'}`}
+                            className={`min-h-9 min-w-14 whitespace-nowrap rounded-full border px-3 pointer-coarse:min-h-11 ${on ? 'border-brand-700 bg-brand-700 text-white' : 'border-zinc-300 dark:border-zinc-700'}`}
                           >
                             {value === 1 ? '是' : '不是'}
                           </button>

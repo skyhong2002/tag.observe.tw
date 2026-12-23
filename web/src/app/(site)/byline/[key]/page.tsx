@@ -4,10 +4,13 @@ import AuthorCredits from '@/components/AuthorCredits';
 import Breadcrumb from '@/components/Breadcrumb';
 import FilterChips from '@/components/FilterChips';
 import { campChip } from '@/components/MediaTagChips';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { fetchMedia, taipei } from '@/lib/api';
 import { authorCreditParts } from '@/lib/author-display.mts';
 import { BYLINE_HOURS, type BylineDetail, bylineHours, bylineHref, CREDIT_LABELS, fetchBylines, periodLabel } from '@/lib/bylines';
+import { count } from '@/lib/numbers';
 import { PageDataError } from '@/lib/pages';
 import { graphHref } from '@/lib/relationship-query.mts';
 import { decodeRouteParam } from '@/lib/seo.mts';
@@ -89,22 +92,23 @@ export default async function BylinePage({ params, searchParams }: Props) {
           { href: href(0, ''), label: '全部媒體', current: !sp.media },
           ...byline.outlets.map((outlet) => ({
             href: href(0, outlet.media),
-            label: `${outlet.name} ${outlet.count}`,
+            label: `${outlet.name} ${count(outlet.count)}`,
             current: sp.media === outlet.media,
           })),
         ]}
       />
+      <h2 className="sr-only">署名文章</h2>
       <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
         符合 {data.total.toLocaleString('zh-TW')} 篇 · 依刊登時間排序
       </p>
-      <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+      <NewsList>
         {data.articles.map((article) => {
           const parts = authorCreditParts(article.credits, { media: article.media });
           const camp = outlets?.[article.media]?.camp;
           const raw = article.credits.join('、');
           return (
-            <li key={article.id} className="news-row grid gap-0 py-2.5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6">
-              <div className="min-w-0 space-y-1">
+            <li key={article.id} className="news-row py-2.5">
+              <div className="min-w-0">
                 <div className="news-meta flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                   <Link
                     href={`/media/${article.media}/?hours=${Math.min(hours, 168)}`}
@@ -115,14 +119,14 @@ export default async function BylinePage({ params, searchParams }: Props) {
                   <time dateTime={article.publishedAt}>{taipei(article.publishedAt)}</time>
                   {camp && camp !== 'other' && <span className={campChip[camp]}>{camp === 'blue' ? '偏藍' : '偏綠'}</span>}
                 </div>
-                <h2 className="text-base font-medium leading-6">
+                <h3 className="text-base font-medium leading-6">
                   <Link href={`/article/${article.id}/`} className="news-headline block hover:text-brand-700 dark:hover:text-brand-400">
-                    {article.title}
+                    <Phrases text={article.title} />
                   </Link>
-                </h2>
+                </h3>
                 <SourceLink url={article.url} showUrl />
               </div>
-              <div className="news-credits min-w-0 space-y-1 break-words text-sm">
+              <div className="news-credits min-w-0 break-words text-xs leading-5">
                 {parts.map((p) => p.text).join('、') !== raw && <p className="text-xs text-zinc-600 dark:text-zinc-400">原文署名：{raw}</p>}
                 {parts[0].text !== '未署名' && (
                   <div className="text-xs">
@@ -147,7 +151,7 @@ export default async function BylinePage({ params, searchParams }: Props) {
             </li>
           );
         })}
-      </ul>
+      </NewsList>
       {!data.articles.length && <p className="py-8 text-center text-zinc-600 dark:text-zinc-400">這一頁沒有文章。</p>}
       <nav aria-label="署名文章分頁" className="flex justify-between text-sm">
         {data.page > 0 ? (

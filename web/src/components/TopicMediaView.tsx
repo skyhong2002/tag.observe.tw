@@ -3,9 +3,11 @@ import { notFound } from 'next/navigation';
 import Breadcrumb from '@/components/Breadcrumb';
 import MediaIcon from '@/components/MediaIcon';
 import MethodLink from '@/components/MethodLink';
+import NewsList from '@/components/NewsList';
 import SourceLink from '@/components/SourceLink';
 import TopicCard, { kindNoun } from '@/components/TopicCard';
 import TopicCheckStatus from '@/components/TopicCheckStatus';
+import { count as total } from '@/lib/numbers';
 import { fetchTopicMedia, kindCount, type MediaTopic, ofKind, type TopicKind } from '@/lib/pages';
 import { pageMetadata } from '@/lib/seo.mts';
 import { updatedAtOf } from '@/lib/topic-update.mts';
@@ -78,15 +80,15 @@ export default async function TopicMediaView({ media, kind }: { media: string; k
                 {data.title}的議題
               </Link>
             </>
-          )}
-          <MethodLink className="ml-2 text-xs" />
+          )}{' '}
+          <MethodLink className="text-xs" />
         </p>
         <p className="mt-1 text-xs">
           <TopicCheckStatus check={data.check} />
           {count != null && (
             <span className="text-zinc-600 dark:text-zinc-400">
               {' '}
-              · 累計追蹤 {count} 個{noun}
+              · 累計追蹤 {total(count)} 個{noun}
             </span>
           )}
           <span className="text-zinc-600 dark:text-zinc-400"> · {covered} 個對應到站內標籤</span>
@@ -101,7 +103,7 @@ export default async function TopicMediaView({ media, kind }: { media: string; k
             {s.label}
             <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{s.items.length} 個</span>
           </h2>
-          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">{s.items.map(card)}</ul>
+          <NewsList>{s.items.map(card)}</NewsList>
         </section>
       ))}
       {topics.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">這家媒體目前沒有抓到{noun}。</p>}

@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+
 function displayUrl(url: string): string {
   try {
     // Decode readable text while preserving encoded URL delimiters like %2F and %3F.
@@ -8,23 +10,24 @@ function displayUrl(url: string): string {
   }
 }
 
-// Prefer breaks after slashes. A single path component wider than the
-// viewport can still wrap without truncating the URL or changing copied text.
-function printableUrl(url: string) {
-  const text = displayUrl(url);
-  if (text.length <= 28) return text;
-  const pieces = [];
-  let start = 0;
-  for (const slash of text.matchAll(/(?<!\/)\/(?!\/)/g)) {
-    const end = slash.index + 1;
-    if (end < text.length) {
-      pieces.push(text.slice(start, end), <wbr key={end} />);
-      start = end;
-    }
-  }
-  pieces.push(text.slice(start));
-  return pieces;
-}
+/** The address cut where it may wrap: after a slash, or before a dot, hyphen, underscore or query part.
+ *  A single part wider than the line can still wrap, without truncating the URL or changing copied text. */
+export const urlPieces = (text: string) => text.split(/(?<=\/)(?!\/)|(?=[.?&=#_-])(?<!^)/).filter(Boolean);
+
+const Icon = ({ className = 'shrink-0' }: { className?: string }) => (
+  <svg
+    className={className}
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    aria-hidden="true"
+  >
+    <path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6" />
+  </svg>
+);
 
 export default function SourceLink({
   url,
@@ -40,6 +43,10 @@ export default function SourceLink({
   showUrl?: boolean;
 }) {
   if (!url || !/^https?:\/\//i.test(url)) return null;
+  const pieces = urlPieces(displayUrl(url));
+  const last = pieces.at(-1) ?? '';
+  const tail = last.length > 24 ? 6 : last.length;
+  let at = 0;
   return (
     <a
       href={url}
@@ -50,22 +57,32 @@ export default function SourceLink({
       className={`source-link inline-flex max-w-full ${showUrl ? 'min-h-5' : 'min-h-8'} items-center gap-1 whitespace-nowrap ${/(^| )text-(xs|sm|\[)/.test(className) ? '' : 'text-[13px]'} text-zinc-600 hover:underline underline-offset-2 hover:text-brand-700 dark:text-zinc-400 dark:hover:text-brand-400 ${className}`}
     >
       {showUrl ? (
-        <span className="min-w-0 whitespace-normal [word-break:keep-all] [overflow-wrap:anywhere] leading-5">{printableUrl(url)}</span>
+        <span className="min-w-0 whitespace-normal [word-break:keep-all] [overflow-wrap:anywhere] leading-5">
+          {pieces.map((piece, i) => {
+            const key = at;
+            at += piece.length;
+            if (i === pieces.length - 1) return null;
+            return (
+              <Fragment key={key}>
+                {key > 0 && <wbr />}
+                {piece}
+              </Fragment>
+            );
+          })}
+          {pieces.length > 1 && <wbr />}
+          {last.slice(0, -tail)}
+          {/* The mark holds on to the end of the address, so it is never alone on a line. */}
+          <span className="whitespace-nowrap">
+            {last.slice(-tail)}
+            <Icon className="ml-1 inline align-[-0.125rem]" />
+          </span>
+        </span>
       ) : (
-        !iconOnly && label
+        <>
+          {!iconOnly && label}
+          <Icon />
+        </>
       )}
-      <svg
-        className="shrink-0"
-        width="13"
-        height="13"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        aria-hidden="true"
-      >
-        <path d="M14 4h6v6M20 4 10 14M10 4H4v16h16v-6" />
-      </svg>
     </a>
   );
 }

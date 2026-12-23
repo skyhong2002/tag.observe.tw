@@ -5,7 +5,7 @@ import FilterSuggestInput from '@/components/FilterSuggestInput';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { table } from '@/lib/table-styles';
 
 export type CollectionState = 'ok' | 'nodata' | 'waiting' | 'shared';
@@ -39,7 +39,10 @@ type Sort = 'name' | 'similarweb' | 'radar';
 
 function State({ state, sharedWith, at }: { state: CollectionState; sharedWith: string | null; at: string | null }) {
   return (
-    <span className={stateTone[state]} title={state === 'shared' && sharedWith ? `整個網域的數字列在${sharedWith}` : undefined}>
+    <span
+      className={`whitespace-nowrap ${stateTone[state]}`}
+      title={state === 'shared' && sharedWith ? `整個網域的數字列在${sharedWith}` : undefined}
+    >
       {stateText[state]}
       {at && <span className="ml-1.5 text-zinc-600 dark:text-zinc-400">{at}</span>}
     </span>
@@ -83,7 +86,8 @@ export default function TrafficCollectionTable({ rows }: { rows: CollectionRow[]
         items={rows.map((row) => ({ value: row.name, media: row.media ?? undefined, hint: row.domain }))}
         onValueChange={setQuery}
         placeholder="搜尋媒體或網域"
-        className="min-h-9 w-44 max-w-full rounded-md border border-zinc-300 bg-transparent px-2 text-sm dark:border-zinc-700"
+        className="min-h-11 w-full rounded-lg border border-zinc-300 bg-transparent px-3 text-sm dark:border-zinc-700"
+        wrapperClassName="w-full sm:w-72"
       />
       <TableScroller compact={[1, 2]} card label="流量資料抓取狀態表格，可左右捲動">
         <table className="w-full min-w-[40rem] text-sm">
@@ -130,14 +134,27 @@ export default function TrafficCollectionTable({ rows }: { rows: CollectionRow[]
                         <div className="flex items-center gap-2">{identity}</div>
                       )}
                     </div>
+                    {(row.profileMonth || row.radarPeriod) && (
+                      <>
+                        <RowDetails name={row.name} />
+                        <span className="row-extra text-xs text-zinc-600 dark:text-zinc-400">
+                          {row.profileMonth && <span className="block">Similarweb 國家與導流資料：{row.profileMonth}</span>}
+                          {row.radarPeriod && <span className="block">Cloudflare Radar 資料期末：{row.radarPeriod}</span>}
+                        </span>
+                      </>
+                    )}
                   </td>
-                  <td className={`${table.cell} py-1.5 whitespace-nowrap`}>
+                  <td className={`${table.cell} data-words py-1.5 whitespace-nowrap`}>
                     <State state={row.similarweb} sharedWith={row.sharedWith} at={row.similarwebLabel} />
-                    {row.profileMonth && <span className="ml-1.5 text-zinc-600 dark:text-zinc-400">· {row.profileMonth}</span>}
+                    {row.profileMonth && (
+                      <span className="ml-1.5 whitespace-nowrap text-zinc-600 max-sm:hidden dark:text-zinc-400">· {row.profileMonth}</span>
+                    )}
                   </td>
-                  <td className={`${table.cell} py-1.5 whitespace-nowrap`}>
+                  <td className={`${table.cell} data-words py-1.5 whitespace-nowrap`}>
                     <State state={row.radar} sharedWith={row.sharedWith} at={row.radarLabel} />
-                    {row.radarPeriod && <span className="ml-1.5 text-zinc-600 dark:text-zinc-400">· {row.radarPeriod}</span>}
+                    {row.radarPeriod && (
+                      <span className="ml-1.5 whitespace-nowrap text-zinc-600 max-sm:hidden dark:text-zinc-400">· {row.radarPeriod}</span>
+                    )}
                   </td>
                 </tr>
               );

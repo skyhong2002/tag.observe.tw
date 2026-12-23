@@ -15,12 +15,14 @@ function leafHeaders(head: HTMLTableSectionElement) {
   return first.flatMap((cell) => (cell.rowSpan > 1 ? [cell] : second.splice(0, cell.colSpan)));
 }
 
-export function RowDetails({ name }: { name: string }) {
+/** The one button that opens the rest of a row: its folded fields on a phone and its .row-extra block.
+ *  `always` keeps it on wide screens too, for rows whose extra text has no column of its own. */
+export function RowDetails({ name, always = false }: { name: string; always?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <button
       type="button"
-      className="row-details"
+      className={`row-details ${always ? 'row-details-always' : ''}`}
       aria-expanded={open}
       aria-label={`${open ? '收合' : '展開'}${name}的其他欄位`}
       onClick={() => setOpen(!open)}
@@ -62,7 +64,8 @@ export default function TableScroller({
   /** Open scrolled to the right edge, for time axes whose newest columns are last. */
   startAtEnd?: boolean;
   /** Preferred secondary columns, zero-based. The first cell holds the name
-   * and optional RowDetails. The sorted cell is always visible. */
+   * and optional RowDetails; a rank column before it stays a wide-screen one.
+   * The sorted cell is always visible. */
   compact?: number[];
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -85,15 +88,20 @@ export default function TableScroller({
         trigger: th.querySelector<HTMLElement>('a,button'),
       }));
       const sorted = next.findIndex((col) => col.sort === 'ascending' || col.sort === 'descending');
-      const main = sorted > 0 ? sorted : compact[0];
-      const secondary = compact.filter((index) => index !== main).slice(0, 3);
+      const name = Math.max(
+        0,
+        leafHeaders(head).findIndex((th) => th.classList.contains('table-lead')),
+      );
+      const main = sorted > name ? sorted : compact[0];
+      const secondary = compact.filter((index) => index !== main).slice(0, Math.max(1, compact.length - 1));
       for (const section of [...table.tBodies, table.tFoot]) {
         if (!section) continue;
         for (const row of section.rows) {
           if (row.cells.length !== next.length) continue;
           for (const cell of row.cells) {
             const i = cell.cellIndex;
-            cell.dataset.field = !i ? 'name' : i === main ? 'main' : secondary.includes(i) ? 'secondary' : 'detail';
+            if (i < name) continue;
+            cell.dataset.field = i === name ? 'name' : i === main ? 'main' : secondary.includes(i) ? 'secondary' : 'detail';
             cell.dataset.column = next[i].label;
           }
         }

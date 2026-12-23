@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
+import { count as number } from '@/lib/numbers';
 import { CAMP_TEXT } from './EventCampDot';
 
 export type MediaBadge = { media: string; title: string; count: number; camp: 'blue' | 'green' | 'other' };
@@ -71,7 +72,7 @@ export default function MediaIconsView({ entries, tag }: { entries: MediaBadge[]
                     <MediaIcon media={media} size={16} />
                     <span className="whitespace-normal">{title}</span>
                     {camp !== 'other' && <span className={`shrink-0 text-xs ${CAMP_TEXT[camp]}`}>{camp === 'blue' ? '偏藍' : '偏綠'}</span>}
-                    <span className="ml-auto shrink-0">{count} 篇</span>
+                    <span className="ml-auto shrink-0">{number(count)} 篇</span>
                   </Link>
                 ))}
               </>

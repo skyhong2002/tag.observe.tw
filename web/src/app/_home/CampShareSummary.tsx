@@ -13,7 +13,17 @@ const CAMPS = [
   { key: 'blue', label: '偏藍' },
 ] as const;
 
-export default function CampShareSummary({ initialShare, children }: { initialShare: CampShare | null; children?: ReactNode }) {
+export default function CampShareSummary({
+  initialShare,
+  outlets,
+  children,
+}: {
+  initialShare: CampShare | null;
+  /** How many outlets the 「新聞媒體」 roster holds. */
+  outlets?: number;
+  children?: ReactNode;
+}) {
+  const scope = `新聞媒體${outlets ? ` ${outlets} 家` : ''}的篇數占比`;
   const recovery = useRecovery((signal) => fetchCampShare(signal), { needed: !initialShare });
   const share = initialShare ?? recovery.data;
 
@@ -21,14 +31,14 @@ export default function CampShareSummary({ initialShare, children }: { initialSh
   const percentages = wholePercentages(camps.map((c) => c.count));
   const description = share
     ? camps.map((c, i) => `${c.label} ${percentages[i]}%（${c.count.toLocaleString()} 篇）`).join('、')
-    : '新聞量分布暫時無法取得';
+    : '篇數占比暫時無法取得';
   return (
-    <section className={styles.campShare} aria-label="過去 24 小時新聞量藍綠分布">
+    <section className={styles.campShare} aria-label={`過去 24 小時${scope}`}>
       <p className={styles.campShareLabel}>
-        過去 24 小時新聞量
+        過去 24 小時・{scope}
         <span>{share ? `${share.articles.toLocaleString()} 篇` : '—'}</span>
-        {/* Other pages count every collected outlet; say which outlets this one counts. */}
-        <small className={styles.campShareScope}>「新聞媒體」類別</small>
+        {/* The event table counts every collected outlet; say which outlets this one counts. */}
+        <small className={styles.campShareScope}>只算固定名單裡的「新聞媒體」；事件表算全部收錄媒體，所以比例不同</small>
       </p>
       <div className={styles.campShareChart}>
         {share ? (
@@ -61,7 +71,7 @@ export default function CampShareSummary({ initialShare, children }: { initialSh
       </div>
       {!share && (
         <div className={styles.campShareStatus}>
-          <RecoveryNotice what="新聞量分布" state={recovery} />
+          <RecoveryNotice what="篇數占比" state={recovery} />
         </div>
       )}
       {children && <div className={styles.campDirectorySlot}>{children}</div>}

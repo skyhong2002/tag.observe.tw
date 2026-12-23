@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import LoginLink from '@/components/LoginLink';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { readerFetch } from '@/lib/reader';
 import { asRequestError, type RequestError } from '@/lib/request';
 import { useSession } from '@/lib/session';
@@ -20,9 +21,6 @@ const KINDS = [
   { key: 'other', label: '其他問題' },
 ] as const;
 const field = 'mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-2 py-1.5 text-sm dark:border-zinc-700';
-const button =
-  'min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:border-zinc-700';
-
 export default function ReportButton({ articleId, tags }: { articleId: number; tags: string[] }) {
   const session = useSession();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -93,14 +91,14 @@ export default function ReportButton({ articleId, tags }: { articleId: number; t
           <div>
             <h2 className="text-base font-semibold">謝謝回報</h2>
             <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-              管理員看過後會處理，結果可以在
+              管理員會看過，決定採納或不採納。結果和管理員的說明會列在
               <Link href="/my/settings/#reports" className="mx-1 text-brand-700 underline dark:text-brand-400">
                 設定
               </Link>
-              的「我的回報」查看。
+              的「我的回報」。
             </p>
             <div className="mt-4 flex justify-end">
-              <button type="button" className={button} onClick={() => dialog.current?.close()}>
+              <button type="button" className={secondaryAction} onClick={() => dialog.current?.close()}>
                 關閉
               </button>
             </div>
@@ -114,11 +112,14 @@ export default function ReportButton({ articleId, tags }: { articleId: number; t
             }}
           >
             <h2 className="text-base font-semibold">回報這篇的錯誤</h2>
+            <p className="mt-1 leading-6 text-zinc-600 dark:text-zinc-400">
+              送出後由本站管理員查證，採納才會修改。處理結果和說明會出現在「設定」的「我的回報」。
+            </p>
             <fieldset className="mt-3">
               <legend className="sr-only">問題類型</legend>
               <div className="flex flex-wrap gap-2">
                 {KINDS.map((k) => (
-                  <label key={k.key} className="flex items-center gap-1.5">
+                  <label key={k.key} className="flex items-center gap-1.5 py-1 pr-2">
                     <input type="radio" name="kind" checked={kind === k.key} onChange={() => setKind(k.key)} />
                     {k.label}
                   </label>
@@ -157,10 +158,10 @@ export default function ReportButton({ articleId, tags }: { articleId: number; t
               </p>
             )}
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" className={button} onClick={() => dialog.current?.close()}>
+              <button type="button" className={secondaryAction} onClick={() => dialog.current?.close()}>
                 取消
               </button>
-              <button type="submit" disabled={!valid || state === 'sending'} className={`${button} bg-brand-700 text-white`}>
+              <button type="submit" disabled={!valid || state === 'sending'} className={primaryAction}>
                 {state === 'sending' ? '送出中…' : '送出'}
               </button>
             </div>

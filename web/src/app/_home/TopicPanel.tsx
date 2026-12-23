@@ -2,6 +2,7 @@ import Link from 'next/link';
 import MediaIcon from '@/components/MediaIcon';
 import type { HomeTopicsSummary } from '@/lib/home-topics.mts';
 import { isAllowedImage } from '@/lib/images';
+import { count } from '@/lib/numbers';
 import { taipeiDayLabel as taipeiDate } from '@/lib/taipei-time';
 import { updatedAtOf } from '@/lib/topic-update.mts';
 import styles from './home.module.css';
@@ -37,7 +38,7 @@ export default function TopicPanel({ topics }: { topics: HomeTopicsSummary }) {
                 {updated && <span className={styles.topicMetaItem}>· 最後更新 {taipeiDate(updated)}</span>}
                 {t.coverage && (
                   <span className={styles.topicMetaItem}>
-                    · 近 3 天 {t.coverage.count}
+                    · 近 3 天 {count(t.coverage.count)}
                     {t.coverage.capped ? '+' : ''} 篇相關
                   </span>
                 )}

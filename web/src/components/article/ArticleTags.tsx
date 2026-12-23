@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { count } from '@/lib/numbers';
 import type { ArticleRelated } from '@/lib/related';
 
 export default function ArticleTags({ data, tags }: { data: ArticleRelated | null; tags: string[] }) {
@@ -16,7 +17,7 @@ export default function ArticleTags({ data, tags }: { data: ArticleRelated | nul
               #{entry.tag}
               {entry.articles > 1 && (
                 <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-                  {entry.media} 家 · {entry.articles} 篇
+                  {entry.media} 家 · {count(entry.articles)} 篇
                 </span>
               )}
             </Link>

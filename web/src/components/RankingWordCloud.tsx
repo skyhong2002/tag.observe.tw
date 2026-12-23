@@ -1,4 +1,5 @@
 import WordCloud, { type CloudCanvas } from '@/components/WordCloud';
+import { count } from '@/lib/numbers';
 
 // The ranking's keywords, sized by the selected score or growth measure.
 // Rising keywords (爆發力 above 分數) take the site's accent like in the table;
@@ -76,7 +77,7 @@ export default function RankingWordCloud({
         image: t.avatar,
         emoji: t.emoji,
         aspect: t.aspect,
-        ariaLabel: `${t.tag}，${mode === 'growth' && !t.quiet ? `升溫量 ${t.growth?.toFixed(1) ?? '—'}` : `分數 ${t.score.toFixed(1)}`}，${t.count} 篇`,
+        ariaLabel: `${t.tag}，${mode === 'growth' && !t.quiet ? `升溫量 ${t.growth?.toFixed(1) ?? '—'}` : `分數 ${t.score.toFixed(1)}`}，${count(t.count)} 篇`,
         tone: t.quiet ? 'stone' : rising(t) ? 'brand' : 'strong',
         card: {
           badge: t.isNew ? { text: '新上榜', tone: 'soft' } : undefined,
@@ -84,7 +85,7 @@ export default function RankingWordCloud({
             ...(mode === 'growth' && !t.quiet ? [['升溫量', `+${t.growth?.toFixed(1) ?? '—'}`] as [string, string]] : []),
             ['分數', t.score.toFixed(1)],
             ['爆發力', t.burst?.toFixed(1) ?? '—'],
-            ['篇數', `${t.count} 篇 · ${t.media} 家媒體`],
+            ['篇數', `${count(t.count)} 篇 · ${t.media} 家媒體`],
           ],
         },
       }))}

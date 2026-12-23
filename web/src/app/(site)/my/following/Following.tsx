@@ -5,12 +5,14 @@ import { useCallback, useEffect, useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
 import MediaIcon from '@/components/MediaIcon';
+import NewsList from '@/components/NewsList';
 import SuggestInput, { type Suggestion } from '@/components/SuggestInput';
 import { primaryAction } from '@/lib/action-styles';
 import { attempt } from '@/lib/notice';
 import { FOLLOW_NOUN, type Follow, type FollowKind, followHref, follows, setFollow } from '@/lib/reader';
 import { suggestJson, typingPause } from '@/lib/suggest-request';
-import { button, card, field, Loading } from '../ReaderGate';
+import { shortDay, taipeiDayKey } from '@/lib/taipei-time';
+import { button, field, Loading } from '../ReaderGate';
 import { SuggestionPills } from '../Suggestions';
 
 const KINDS: FollowKind[] = ['tag', 'media', 'journalist', 'event'];
@@ -22,7 +24,7 @@ const outlets = async () =>
     media,
     name: value.title ?? media,
   }));
-const day = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric' });
+const day = (iso: string) => shortDay(taipeiDayKey(iso));
 
 type Found = Follow & { label: string; hint: string; icon?: string };
 const KIND_ORDER: FollowKind[] = ['tag', 'media', 'journalist', 'event'];
@@ -179,9 +181,9 @@ export default function Following() {
               {FOLLOW_NOUN[kind]}
               <span className="ml-2 text-sm font-normal text-zinc-600 dark:text-zinc-400">{ofKind.length}</span>
             </h2>
-            <ul className={`${card} mt-2 divide-y divide-zinc-200 dark:divide-zinc-800`}>
+            <NewsList className="mt-1 text-sm">
               {ofKind.map((f) => (
-                <li key={f.target} className="flex items-center justify-between gap-3 px-3 py-2">
+                <li key={f.target} className="flex items-center justify-between gap-3 py-1.5">
                   <Link href={followHref(f)} className="min-w-0 hover:underline">
                     {kind === 'tag' ? (
                       `#${f.target}`
@@ -204,7 +206,7 @@ export default function Following() {
                   </button>
                 </li>
               ))}
-            </ul>
+            </NewsList>
           </section>
         ) : null;
       })}

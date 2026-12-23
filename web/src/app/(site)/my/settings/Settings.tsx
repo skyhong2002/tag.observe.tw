@@ -67,12 +67,12 @@ function PrivateFeed() {
       {state &&
         (state.url ? (
           <div className="mt-3 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <input
                 readOnly
                 value={state.url}
                 aria-label="私人 RSS 網址"
-                className={`${field} w-full max-w-xl font-mono text-xs`}
+                className={`${field} min-w-0 max-w-xl flex-1 font-mono text-xs`}
                 onFocus={(e) => e.target.select()}
               />
               <CopyButton text={state.url} what="網址" className={button} />
@@ -220,8 +220,8 @@ function ApiKeys() {
       {fresh && (
         <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40">
           <p className="font-medium">新的金鑰只顯示這一次，請現在複製保存：</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <code className="break-all rounded bg-white px-2 py-1 text-xs dark:bg-zinc-900">{fresh}</code>
+          <div className="mt-2 flex items-center gap-2">
+            <code className="min-w-0 break-all rounded bg-white px-2 py-1 text-xs dark:bg-zinc-900">{fresh}</code>
             <CopyButton text={fresh} what="金鑰" className={button} />
           </div>
           <pre className="mt-2 overflow-x-auto text-xs text-zinc-600 dark:text-zinc-400">{`curl -H 'x-api-key: ${fresh}' https://tag.observe.tw/api/v1/ranking`}</pre>
@@ -251,7 +251,7 @@ function ApiKeys() {
       )}
       {keys && keys.keys.length < keys.max && (
         <form
-          className="mt-3 flex flex-wrap items-center gap-2"
+          className="mt-3 flex items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (label.trim()) create();
@@ -263,7 +263,7 @@ function ApiKeys() {
             maxLength={64}
             placeholder="用途，例如：研究計畫"
             aria-label="金鑰名稱"
-            className={`${field} w-full max-w-xs`}
+            className={`${field} min-w-0 max-w-xs flex-1`}
           />
           <button type="submit" className={primaryAction} disabled={busy || !label.trim()}>
             {busy ? '處理中…' : '建立金鑰'}

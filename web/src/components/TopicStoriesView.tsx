@@ -1,14 +1,15 @@
-import Link from 'next/link';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import ArticleBody from '@/components/ArticleBody';
 import ArticleImage from '@/components/ArticleImage';
 import ArticleListItem from '@/components/ArticleListItem';
 import Breadcrumb from '@/components/Breadcrumb';
 import CompactArticleList from '@/components/CompactArticleList';
+import NewsList from '@/components/NewsList';
 import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { kindNoun, topicHref, topicMediaHref } from '@/components/TopicCard';
 import { CONTENT_STATUS } from '@/lib/article-content';
+import { count } from '@/lib/numbers';
 import { fetchFeatureContent, fetchTopicStories, type TopicKind } from '@/lib/pages';
 import { taipeiTime } from '@/lib/taipei-time';
 
@@ -57,14 +58,15 @@ export default async function TopicStoriesView({ media, id, kind }: { media: str
         <div className="space-y-1 border-t border-zinc-200 pt-5 dark:border-zinc-800">
           <h2 className="font-semibold">{kind === 'feature' ? '專題相關新聞' : '議題新聞'}</h2>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {data.mediaTitle}的{noun}頁列出的報導，本站已發現 {data.total} 篇，依報導日期由新到舊排列。哪些新聞放進這一頁由{data.mediaTitle}
+            {data.mediaTitle}的{noun}頁列出的報導，本站已發現 {count(data.total)} 篇，依報導日期由新到舊排列。哪些新聞放進這一頁由
+            {data.mediaTitle}
             決定，可能包含原站一併列出的其他新聞。
           </p>
         </div>
       )}
       {data.stories.length ? (
         <CompactArticleList count={data.stories.length} order="依報導日期">
-          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <NewsList>
             {data.stories.map((story) => (
               <ArticleListItem
                 key={story.key}
@@ -72,7 +74,7 @@ export default async function TopicStoriesView({ media, id, kind }: { media: str
                 href={story.id ? `/article/${story.id}/` : story.url}
               />
             ))}
-          </ul>
+          </NewsList>
         </CompactArticleList>
       ) : kind === 'topic' ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">尚未取得這個{noun}的新聞清單，可先前往原站查看。</p>

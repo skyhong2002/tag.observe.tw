@@ -542,7 +542,7 @@ function ReportPanel({ id, article, onTagsApplied }: { id: number; article: Arti
           {[...new Set([...article.tags, ...report.tags])].map((t) => (
             <span
               key={t}
-              className={`rounded px-1.5 py-px ${!current.has(t) ? 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200' : !suggested.has(t) ? 'bg-red-100 text-red-900 line-through dark:bg-red-950 dark:text-red-200' : 'bg-white dark:bg-zinc-900'}`}
+              className={`rounded px-1.5 py-px ${!current.has(t) ? 'bg-brand-100 text-brand-900 dark:bg-brand-950 dark:text-brand-200' : !suggested.has(t) ? 'bg-red-100 text-red-900 line-through dark:bg-red-950 dark:text-red-200' : 'bg-white dark:bg-zinc-900'}`}
               title={!current.has(t) ? '建議新增' : !suggested.has(t) ? '建議移除' : '不變'}
             >
               {t}

@@ -5,13 +5,16 @@ import CampPair from '@/components/CampPair';
 import { campPair, Movement, OutletStrip, RankTrail } from '@/components/EventCard';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import { EventMethod, HomeMethod, MediaCardMethod } from '@/components/MethodNotes';
+import Phrases from '@/components/Phrases';
 import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
 import { type MediaInfo, taipei } from '@/lib/api';
 import { type DemoStory, loadDemo, loadHomeGraph, loadHomeJournalists, loadHomeTopics } from '@/lib/demo';
 import { homeRankingRows, rankingReady } from '@/lib/home-ranking.mts';
+import { count } from '@/lib/numbers';
 import type { EventCoverage } from '@/lib/pages';
 import { pageMetadata } from '@/lib/seo.mts';
+import { dayWithWeekday, taipeiDayKey, taipeiTime } from '@/lib/taipei-time';
 import CampGaps from './_home/CampGaps';
 import CampOutletDirectory from './_home/CampOutletDirectory';
 import CampShareSummary from './_home/CampShareSummary';
@@ -53,7 +56,7 @@ function Distribution({ coverage, compact = false }: { coverage: EventCoverage |
     <div className={styles.compactDistribution}>
       <SplitBar c={coverage} width="w-16" />
       <span>
-        {coverage.outlets.length} 家媒體 · {coverage.articles} 篇關聯報導
+        {coverage.outlets.length} 家媒體 · {count(coverage.articles)} 篇關聯報導
       </span>
       <CampBadge c={coverage} />
     </div>
@@ -86,7 +89,7 @@ function LeadStory({ story, media }: { story: DemoStory; media: MediaInfo }) {
         <span className={styles.heroBadge}>焦點 01 {story.tags.length > 0 && <span>／ {story.tags.slice(0, 2).join(' · ')}</span>}</span>
         <h3>
           <Link prefetch={false} href={story.href} className={styles.heroLink}>
-            {story.title}
+            <Phrases text={story.title} words={story.tags} />
           </Link>
         </h3>
         <StoryMeta story={story} trail="h-6 w-20" />
@@ -98,7 +101,7 @@ function LeadStory({ story, media }: { story: DemoStory; media: MediaInfo }) {
         <Distribution coverage={story.coverage} />
       </div>
       <div className={styles.heroPair}>
-        <CampPair green={side(pair.green)} blue={side(pair.blue)} />
+        <CampPair green={side(pair.green)} blue={side(pair.blue)} words={story.tags} />
       </div>
       <div className={styles.heroFoot}>
         {story.coverage && (
@@ -144,9 +147,9 @@ async function DeferredHomeMethod({
   return <HomeMethod basisCount={basisCount} journalistHours={j?.hours} graphHours={g?.hours} />;
 }
 
-async function DeferredCampShare({ data }: { data: Awaited<ReturnType<typeof loadDemo>>['campShare'] }) {
+async function DeferredCampShare({ data, outlets }: { data: Awaited<ReturnType<typeof loadDemo>>['campShare']; outlets?: number }) {
   return (
-    <CampShareSummary initialShare={await data}>
+    <CampShareSummary initialShare={await data} outlets={outlets}>
       <Suspense fallback={<PanelLoading />}>
         <CampOutletDirectory />
       </Suspense>
@@ -174,21 +177,7 @@ export default async function HomePage() {
   const ranking = data.ranking;
   const updated = data.events?.builtAt ?? ranking?.snapshot.computedAt;
   // When the events below were put together: 事件整理於 10/10（六）23:34.
-  const edition = updated
-    ? (() => {
-        const parts = new Intl.DateTimeFormat('zh-TW', {
-          timeZone: 'Asia/Taipei',
-          hourCycle: 'h23',
-          month: 'numeric',
-          day: 'numeric',
-          weekday: 'narrow',
-          hour: '2-digit',
-          minute: '2-digit',
-        }).formatToParts(new Date(updated));
-        const at = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
-        return `事件整理於 ${at('month')}/${at('day')}（${at('weekday')}）${at('hour')}:${at('minute')}`;
-      })()
-    : '等待資料更新';
+  const edition = updated ? `事件整理於 ${dayWithWeekday(taipeiDayKey(updated))}${taipeiTime(updated).slice(-5)}` : '等待資料更新';
   return (
     <div className={styles.home}>
       <a href="#news-main" className={styles.skip}>
@@ -227,7 +216,7 @@ export default async function HomePage() {
                         </p>
                         <h3>
                           <Link prefetch={false} href={s.href}>
-                            {s.title}
+                            <Phrases text={s.title} words={s.tags} />
                           </Link>
                         </h3>
                         <StoryMeta story={s} />
@@ -312,12 +301,12 @@ export default async function HomePage() {
 
         <Suspense
           fallback={
-            <section className={`${styles.campShare} min-h-64 max-sm:min-h-[34rem]`} aria-label="過去 24 小時新聞量藍綠分布">
-              <p role="status">新聞量分布載入中…</p>
+            <section className={`${styles.campShare} min-h-64 max-sm:min-h-[34rem]`} aria-label="過去 24 小時新聞媒體的篇數占比">
+              <p role="status">篇數占比載入中…</p>
             </section>
           }
         >
-          <DeferredCampShare data={data.campShare} />
+          <DeferredCampShare data={data.campShare} outlets={ranking?.snapshot.basis.media.length || undefined} />
         </Suspense>
 
         <SiteFooter

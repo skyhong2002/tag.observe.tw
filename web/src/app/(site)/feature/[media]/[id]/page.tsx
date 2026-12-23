@@ -58,6 +58,7 @@ export default async function Page({ params }: Params) {
       section="專題"
       self={{ kind: 'feature', id: data.id }}
       extra={<FeatureStories data={data} />}
+      longSide={data.stories.length > 6}
     />
   );
 }

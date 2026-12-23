@@ -2,15 +2,18 @@ import Link from 'next/link';
 import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { taipei } from '@/lib/api';
+import { count } from '@/lib/numbers';
 import { readingTitle } from '@/lib/reading.mts';
 import type { ArticleRelated as Related, RelatedArticle } from '@/lib/related';
 
 const linkStyle = 'text-brand-700 hover:underline dark:text-brand-400';
 
-/** Reports shown before the rest fold under 再看 N 篇, so the side column stays about as long as the article. */
-const SHOWN = 5;
+/** Reports shown before the rest fold under 再看 N 篇, an even number, for two columns. */
+const SHOWN = 6;
 
 function RelatedList({ id, title, items }: { id: string; title: string; items: RelatedArticle[] }) {
   if (!items.length) return null;
@@ -27,7 +30,7 @@ function RelatedList({ id, title, items }: { id: string; title: string; items: R
       </div>
       <p className="mt-1 break-words text-[15px] leading-7">
         <Link href={`/article/${item.id}/`} className="news-title hover:text-brand-700 dark:hover:text-brand-400">
-          {readingTitle(item.title).title}
+          <Phrases text={readingTitle(item.title).title} words={item.sharedTags} />
         </Link>
       </p>
       <SourceLink url={item.url} showUrl />
@@ -38,16 +41,16 @@ function RelatedList({ id, title, items }: { id: string; title: string; items: R
     <section aria-labelledby={id}>
       <h3 id={id} className="text-sm font-medium">
         {title}
-        <span className="ml-2 text-xs font-normal text-zinc-600 dark:text-zinc-400">{items.length} 篇</span>
+        <span className="ml-2 text-xs font-normal text-zinc-600 dark:text-zinc-400">{count(items.length)} 篇</span>
       </h3>
-      <ul className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800">{items.slice(0, SHOWN).map(row)}</ul>
+      <NewsList className="mt-1">{items.slice(0, SHOWN).map(row)}</NewsList>
       {items.length > SHOWN && (
         <details className="group">
           <summary className="cursor-pointer list-none py-2 text-sm text-brand-700 hover:underline dark:text-brand-400 [&::-webkit-details-marker]:hidden">
             <span className="group-open:hidden">再看 {items.length - SHOWN} 篇 ▾</span>
             <span className="hidden group-open:inline">收起 ▴</span>
           </summary>
-          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">{items.slice(SHOWN).map(row)}</ul>
+          <NewsList>{items.slice(SHOWN).map(row)}</NewsList>
         </details>
       )}
     </section>
@@ -89,10 +92,13 @@ export default function ArticleRelated({ data, mediaTitle }: { data: Related | n
             {data.events.map((event) => (
               <li key={event.id} className="border-l-2 border-brand-500 pl-3">
                 <Link href={`/eve/${event.id}/`} className={`${linkStyle} leading-7`}>
-                  {readingTitle(event.title).title}
+                  <Phrases text={readingTitle(event.title).title} words={event.sharedTags} />
                 </Link>
                 <p className="text-[13px] text-zinc-600 dark:text-zinc-400">
-                  {taipei(event.firstTime)} – {taipei(event.lastTime)} · 共同關鍵字 {event.sharedTags.map((tag) => `#${tag}`).join(' ')}
+                  <span className="block tabular-nums">
+                    {taipei(event.firstTime)} – {taipei(event.lastTime)}
+                  </span>
+                  共同關鍵字 {event.sharedTags.map((tag) => `#${tag}`).join(' ')}
                 </p>
               </li>
             ))}

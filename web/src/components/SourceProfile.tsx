@@ -5,11 +5,14 @@ import { similarityPeriod, similarityThreshold } from '@/app/(site)/similarity/q
 import AuthorCredits from '@/components/AuthorCredits';
 import Breadcrumb from '@/components/Breadcrumb';
 import LoadFailure from '@/components/LoadFailure';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import { TabRow } from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
 import { API_ORIGIN, taipei } from '@/lib/api';
 import { attributionRole } from '@/lib/author-display.mts';
 import { mediaNames } from '@/lib/media-names.mts';
+import { count } from '@/lib/numbers';
 import { fetchSimilarity, periodQuery, type SimilarityEvidence } from '@/lib/similarity';
 import { outletIdentity } from '../../../app/src/similarity/attribution';
 
@@ -113,7 +116,7 @@ export default async function SourceProfile({ media, query }: { media: string; q
                     className="text-brand-700 hover:underline dark:text-brand-400"
                   >
                     {data.nodes.find((entry) => entry.id === partner.id)?.name ?? partner.id}{' '}
-                    <span className="text-zinc-600 dark:text-zinc-400">{partner.count} 篇</span>
+                    <span className="text-zinc-600 dark:text-zinc-400">{count(partner.count)} 篇</span>
                   </Link>
                 ))}
               </div>
@@ -132,7 +135,7 @@ export default async function SourceProfile({ media, query }: { media: string; q
               <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
                 {evidence?.total.toLocaleString('zh-TW') ?? 0} 則來源／引用 · 依文章刊登時間排序
               </p>
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <NewsList>
                 {evidence?.items
                   .filter((item) => item.kind === 'citation')
                   .map((item) => {
@@ -140,8 +143,8 @@ export default async function SourceProfile({ media, query }: { media: string; q
                     const article = evidence.articles[String(item.articleId)];
                     if (!article) return null;
                     return (
-                      <li key={item.key} className="space-y-2 py-4">
-                        <div className="flex flex-wrap gap-3 text-xs text-zinc-600 dark:text-zinc-400">
+                      <li key={item.key} className="news-row space-y-1 py-3">
+                        <div className="news-meta flex flex-wrap gap-x-3 text-xs text-zinc-600 dark:text-zinc-400">
                           <Link
                             href={`/media/${encodeURIComponent(article.media)}/?hours=${hours}`}
                             className="text-brand-700 hover:underline dark:text-brand-400"
@@ -156,22 +159,25 @@ export default async function SourceProfile({ media, query }: { media: string; q
                             hours={hours}
                           />
                         </div>
-                        <h2 className="font-medium leading-7">
-                          <Link href={`/article/${article.id}/`} className="hover:text-brand-700 dark:hover:text-brand-400">
-                            {article.title}
+                        <h2 className="font-medium leading-6">
+                          <Link
+                            href={`/article/${article.id}/`}
+                            className="news-headline block hover:text-brand-700 dark:hover:text-brand-400"
+                          >
+                            <Phrases text={article.title} words={[item.source.name]} />
                           </Link>
                         </h2>
                         <p className="text-xs font-medium text-violet-700 dark:text-violet-400">
                           {attributionRole(item.source)} {item.source.name}
                         </p>
-                        <blockquote className="border-l-2 border-violet-300 pl-3 text-sm leading-7 text-zinc-600 dark:text-zinc-400">
+                        <blockquote className="border-l-2 border-violet-300 pl-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
                           {item.source.evidence}
                         </blockquote>
                         <SourceLink url={article.url} showUrl />
                       </li>
                     );
                   })}
-              </ul>
+              </NewsList>
               {!evidence?.items.length && <p className="py-8 text-zinc-600 dark:text-zinc-400">這段期間沒有此方向的來源／引用。</p>}
               {evidence && (
                 <nav aria-label="來源／引用文章分頁" className="flex justify-between text-sm">

@@ -282,7 +282,7 @@ describe('traffic comparison publisher identity and adjustments', () => {
     const tw = taiwanShare(outlet?.trafficProfile, outlet?.taiwanOverride);
     expect(tw).toEqual({ share: 0.02, override, similarweb: { below: 0.07 } });
     expect(taiwanVisits(1_000_000, tw)).toEqual({ visits: 20_000 });
-    expect(overrideTitle(tw)).toBe('人工修正（Similarweb 為 低於 7%）：全球網域・2026-10-10');
+    expect(overrideTitle(tw)).toBe('人工修正（Similarweb 為 低於 7%）：全球網域・2026/10/10');
     // Without the correction the estimate is only an upper bound.
     expect(taiwanVisits(1_000_000, taiwanShare(outlet?.trafficProfile))).toEqual({ visits: 70_000, below: true });
     expect(taiwanVisits(null, tw)).toBeNull();

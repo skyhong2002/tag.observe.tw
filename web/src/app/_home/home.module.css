@@ -62,7 +62,7 @@
 .pictureMark { width: min(44%, 160px); aspect-ratio: 436 / 100; opacity: .7; background: currentColor; mask: url(/brand/wordmark.svg) center / contain no-repeat; }
 .photo { object-fit: cover; }
 .heroBadge { display: inline-block; font-size: 13px; color: var(--accent); border-radius: 999px; padding: 3px 10px; background: var(--tint); margin-bottom: 8px; }
-.hero h3 { font-size: 24px; line-height: 1.45; letter-spacing: -.4px; font-weight: 600; color: var(--ink); text-wrap: pretty; }
+.hero h3 { font-size: 24px; line-height: 1.45; letter-spacing: -.4px; font-weight: 600; color: var(--ink); }
 .heroLink:hover { color: var(--accent); }
 /* A flex row so the outlet logo and name share the line's centre instead of
    the logo's bottom edge sitting on the text baseline. */
@@ -80,7 +80,7 @@
 .campShareChart .bar > span { container-type: inline-size; }
 .campShareChart .campShareText { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 4px; max-width: 100%; font-size: 13px; line-height: 1.2; }
 .campShareText > span { white-space: nowrap; }
-.campShareLabel { min-width: 0; font-size: 13px; font-weight: 600; }
+.campShareLabel { flex: 0 1 25rem; min-width: 0; font-size: 13px; line-height: 1.6; font-weight: 600; }
 .campShareLabel > span { margin-left: 8px; font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .campShareMethod { flex-shrink: 0; font-size: 13px; color: var(--accent); }
 .campShare { flex-wrap: wrap; }
@@ -108,7 +108,7 @@
 .story + .story { border-top: 1px solid var(--soft-line); }
 .storyBody { flex: 1; min-width: 0; }
 .storyTags { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
-.story h3 { font-size: 16px; line-height: 1.65; font-weight: 500; text-wrap: pretty; }
+.story h3 { font-size: 16px; line-height: 1.65; font-weight: 500; }
 .story h3 a { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .storyTags, .story .source { overflow-wrap: anywhere; }
 .thumbnail { width: 27%; aspect-ratio: 1.25; position: relative; flex-shrink: 0; margin-top: 3px; border-radius: 6px; overflow: hidden; }
@@ -297,7 +297,7 @@
 .campShareStatus button:disabled { cursor: wait; opacity: .6; }
 @media (max-width: 640px) {
   .campShare { padding: 10px 12px; gap: 8px; }
-  .campShareLabel { flex: 1; font-size: 13px; }
+  .campShareLabel { flex: 1 1 100%; font-size: 13px; }
   .campShareLabel > span { margin-left: 6px; font-size: 13px; }
   .campShareLinks { gap: 8px; font-size: 13px; }
   .campShareStatus { order: 2; font-size: 13px; }

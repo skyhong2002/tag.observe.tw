@@ -9,10 +9,12 @@ import PendingLabel from '@/components/PendingLabel';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
 import { TabRow } from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { fetchMedia, fetchNewKeywords, type MediaInfo, type NewKeywordSort, taipeiClock, taipeiDate } from '@/lib/api';
+import { count } from '@/lib/numbers';
 import { pageMetadata } from '@/lib/seo.mts';
 import { table } from '@/lib/table-styles';
+import { dayText } from '@/lib/taipei-time';
 
 export const revalidate = 300;
 
@@ -137,6 +139,7 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
           )}
           {data.keywords.length > 0 && (
             <TableScroller
+              compact={[3, 2, 4]}
               card
               label="新出現的關鍵字表格，可左右捲動"
               footer={
@@ -158,7 +161,7 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
                 <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-600 dark:bg-zinc-950">
                   <tr>
                     <th className={`hidden w-12 text-right sm:table-cell ${table.cell}`}>#</th>
-                    <th className={`whitespace-nowrap ${table.cell} ${table.leadHead}`}>關鍵字</th>
+                    <th className={`whitespace-nowrap ${table.leadHead}`}>關鍵字</th>
                     <Th col="count" label="累計篇數" className="w-24 text-right" />
                     <Th col="first" label="首次出現" className="w-40" />
                     <Th col="peak" label="單日高峰" className="w-40" />
@@ -174,31 +177,32 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
                         <div className={`${table.leadBox} whitespace-nowrap`}>
                           <Link
                             href={`/tag/${encodeURIComponent(k.tag)}`}
-                            className={`${table.leadText} block font-medium text-zinc-900 hover:underline dark:text-zinc-100`}
+                            className={`${table.leadText} block content-center font-medium text-zinc-900 hover:underline dark:text-zinc-100`}
                           >
                             {k.tag}
                           </Link>
                         </div>
+                        <RowDetails name={k.tag} />
                       </td>
                       <td className={table.num}>{k.articleCount.toLocaleString()}</td>
-                      <td className={`whitespace-nowrap tabular-nums ${table.cell}`}>
+                      <td className={`data-words whitespace-nowrap tabular-nums ${table.cell}`}>
                         {taipeiDate(k.firstAt)}
-                        <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{taipeiClock(k.firstAt)}</span>
+                        <span className="row-minor ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{taipeiClock(k.firstAt)}</span>
                       </td>
                       <td
-                        className={`whitespace-nowrap tabular-nums ${table.cell}`}
-                        title={k.peakDay ? `報導最多的一天（台北時間）：${k.peakDay}，${k.peakCount} 篇` : '還沒逐日計算'}
+                        className={`data-words whitespace-nowrap tabular-nums ${table.cell}`}
+                        title={k.peakDay ? `報導最多的一天（台北時間）：${dayText(k.peakDay)}，${count(k.peakCount)} 篇` : '還沒逐日計算'}
                       >
                         {k.peakDay ? (
                           <>
-                            {k.peakDay}
-                            <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{k.peakCount} 篇</span>
+                            {dayText(k.peakDay)}
+                            <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{count(k.peakCount)} 篇</span>
                           </>
                         ) : (
                           <span className="text-zinc-600 dark:text-zinc-400">計算中</span>
                         )}
                       </td>
-                      <td className={`whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400 ${table.cell}`}>
+                      <td className={`data-words whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400 ${table.cell}`}>
                         {k.lastAt ? taipeiDate(k.lastAt) : <span className="text-zinc-600 dark:text-zinc-400">—</span>}
                       </td>
                       <td className={`min-w-[14rem] ${table.cell}`}>

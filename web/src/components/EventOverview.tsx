@@ -97,8 +97,7 @@ export function CampGap({ events, scope = '本小時' }: { events: EventItem[]; 
   if (cols.every((c) => c.items.length === 0))
     return (
       <p className="rounded-xl border border-zinc-200 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-        {scope} {events.length} 件事的藍綠報導比例都在平常範圍內，沒有盲點。
-        <MethodLink className="ml-2 text-xs" />
+        {scope} {events.length} 件事的藍綠報導比例都在平常範圍內，沒有盲點。 <MethodLink className="text-xs" />
       </p>
     );
   return (

@@ -34,17 +34,7 @@ export default async function SimilarityAboutPage({
       <header className="space-y-4">
         <h1 className="text-2xl font-semibold tracking-tight">擷取狀態</h1>
         <SectionTabs here="/similarity/about/" query={params} />
-        <div>
-          {data ? (
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              {periodLabel(data)} · <MethodLink /> · 統計更新 {taipei(data.generatedAt)}（台北）
-            </p>
-          ) : (
-            <div className="mt-3">
-              <LoadFailure noindex title="本期統計暫時無法載入" />
-            </div>
-          )}
-        </div>
+        {data ? <Overview data={data} /> : <LoadFailure noindex title="本期統計暫時無法載入" />}
       </header>
       {data && <CoverageTable rows={data.coverage} params={params} sort={query.sort} dir={query.dir} />}
     </div>
@@ -52,6 +42,38 @@ export default async function SimilarityAboutPage({
 }
 
 type CoverageRow = SimilarityData['coverage'][number];
+const LOW = 0.8;
+
+/** First in plain words: how much of what we collected could be compared, and what a gap does to the other pages. */
+function Overview({ data }: { data: SimilarityData }) {
+  const counted = data.coverage.filter((row) => !row.excludedFromStatistics);
+  const sum = (key: 'total' | 'usable' | 'missing' | 'pending') => counted.reduce((n, row) => n + row[key], 0);
+  const total = sum('total');
+  const rate = total ? sum('usable') / total : 0;
+  const low = counted.filter((row) => row.total > 0 && row.usable / row.total < LOW);
+  return (
+    <section
+      aria-label="內文擷取是否正常"
+      className="space-y-2 rounded-xl border border-zinc-300 p-4 text-sm leading-6 dark:border-zinc-800"
+    >
+      <h2 className="text-base font-semibold">{total ? `${Math.round(rate * 100)}% 的報導有內文可以比對` : '這段期間還沒有報導'}</h2>
+      <p className="text-zinc-700 dark:text-zinc-300">
+        {periodLabel(data)}收錄 {number(total)} 篇，{number(sum('usable'))} 篇取得了夠長的內文；{number(sum('missing'))} 篇沒取到，
+        {number(sum('pending'))} 篇還在排隊。
+      </p>
+      <p className="text-zinc-700 dark:text-zinc-300">
+        沒有內文的報導不會算進相似與轉載統計，所以缺得多的媒體，那些數字會偏低
+        {low.length > 0 ? `。目前有 ${low.length} 家不到 ${LOW * 100}%，表裡以橘色標出。` : '。目前每家都在 80% 以上。'}
+      </p>
+      <p className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+        <span>統計更新 {taipei(data.generatedAt)}</span>
+        <span>
+          <MethodLink />
+        </span>
+      </p>
+    </section>
+  );
+}
 const share = (row: CoverageRow) => (row.total ? row.usable / row.total : -1);
 // Every column header sorts, as on /media: numbers start descending, the name ascending.
 const collator = new Intl.Collator('zh-Hant-TW-u-co-stroke');
@@ -107,25 +129,33 @@ function CoverageTable({ rows, params, sort: rawSort, dir: rawDir }: { rows: Cov
         <h2 id="coverage-title" className="scroll-mt-20 text-base font-semibold">
           各媒體擷取狀態
         </h2>
-        <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">可按文章篇數、內文擷取狀態或可比較比例排序。</p>
+        <details className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+          <summary className="inline-flex cursor-pointer items-center py-1 text-brand-700 dark:text-brand-400">各欄是什麼意思</summary>
+          <ul className="list-disc space-y-1 pl-5 leading-5">
+            <li>有內文：取得完整內文，長度也足以比對。</li>
+            <li>已比對：其中已經和其他媒體比過的篇數。</li>
+            <li>沒取到：抓取失敗，或內文太短。</li>
+            <li>排隊中：已收錄，內文還沒去抓。</li>
+          </ul>
+        </details>
       </div>
       <TableScroller compact={[1, 2, 3]} card label="各媒體擷取狀態表格，可左右捲動">
         <table className="w-full min-w-[48rem] text-sm">
           <thead className="bg-zinc-50 text-left text-xs text-zinc-600 dark:text-zinc-400 dark:bg-zinc-950">
             <tr>
               <Th col="name" label="媒體" className={table.leadHead} />
-              <Th col="total" label="本期文章" className="text-right" />
-              <Th col="usable" label="可比較" className="text-right" />
-              <Th col="share" label="可比較比例" className="w-[28%] min-w-40" />
+              <Th col="total" label="收錄篇數" className="text-right" />
+              <Th col="usable" label="有內文" className="text-right" />
+              <Th col="share" label="有內文比例" className="w-[28%] min-w-40" />
               <Th col="indexed" label="已比對" className="text-right" />
-              <Th col="missing" label="缺漏" className="text-right" />
-              <Th col="pending" label="待抓" className="text-right" />
+              <Th col="missing" label="沒取到" className="text-right" />
+              <Th col="pending" label="排隊中" className="text-right" />
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {sorted.map((row) => {
               const value = share(row);
-              const low = value >= 0 && value < 0.8;
+              const low = value >= 0 && value < LOW;
               return (
                 <tr key={row.media} className={`${table.row} ${row.excludedFromStatistics ? 'text-zinc-600 dark:text-zinc-400' : ''}`}>
                   <td className={table.lead}>
@@ -151,7 +181,7 @@ function CoverageTable({ rows, params, sort: rawSort, dir: rawDir }: { rows: Cov
                   </td>
                   <td className={cell}>{count(row.total)}</td>
                   <td className={cell}>{count(row.usable)}</td>
-                  <td className={table.cell} title={`${row.name}：可比較 ${number(row.usable)}／${number(row.total)} 篇`}>
+                  <td className={table.cell} title={`${row.name}：有內文 ${number(row.usable)}／${number(row.total)} 篇`}>
                     <div className="flex items-center gap-2">
                       <div className="h-2 flex-1" aria-hidden>
                         {value > 0 && (

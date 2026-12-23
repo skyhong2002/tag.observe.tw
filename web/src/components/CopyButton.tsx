@@ -32,7 +32,7 @@ export default function CopyButton({
     }
   };
   return (
-    <button type="button" className={className} disabled={!text} onClick={copy}>
+    <button type="button" className={`shrink-0 whitespace-nowrap ${className ?? ''}`} disabled={!text} onClick={copy}>
       <span aria-live="polite">{copied ? '已複製 ✓' : label}</span>
     </button>
   );

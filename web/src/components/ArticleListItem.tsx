@@ -43,7 +43,7 @@ export default function ArticleListItem({
   const title = (
     <>
       {headline.section && <span className="mr-1.5 text-xs font-normal text-brand-700 dark:text-brand-400">{headline.section}</span>}
-      <Phrases text={clipHeadline(headline.title)} />
+      <Phrases text={clipHeadline(headline.title)} words={article.tags} />
     </>
   );
   return (

@@ -27,7 +27,7 @@ function MetricCell({ row, metric }: { row: JournalistSummary; metric: Metric })
   const count = metricCount(row, metric);
   const share = metricShare(row, metric);
   return (
-    <td className={`${table.num} min-w-28`} title={`${count === null ? '未知' : `${count} 篇`} / 全部 ${row.articles} 篇`}>
+    <td className={`${table.num} min-w-28`} title={`${count === null ? '未知' : `${number(count)} 篇`} / 全部 ${number(row.articles)} 篇`}>
       <div className="relative flex items-baseline justify-end gap-2 whitespace-nowrap">
         <span className={count === 0 ? 'text-zinc-600 dark:text-zinc-400' : ''}>{count === null ? '—' : number(count)}</span>
         <span className="text-[13px] text-zinc-700 dark:text-zinc-300">{percent(share)}</span>
@@ -141,14 +141,14 @@ export default function JournalistTable({
       </td>
       <td className={table.cell}>
         <ul
-          title={row.media.map((outlet) => `${outlet.name} ${outlet.count} 篇`).join('、')}
+          title={row.media.map((outlet) => `${outlet.name} ${number(outlet.count)} 篇`).join('、')}
           className="flex max-w-64 items-center gap-x-2 overflow-hidden whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400"
         >
           {row.media.slice(0, 2).map((outlet) => (
             <li key={outlet.media} className="flex min-w-0 items-center gap-1 whitespace-nowrap">
               <MediaIcon media={outlet.media} title={outlet.name} size={14} />
               <span className="truncate">{outlet.name}</span>
-              <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{outlet.count}</span>
+              <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{number(outlet.count)}</span>
             </li>
           ))}
           {row.media.length > 2 && <li className="shrink-0 text-zinc-600 dark:text-zinc-400">+{row.media.length - 2}</li>}
@@ -374,7 +374,7 @@ export default function JournalistTable({
                   <span key={outlet.media} className="flex min-w-0 items-center gap-1">
                     <MediaIcon media={outlet.media} title={outlet.name} size={14} />
                     <span className="truncate">{outlet.name}</span>
-                    <span className="tabular-nums">{outlet.count}</span>
+                    <span className="tabular-nums">{number(outlet.count)}</span>
                   </span>
                 ))}
                 {row.media.length > 2 && <span className="shrink-0">+{row.media.length - 2} 家</span>}

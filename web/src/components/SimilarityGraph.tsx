@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CAMP_LABEL } from '@/components/CampBar';
 import MediaGraphLoading from '@/components/MediaGraphLoading';
 import { graphBoundaryDiameter, graphEdgeHasRoom } from '@/lib/graph-edge-boundary.mts';
+import { routeEdge } from '@/lib/graph-edge-route.mts';
 import { edgeColor, edgeHasArrow } from '@/lib/graph-edge-style.mts';
 import { type GraphSelection, highlightedRelationship, sameGraphSelection } from '@/lib/graph-evidence.mts';
 import { bindGraphNavigation, GRAPH_ZOOM_MAX, GRAPH_ZOOM_MIN } from '@/lib/graph-navigation.mts';
@@ -16,6 +17,9 @@ import { createGraphTooltip } from '@/lib/graph-tooltip.mts';
 import {
   displayedGraphEdges,
   edgeWeightWidth,
+  LABEL_LINE,
+  labelBox,
+  labelMaxWidth,
   type MediaCamps,
   mainGraphEdges,
   mediaGraphPositions,
@@ -27,6 +31,12 @@ import { graphMediaIcon, localMediaIcon } from '@/lib/media-icons';
 import type { SimilarityEdge, SimilarityNode } from '@/lib/similarity';
 
 echarts.use([GraphChart, TooltipComponent, CanvasRenderer, LabelLayout]);
+
+/** Most lines a view can hold and still have each one led round the outlets it passes. */
+const ROUTED = 60;
+/** Two outlets can share several kinds of line: each kind keeps its own side. */
+const bend = (e: SimilarityEdge) =>
+  e.kind === 'citation' || e.relation === 'attributed' ? 0.15 : e.relation === 'same-byline' ? -0.15 : 0.04;
 
 export type { GraphSelection } from '@/lib/graph-evidence.mts';
 
@@ -119,7 +129,7 @@ export default function SimilarityGraph({
     // Fit the labels that will be painted, including the camp prefix.
     const labelled = nodes.map((node) => {
       const camp = camps[node.id];
-      return camp ? { ...node, name: `${CAMP_LABEL[camp]}·${node.name}` } : node;
+      return camp ? { ...node, name: `${node.name}\n${CAMP_LABEL[camp]}` } : node;
     });
     const ink = dark ? '#d4d4d8' : '#52525b';
     // Midpoint of the panel's background gradient.
@@ -182,6 +192,8 @@ export default function SimilarityGraph({
             focused && 'node' in focused && focused.node === n.id ? (dark ? '#431407' : '#ffedd5') : dark ? '#111113' : '#fefefe',
           color: mediaLabelColor(camps[n.id], dark),
           formatter: labelled[i].name,
+          // As wide as the words: a full-width plate would cut through lines and logos beside the name.
+          width: labelBox(labelled[i].name, chart.getWidth()).width + 2,
           opacity: 1,
         },
       }));
@@ -189,6 +201,13 @@ export default function SimilarityGraph({
     const linkData = () => {
       const sizes = scaledSizes();
       const points = new Map(nodes.map((node, i) => [node.id, positions[i]]));
+      // A handful of lines can each go round what is in their way; with every line shown there is no way round.
+      const names = visibleEdges.length <= ROUTED ? mediaVisibleLabels(labelled, positions, sizes, chart.getWidth(), zoom) : null;
+      const at = (id: string) => ({ id, x: points.get(id)!.x * zoom, y: points.get(id)!.y * zoom });
+      const obstacles = names
+        ? nodes.map((node) => ({ ...at(node.id), radius: sizes.get(node.id)! / 2 + 7, label: names.get(node.id) }))
+        : [];
+      const frame = { width: chart.getWidth() * zoom, height: chart.getHeight() * zoom };
       const links = visibleEdges
         .filter((edge) => {
           const a = points.get(edge.source)!,
@@ -222,7 +241,7 @@ export default function SimilarityGraph({
             color: flatten(edgeColor(e, dark), opacity),
             type: e.relation === 'same-byline' ? 'dashed' : 'solid',
             opacity: 1,
-            curveness: e.kind === 'citation' || e.relation === 'attributed' ? 0.15 : e.relation === 'same-byline' ? -0.15 : 0.04,
+            curveness: names ? routeEdge(at(e.source), at(e.target), bend(e), obstacles, frame) : bend(e),
           },
         }));
       onVisibleCount?.(links.length);
@@ -250,7 +269,6 @@ export default function SimilarityGraph({
     };
     const render = () => {
       if (disposed) return;
-      const small = chart.getWidth() < 600;
       chart.setOption({
         animation: false,
         tooltip: {
@@ -306,8 +324,11 @@ export default function SimilarityGraph({
               distance: 7,
               fontSize: 13,
               formatter: '{b}',
-              width: small ? 88 : 100,
-              overflow: 'truncate',
+              lineHeight: LABEL_LINE,
+              padding: [0, 3],
+              borderRadius: 3,
+              width: labelMaxWidth(chart.getWidth()),
+              overflow: 'break',
             },
             labelLayout: { hideOverlap: true },
             data: nodeData(),
@@ -414,7 +435,7 @@ export default function SimilarityGraph({
                 center,
                 data: nodeData(),
                 links: linkData(),
-                label: { fontSize: 13, width: width < 600 ? 88 : 100 },
+                label: { fontSize: 13, width: labelMaxWidth(width) },
               },
             ],
           });

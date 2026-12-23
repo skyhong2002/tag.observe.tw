@@ -63,6 +63,21 @@ export const scheduleLabel = (row: MediaCrawler) => {
           ? `每 ${minutes / 60} 小時`
           : `每 ${minutes} 分鐘`;
 };
+export type CrawlerState = 'off' | 'none' | 'ok' | 'some' | 'most';
+/** How collecting went over the last 24 hours: every run fine, a few failed, or half and more. */
+export function crawlerState(row: Pick<MediaCrawler, 'schedule' | 'crawlHealth'>): CrawlerState {
+  if (row.schedule === 'off') return 'off';
+  const { runs24h = 0, failures24h = 0 } = row.crawlHealth ?? {};
+  if (!runs24h) return 'none';
+  return !failures24h ? 'ok' : failures24h * 2 < runs24h ? 'some' : 'most';
+}
+export const crawlerStateLabel: Record<CrawlerState, string> = {
+  off: '未啟用',
+  none: '尚無紀錄',
+  ok: '正常',
+  some: '偶有失敗',
+  most: '常失敗',
+};
 export const emptyCrawlerFilters = (): CrawlerFilters => ({ methods: [], tools: [], content: [] });
 
 export function summaryTags(row: MediaCrawler): string[] {

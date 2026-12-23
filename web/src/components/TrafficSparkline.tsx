@@ -55,7 +55,7 @@ export default function TrafficSparkline({
   const label = months.map((_, index) => text(index)).join('；');
   const monthLabel = (month: string) => `${Number(month.slice(4))}月`;
   return (
-    <span ref={root} className="relative inline-flex w-16 flex-col">
+    <span ref={root} className="trend-spark relative inline-flex w-16 flex-col">
       <svg
         viewBox="0 0 64 24"
         className="h-6 w-16 overflow-visible text-brand-600 dark:text-brand-400"

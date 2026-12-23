@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { count } from '@/lib/numbers';
 import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
@@ -37,7 +38,7 @@ function Subjects() {
               {s.name}
             </Link>
             <span className="text-xs text-zinc-500 dark:text-zinc-400">
-              {s.articles} 篇 · {s.outlets} 家
+              {count(s.articles)} 篇 · {s.outlets} 家
             </span>
             <Link href={`/admin/tags/?tag=${encodeURIComponent(s.name)}`} className="ml-auto underline">
               編輯分類

@@ -196,11 +196,29 @@ export default function MediaHoverLink({
           <div
             ref={card}
             id={id}
-            role={tapped ? 'dialog' : 'tooltip'}
+            {...(tapped ? { role: 'dialog', 'aria-label': `${profile?.title ?? label}的收錄概況` } : { role: 'tooltip' })}
             className={tapped ? `${styles.card} ${styles.tapped}` : styles.card}
             style={position}
           >
-            <strong className={styles.title}>{profile?.title ?? label}</strong>
+            <span className={styles.head}>
+              <strong className={styles.title}>{profile?.title ?? label}</strong>
+              {tapped && (
+                <button type="button" className={styles.close} aria-label="關閉" onClick={() => setOpen(false)}>
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              )}
+            </span>
             {profile && (
               <span className={styles.muted}>
                 <i className={styles[profile.camp]} />

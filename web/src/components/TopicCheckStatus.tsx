@@ -1,4 +1,5 @@
 import { taipei } from '@/lib/api';
+import { count } from '@/lib/numbers';
 import type { TopicCheck } from '@/lib/pages';
 
 export default function TopicCheckStatus({ check }: { check?: TopicCheck }) {
@@ -19,7 +20,7 @@ export default function TopicCheckStatus({ check }: { check?: TopicCheck }) {
     <span className={problem ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'}>
       {label}
       {check?.checkedAt ? ` · ${taipei(check.checkedAt)} 檢查` : ''}
-      {check?.status === 'ok' ? ` · 抓到 ${check.fetched} 筆` : ''}
+      {check?.status === 'ok' ? ` · 抓到 ${count(check.fetched)} 筆` : ''}
     </span>
   );
 }

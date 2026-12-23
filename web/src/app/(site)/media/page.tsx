@@ -16,6 +16,7 @@ import { trafficNumber } from '@/lib/media-traffic.mts';
 import { PageDataError } from '@/lib/pages';
 import { pageMetadata } from '@/lib/seo.mts';
 import { table } from '@/lib/table-styles';
+import { shortDay, taipeiDayKey } from '@/lib/taipei-time';
 import { shortMonth, type TaiwanReaders } from '@/lib/traffic-comparison.mts';
 import { loadTaiwanReaders } from './traffic/load';
 
@@ -173,9 +174,7 @@ function StatusBadge({ status }: { status: Status }) {
 // Until our crawler has run for a week, 7-day totals are the days since it
 // started plus whatever backlog the first listing still carried.
 function SevenDayCell({ value, since, partial }: { value: number; since: string | null; partial: boolean }) {
-  const md = since
-    ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric' }).format(new Date(since))
-    : null;
+  const md = since ? shortDay(taipeiDayKey(since)) : null;
   return (
     <td
       className={`${table.num} whitespace-nowrap ${partial ? 'text-zinc-600 dark:text-zinc-400' : 'text-zinc-600 dark:text-zinc-300'}`}
@@ -379,8 +378,11 @@ export default async function MediaStatsPage({
           )}
         </div>
       </PhoneDisclosure>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        <MethodLink /> · 統計更新 {taipei(data.generatedAt)}
+      <p className="meta-dots text-sm text-zinc-600 dark:text-zinc-400">
+        <span>
+          <MethodLink />
+        </span>
+        <span>統計更新 {taipei(data.generatedAt)}</span>
       </p>
       {rows.length === 0 ? (
         <EmptyState

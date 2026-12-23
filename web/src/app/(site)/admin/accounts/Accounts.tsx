@@ -108,7 +108,7 @@ export default function Accounts() {
       key={key}
       rowSpan={rowSpan}
       aria-sort={sort === key ? (descending ? 'descending' : 'ascending') : 'none'}
-      className={`${className} !py-1.5 align-bottom font-medium`}
+      className={`${className} align-bottom font-medium`}
       title={title}
     >
       <button
@@ -122,17 +122,17 @@ export default function Accounts() {
     </th>
   );
   const count = (n: number, strong = false, title?: string) => (
-    <td className={`${table.num} !py-1.5 ${n ? (strong ? 'font-medium' : '') : 'text-zinc-600 dark:text-zinc-400'}`} title={title}>
+    <td className={`${table.num} ${n ? (strong ? 'font-medium' : '') : 'text-zinc-600 dark:text-zinc-400'}`} title={title}>
       {n ? n.toLocaleString() : '—'}
     </td>
   );
   // Activity that was not read is unknown, not zero.
   const total = (n: number) =>
-    activity ? count(n, true) : <td className={`${table.num} !py-1.5 text-zinc-600 dark:text-zinc-400`}>{used.error ? '未知' : '…'}</td>;
+    activity ? count(n, true) : <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{used.error ? '未知' : '…'}</td>;
   const adminTitle = (r: Row) =>
     of('admin')
       .filter((m) => r.counts[m.key])
-      .map((m) => `${m.label} ${r.counts[m.key]}`)
+      .map((m) => `${m.label} ${r.counts[m.key].toLocaleString('zh-TW')}`)
       .join('、') || undefined;
   const active7 = rows.filter((r) => r.lastActiveAt && Date.now() - Date.parse(r.lastActiveAt) < 7 * 86400e3).length;
 
@@ -171,7 +171,7 @@ export default function Accounts() {
               <th colSpan={2} className={groupHead}>
                 時間
               </th>
-              <th rowSpan={2} className={`${table.cell} !py-1.5 align-bottom font-medium`}>
+              <th rowSpan={2} className={`${table.cell} align-bottom font-medium`}>
                 <span className="sr-only">操作</span>
               </th>
             </tr>
@@ -198,29 +198,23 @@ export default function Accounts() {
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {sorted.map((r) => (
               <tr key={r.id} className={`${table.row} whitespace-nowrap`}>
-                <th
-                  scope="row"
-                  className={`${table.lead} !py-1.5 text-left font-normal`}
-                  title={`${r.email} · ${when(r.createdAt, true)} 加入`}
-                >
-                  <details className={table.leadBox}>
-                    <summary className="cursor-pointer">
-                      <span className="inline-flex max-w-full items-center gap-2 align-middle">
-                        <Avatar src={r.picture} label={r.name ?? r.email} size={24} />
-                        <span className={`${table.leadText} font-medium`}>{r.name ?? r.email}</span>
-                      </span>
-                    </summary>
-                    <div className="max-w-56 whitespace-normal wrap-anywhere py-2 text-xs text-zinc-600 dark:text-zinc-300">
-                      <p>{r.email}</p>
-                      <p>{when(r.createdAt, true)} 加入</p>
-                      {r.adminSource === 'config' ? <p>由伺服器指定，這裡不能取消</p> : r.grantedBy && <p>由 {r.grantedBy} 設為管理員</p>}
-                      {r.admin > 0 && <p>管理修改 · {adminTitle(r)}</p>}
-                    </div>
-                  </details>
-                  <RowDetails name={r.name ?? r.email} />
+                <th scope="row" className={`${table.lead} text-left font-normal`} title={`${r.email} · ${when(r.createdAt, true)} 加入`}>
+                  <div className="flex items-center gap-1">
+                    <span className={`${table.leadBox} inline-flex max-w-full items-center gap-2`}>
+                      <Avatar src={r.picture} label={r.name ?? r.email} size={24} />
+                      <span className={`${table.leadText} font-medium`}>{r.name ?? r.email}</span>
+                    </span>
+                    <RowDetails name={r.name ?? r.email} always />
+                  </div>
+                  <div className="row-extra max-w-64 whitespace-normal pb-1 text-xs wrap-anywhere text-zinc-600 dark:text-zinc-300">
+                    <p>{r.email}</p>
+                    <p>{when(r.createdAt, true)} 加入</p>
+                    {r.adminSource === 'config' ? <p>由伺服器指定，這裡不能取消</p> : r.grantedBy && <p>由 {r.grantedBy} 設為管理員</p>}
+                    {r.admin > 0 && <p>管理修改 · {adminTitle(r)}</p>}
+                  </div>
                 </th>
                 <td
-                  className={`${table.cell} !py-1.5 text-xs text-zinc-600 dark:text-zinc-400`}
+                  className={`${table.cell} text-xs text-zinc-600 dark:text-zinc-400`}
                   title={
                     r.adminSource === 'config' ? '由伺服器指定，這裡不能取消' : r.grantedBy ? `由 ${r.grantedBy} 設為管理員` : undefined
                   }
@@ -236,9 +230,9 @@ export default function Accounts() {
                   <Fragment key={m.key}>{count(r.counts[m.key] ?? 0)}</Fragment>
                 ))}
                 {metrics.length > 0 && count(r.admin, false, adminTitle(r))}
-                <td className={`${table.cell} !py-1.5 tabular-nums`}>{activity ? when(r.lastActiveAt) : used.error ? '未知' : '…'}</td>
-                <td className={`${table.cell} !py-1.5 tabular-nums text-zinc-600 dark:text-zinc-400`}>{when(r.lastLoginAt)}</td>
-                <td className={`${table.cell} !py-1.5 text-right`}>
+                <td className={`${table.cell} tabular-nums`}>{activity ? when(r.lastActiveAt) : used.error ? '未知' : '…'}</td>
+                <td className={`${table.cell} tabular-nums text-zinc-600 dark:text-zinc-400`}>{when(r.lastLoginAt)}</td>
+                <td className={`${table.cell} text-right`}>
                   {r.adminSource !== 'config' && r.id !== me?.id && (
                     <button
                       type="button"
@@ -256,7 +250,7 @@ export default function Accounts() {
         </table>
       </TableScroller>
       <p className="text-xs text-zinc-600 dark:text-zinc-400">
-        互動是讀者自己的使用（閱讀紀錄只在讀者開啟時才記）；貢獻是回報錯誤、投票、投稿與管理修改。管理修改依各項修改紀錄計算。最近活動是以上任一項的最後時間。展開帳號名稱可看電子郵件、加入時間與管理修改細項。
+        互動是讀者自己的使用（閱讀紀錄只在讀者開啟時才記）；貢獻是回報錯誤、投票、投稿與管理修改。管理修改依各項修改紀錄計算。最近活動是以上任一項的最後時間。按帳號旁的「＋」可看電子郵件、加入時間與管理修改細項。
       </p>
     </section>
   );

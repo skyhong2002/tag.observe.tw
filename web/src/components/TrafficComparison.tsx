@@ -15,6 +15,7 @@ import { mediaNames } from '@/lib/media-names.mts';
 import { trafficNumber } from '@/lib/media-traffic.mts';
 import { useSession } from '@/lib/session';
 import { table } from '@/lib/table-styles';
+import { dayText, taipeiDayLabel } from '@/lib/taipei-time';
 import {
   type ComparisonData,
   type ComparisonOutlet,
@@ -192,7 +193,8 @@ export default function TrafficComparison({
           items={data.outlets.map((o) => ({ value: o.name, media: o.media ?? undefined, hint: o.domain ?? undefined }))}
           onValueChange={setQuery}
           placeholder="搜尋媒體或網域"
-          className={`${control} w-44 max-w-full`}
+          wrapperClassName="w-full sm:w-64"
+          className={`${control} w-full px-3`}
         />
         <TabButtons
           label="流量顯示方式"
@@ -225,8 +227,13 @@ export default function TrafficComparison({
       </div>
       <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
         月造訪為全網域估算值。「人工校訂」指管理員修正了台灣占比。
-        {view === 'change' && '上月造訪未滿 10 萬次標為「基數小」，少量增減就可能造成很大的百分比變化。'} <MethodLink />{' '}
-        {data.generatedAt && <> · 統計更新 {taipei(data.generatedAt)}</>}
+        {view === 'change' && '上月造訪未滿 10 萬次標為「基數小」，少量增減就可能造成很大的百分比變化。'}
+      </p>
+      <p className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+        <span>
+          <MethodLink />
+        </span>
+        {data.generatedAt && <span>統計更新 {taipei(data.generatedAt)}</span>}
       </p>
       <TableScroller compact={[3, 5, 4]} card label="媒體流量表格，可左右捲動">
         <table className="w-full min-w-[40rem] text-sm tabular-nums">
@@ -329,7 +336,7 @@ export default function TrafficComparison({
                       shared ??
                       (point?.fromSheet
                         ? `${shortMonth(trafficMonth)} 為 GeneHong 試算表的數值（Similarweb 以百萬計、取到小數兩位）`
-                        : outlet.trafficFetchedAt && `${outlet.trafficFetchedAt.slice(0, 10)} 更新`)
+                        : outlet.trafficFetchedAt && `${taipeiDayLabel(outlet.trafficFetchedAt)} 更新`)
                     }
                   >
                     <div className="flex items-center justify-end gap-3 whitespace-nowrap">
@@ -407,7 +414,7 @@ export default function TrafficComparison({
                     title={
                       shared ??
                       (outlet.radar &&
-                        `${outlet.radar.rank != null ? '精確名次' : '排名級距'}・資料期末 ${outlet.radar.dateEnd.slice(0, 10)}・${outlet.radar.fetchedAt.slice(0, 10)} 更新`)
+                        `${outlet.radar.rank != null ? '精確名次' : '排名級距'}・資料期末 ${dayText(outlet.radar.dateEnd)}・${taipeiDayLabel(outlet.radar.fetchedAt)} 更新`)
                     }
                   >
                     {radarText(outlet.radar)}

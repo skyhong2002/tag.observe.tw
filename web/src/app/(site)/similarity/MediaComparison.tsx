@@ -134,8 +134,12 @@ export default function MediaComparison({
           />
         </label>
       </div>
-      <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
-        符合 {filtered.length} 家 · 沿用圖上媒體篩選 · <MethodLink />
+      <p role="status" className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+        <span>符合 {filtered.length} 家</span>
+        <span>沿用圖上媒體篩選</span>
+        <span>
+          <MethodLink />
+        </span>
       </p>
       <TableScroller compact={[1, 4, 5, 6]} card label="各家媒體關係表格，可左右捲動">
         <table className="w-full min-w-[1040px] border-collapse text-sm xl:[&_td]:px-1.5 xl:[&_th]:px-1.5">

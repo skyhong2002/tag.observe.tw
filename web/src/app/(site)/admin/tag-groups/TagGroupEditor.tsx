@@ -6,6 +6,7 @@ import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
+import { BatchBar, BatchCheck, useBatch } from '../batch';
 
 // Tag groups (docs/tag-groups.md): look a tag up and tick its groups, or
 // open a group and confirm or reject what the rules filed there, rename it,
@@ -72,10 +73,13 @@ const input = 'min-h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm d
 export default function TagGroupEditor({ initialTag = '' }: { initialTag?: string }) {
   return (
     <AdminGate next={`/admin/tags/?${new URLSearchParams({ tag: initialTag })}`}>
-      <p className={note}>
-        分類適用於人物、機構、地點、事件與概念，一個標籤可以同時屬於多個分類。分類可再放入上層分類；相關角色與背景也會用於「看寫法」的統計。自動判斷的來源有舊站標記、人物的
-        Wikidata 資料（國籍、現任職位、政黨）、Wikidata 項目類型與各媒體的版別。「待確認」的不會公開；排除後，之後自動重跑也不會再加回來。
-      </p>
+      <details className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
+        <summary className="inline-flex cursor-pointer items-center text-brand-700 dark:text-brand-400">分類怎麼來、會影響什麼</summary>
+        <p className="mt-1 max-w-4xl leading-6">
+          分類適用於人物、機構、地點、事件與概念，一個標籤可以同時屬於多個分類。分類可再放入上層分類；相關角色與背景也會用於「看寫法」的統計。自動判斷的來源有舊站標記、人物的
+          Wikidata 資料（國籍、現任職位、政黨）、Wikidata 項目類型與各媒體的版別。「待確認」的不會公開；排除後，之後自動重跑也不會再加回來。
+        </p>
+      </details>
       <Editor initialTag={initialTag} />
     </AdminGate>
   );
@@ -160,6 +164,7 @@ function Editor({ initialTag }: { initialTag: string }) {
               key={groupId}
               group={groups.find((g) => g.id === groupId) as Group}
               decide={decide}
+              onChanged={loadGroups}
               openTag={(t) => {
                 window.location.assign(`/admin/tags/?tag=${encodeURIComponent(t)}`);
               }}
@@ -261,12 +266,35 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
   );
 }
 
-function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide; openTag: (tag: string) => void }) {
+function GroupMembers({
+  group,
+  decide,
+  openTag,
+  onChanged,
+}: {
+  group: Group;
+  decide: Decide;
+  openTag: (tag: string) => void;
+  onChanged: () => void;
+}) {
   const [status, setStatus] = useState<Status>(group.counts.review ? 'review' : 'auto');
   const [offset, setOffset] = useState(0);
   const [adding, setAdding] = useState('');
   const query = `/auth/admin/tag-groups/${group.id}?status=${status}&offset=${offset}`;
   const { data: page, error, reload } = useLoad(query, () => adminFetch<GroupPage>(query));
+  const batch = useBatch(
+    (page?.members ?? []).map((m) => ({ id: m.tag, name: m.tag })),
+    query,
+  );
+  const decideAll = (to: 'confirmed' | 'rejected') =>
+    batch.run(
+      ({ name }) =>
+        adminFetch(`/auth/admin/tag-groups/${group.id}/tags/${encodeURIComponent(name)}`, { method: 'PUT', body: { status: to } }),
+      () => {
+        onChanged();
+        return reload();
+      },
+    );
   const act = async (tag: string, to: 'confirmed' | 'rejected') => {
     if (await decide(group.id, tag, to)) await reload();
   };
@@ -315,30 +343,49 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
       ) : !page.members.length ? (
         <p className={note}>這個群組沒有「{TABS.find(([key]) => key === status)?.[1]}」的標籤，可以切到其他狀態看。</p>
       ) : (
-        <ul className="mt-3 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
-          {page.members.map((m) => (
-            <li key={m.tag} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-              <button type="button" onClick={() => openTag(m.tag)} className="font-medium underline">
-                {m.tag}
+        <>
+          <BatchBar batch={batch}>
+            {status !== 'confirmed' && (
+              <button type="button" onClick={() => decideAll('confirmed')} className={pillOff}>
+                {status === 'rejected' ? '加回選取的' : '確認選取的'}
               </button>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">{SOURCE[m.source] ?? m.source}</span>
-              {m.note && <span className="text-zinc-600 dark:text-zinc-400">{m.note}</span>}
-              {m.reviewedBy && <span className="text-xs text-zinc-500 dark:text-zinc-400">{m.reviewedBy}</span>}
-              <span className="ml-auto flex gap-1">
-                {m.status !== 'confirmed' && (
-                  <button type="button" onClick={() => act(m.tag, 'confirmed')} className={`${pillOff} hover:border-brand-600`}>
-                    {m.status === 'rejected' ? '加回' : '確認'}
-                  </button>
-                )}
-                {m.status !== 'rejected' && (
-                  <button type="button" onClick={() => act(m.tag, 'rejected')} className={`${pillOff} hover:border-red-600`}>
-                    排除
-                  </button>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
+            )}
+            {status !== 'rejected' && (
+              <button type="button" onClick={() => decideAll('rejected')} className={pillOff}>
+                排除選取的
+              </button>
+            )}
+          </BatchBar>
+          {/* The decision sits right after the name it is about; where it came from follows. */}
+          <ul className="mt-1 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+            {page.members.map((m) => (
+              <li
+                key={m.tag}
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 lg:grid-cols-[auto_minmax(0,16rem)_auto_minmax(0,1fr)]"
+              >
+                <BatchCheck batch={batch} id={m.tag} name={m.tag} />
+                <button type="button" onClick={() => openTag(m.tag)} className="min-w-0 text-left font-medium underline wrap-anywhere">
+                  {m.tag}
+                </button>
+                <span className="flex gap-1">
+                  {m.status !== 'confirmed' && (
+                    <button type="button" onClick={() => act(m.tag, 'confirmed')} className={`${pillOff} hover:border-brand-600`}>
+                      {m.status === 'rejected' ? '加回' : '確認'}
+                    </button>
+                  )}
+                  {m.status !== 'rejected' && (
+                    <button type="button" onClick={() => act(m.tag, 'rejected')} className={`${pillOff} hover:border-red-600`}>
+                      排除
+                    </button>
+                  )}
+                </span>
+                <span className="text-xs text-zinc-600 max-lg:col-span-2 max-lg:col-start-2 dark:text-zinc-400">
+                  {[SOURCE[m.source] ?? m.source, m.note, m.reviewedBy && `${m.reviewedBy} 審核`].filter(Boolean).join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {page && (page.offset > 0 || page.next !== null) && (
         <div className="mt-4 flex gap-2 text-sm">

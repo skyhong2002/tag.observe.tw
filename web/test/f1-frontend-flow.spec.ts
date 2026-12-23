@@ -34,6 +34,10 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
   };
   const allowed = {
     '@/lib/taipei-time': { taipeiTime },
+    '@/lib/numbers': { count: String },
+    '@/components/NewsList': { default: 'ul' },
+    // Choosing several rows at once is not exercised here: one row, one request.
+    '../batch': { useBatch: () => ({}), BatchBar: () => null, BatchCheck: () => null },
     react: hooks,
     'react/jsx-runtime': jsx,
     '@/components/FilterChips': { filterChipClass: () => '' },
@@ -190,7 +194,7 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
     };
     const harness = load(
       '../src/app/(site)/admin/tags/TagSubmissions.tsx',
-      ['pending', null, 0, { items: [item], next: null }, '', '查證理由', false, ''],
+      ['pending', null, 0, { items: [item], next: null }, '', '', '查證理由', false, ''],
       {
         'next/link': { default: () => null },
         '../AdminGate': { default: () => null, adminFetch: request },
@@ -276,7 +280,7 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
     const item = { id: 2, kind: 'relation', tag: '台灣', status: 'pending', createdAt: '2026-10-13T00:00:00Z' };
     const harness = load(
       '../src/app/(site)/admin/tags/TagSubmissions.tsx',
-      ['pending', null, 0, { items: [item], next: null }, '', '查證', false, ''],
+      ['pending', null, 0, { items: [item], next: null }, '', '', '查證', false, ''],
       {
         'next/link': { default: () => null },
         '../AdminGate': { default: () => null, adminFetch: request },

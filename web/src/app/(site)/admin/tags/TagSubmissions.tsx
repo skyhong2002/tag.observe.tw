@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import ErrorState from '@/components/ErrorState';
 import { filterChipClass } from '@/components/FilterChips';
-import { primaryAction, secondaryAction } from '@/lib/action-styles';
+import NewsList from '@/components/NewsList';
+import { secondaryAction } from '@/lib/action-styles';
 import { taipeiTime } from '@/lib/taipei-time';
 import AdminGate, { adminFetch } from '../AdminGate';
+import { type Batch, BatchBar, BatchCheck, useBatch } from '../batch';
 
 type Status = 'pending' | 'approved' | 'revoked' | 'rejected';
 type Kind = 'relation' | 'picture';
@@ -69,12 +71,29 @@ function Queue({ kind }: { kind: Kind }) {
       current = false;
     };
   }, [status, kind, before, revision]);
+  const [reason, setReason] = useState('');
+  const batch = useBatch(
+    (data?.items ?? []).map((item) => ({
+      id: item.id,
+      name: item.type ? `#${item.tag} → ${TYPES[item.type]}：${item.target}` : `#${item.tag} 的圖片`,
+    })),
+    `${kind}:${status}:${before}`,
+  );
+  const reviewAll = (to: 'approved' | 'rejected' | 'revoked') =>
+    batch.run(
+      ({ id }) =>
+        adminFetch(`/auth/admin/tag-submissions/${encodeURIComponent(String(id))}`, {
+          method: 'PUT',
+          body: { status: to, reason: reason.trim() },
+        }),
+      () => setRevision((v) => v + 1),
+    );
   return (
     <section className="mt-6" aria-labelledby="tag-submissions-title">
       <h2 id="tag-submissions-title" className="text-lg font-semibold">
         {kind === 'picture' ? '讀者上傳的配圖' : '讀者提出的關係'}
       </h2>
-      <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="mt-2 max-w-4xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
         {kind === 'picture'
           ? '讀者上傳的圖不需審核，送出後立即成為投票候選；顯示哪一張由其他讀者投票決定（上傳者不能投自己的圖）。不適合或授權有疑慮的圖，填寫理由後撤下，標籤會回到原本的配圖。'
           : '讀者提出的關係（含系統建議與常一起出現的詞）由投票決定：至少 1 位其他讀者同意、且同意比不同意多就成立。管理員可以鎖定成立或不成立，或撤下已成立的關係（它新增的分類成員會一併還原）。'}
@@ -105,11 +124,41 @@ function Queue({ kind }: { kind: Kind }) {
           載入中…
         </p>
       ) : data.items.length ? (
-        <ul className="mt-4 divide-y divide-zinc-200 rounded-xl border border-zinc-300 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-          {data.items.map((item) => (
-            <Row key={item.id} item={item} onDone={() => setRevision((v) => v + 1)} />
-          ))}
-        </ul>
+        <>
+          {(status === 'pending' || status === 'approved') && (
+            <BatchBar batch={batch}>
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={1000}
+                aria-label="選取項目的共同理由"
+                placeholder="共同理由（必填）"
+                className="min-h-11 w-56 max-w-full rounded-lg border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-950"
+              />
+              {(status === 'pending'
+                ? ([
+                    ['approved', '鎖定成立'],
+                    ['rejected', '鎖定不成立'],
+                  ] as const)
+                : ([['revoked', '撤下選取的']] as const)
+              ).map(([to, label]) => (
+                <button key={to} type="button" className={button} disabled={!reason.trim()} onClick={() => reviewAll(to)}>
+                  {label}
+                </button>
+              ))}
+            </BatchBar>
+          )}
+          <NewsList className="mt-1 text-sm">
+            {data.items.map((item) => (
+              <Row
+                key={item.id}
+                item={item}
+                batch={item.status === 'pending' || item.status === 'approved' ? batch : null}
+                onDone={() => setRevision((v) => v + 1)}
+              />
+            ))}
+          </NewsList>
+        </>
       ) : (
         <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">沒有{labels[status]}的投稿。</p>
       )}
@@ -129,7 +178,7 @@ function Queue({ kind }: { kind: Kind }) {
   );
 }
 
-function Row({ item, onDone }: { item: Submission; onDone: () => void }) {
+function Row({ item, batch, onDone }: { item: Submission; batch: Batch | null; onDone: () => void }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -160,7 +209,8 @@ function Row({ item, onDone }: { item: Submission; onDone: () => void }) {
     }
   };
   return (
-    <li aria-busy={busy} className="flex flex-col items-start gap-3 p-4 text-sm [overflow-wrap:anywhere] sm:flex-row sm:gap-5">
+    <li aria-busy={busy} className="flex items-start gap-3 py-3 text-sm [overflow-wrap:anywhere] max-sm:flex-wrap sm:gap-4">
+      {batch && <BatchCheck batch={batch} id={item.id} name={`#${item.tag}`} />}
       {item.imageUrl && (
         <img
           src={item.imageUrl}
@@ -171,8 +221,7 @@ function Row({ item, onDone }: { item: Submission; onDone: () => void }) {
           className="max-h-40 max-w-full rounded object-contain shrink-0"
         />
       )}
-      <div className="min-w-0 w-full space-y-1.5">
-        {' '}
+      <div className="min-w-0 flex-1 space-y-1.5 max-sm:basis-60">
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           #{item.id} · {item.kind === 'picture' ? '圖片投稿' : '關係投稿'} · {item.createdBy ?? '帳號已移除'} ·{' '}
           <time dateTime={item.createdAt}>{taipeiTime(item.createdAt, true)}</time>

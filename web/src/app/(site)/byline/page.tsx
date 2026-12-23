@@ -8,6 +8,7 @@ import SortHeading from '@/components/SortHeading';
 import TableScroller from '@/components/TableScroller';
 import { taipei } from '@/lib/api';
 import { BYLINE_HOURS, bylineHours, bylineHref, CREDIT_KINDS, fetchBylines, periodLabel } from '@/lib/bylines';
+import { count } from '@/lib/numbers';
 import { pageMetadata } from '@/lib/seo.mts';
 import { table } from '@/lib/table-styles';
 import JournalistOverview from '../journalist/JournalistOverview';
@@ -83,9 +84,14 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
         <LoadFailure noindex title="署名資料暫時無法載入" detail="資料來源沒有回應，不代表沒有符合的署名。可以重試一次。" />
       ) : (
         <>
-          <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
-            符合 {data.total.toLocaleString('zh-TW')} 個署名 · 本期 {data.credited.toLocaleString('zh-TW')} 篇可辨識署名文章 ·
-            排序只適用於本頁 · <MethodLink /> · 統計更新 {taipei(data.generatedAt)}
+          <p role="status" className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+            <span>符合 {count(data.total)} 個署名</span>
+            <span>本期 {count(data.credited)} 篇可辨識署名文章</span>
+            <span>排序只適用於本頁</span>
+            <span>
+              <MethodLink />
+            </span>
+            <span>統計更新 {taipei(data.generatedAt)}</span>
           </p>
           <TableScroller compact={[1, 2]} card label="署名表格，可左右捲動">
             <table className="w-full whitespace-nowrap text-left text-sm">
@@ -120,8 +126,9 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
                           className="flex items-center truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-400"
                         >
                           {entry.name}
+                          {/* Desks share names across outlets; the outlet is the next column, said here for screen readers. */}
                           {entry.kind === 'desk' && entry.outlets.length === 1 && (
-                            <span className="ml-1.5 text-xs font-normal text-zinc-600 dark:text-zinc-400">· {entry.outlets[0].name}</span>
+                            <span className="sr-only">，{entry.outlets[0].name}</span>
                           )}
                         </Link>
                       </div>
@@ -135,7 +142,9 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
                           className="mr-3 inline-flex items-center gap-1 whitespace-nowrap text-xs text-zinc-600 hover:underline dark:text-zinc-400"
                         >
                           <MediaIcon media={outlet.media} title={outlet.name} size={14} />
-                          {outlet.name} <span className="text-zinc-600 dark:text-zinc-400">{outlet.count}</span>
+                          {outlet.name}
+                          {/* With one outlet the count is the total beside the name. */}
+                          {entry.outlets.length > 1 && <span className="text-zinc-600 dark:text-zinc-400">{count(outlet.count)}</span>}
                         </Link>
                       ))}
                       {entry.outlets.length > 2 && (

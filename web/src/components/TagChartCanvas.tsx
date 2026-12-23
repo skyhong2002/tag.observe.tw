@@ -5,6 +5,7 @@ import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { prependTagSeries, type TagSeries, trendRange } from '@/lib/tag-series-history.mts';
+import { taipeiTime } from '@/lib/taipei-time';
 
 echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent, DataZoomComponent, CanvasRenderer]);
 
@@ -106,8 +107,8 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
     const points = data.points;
     const scope = `所有媒體 ${data.basis.media.length} 家`;
     const labels = points.map((p) => {
-      const d = new Date(Date.parse(p.t) + 8 * 3600e3);
-      return `${d.getUTCMonth() + 1}/${d.getUTCDate()}\n${String(d.getUTCHours()).padStart(2, '0')}:00`;
+      const stamp = taipeiTime(p.t, true);
+      return `${stamp.slice(5, 10)}\n${stamp.slice(11, 13)}:00`;
     });
     chart.setOption({
       animation: false,
@@ -228,8 +229,7 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
   const label = (index: number) => {
     const point = data.points[index];
     if (!point) return '';
-    const date = new Date(Date.parse(point.t) + 8 * 3600e3);
-    return `${date.getUTCMonth() + 1}/${date.getUTCDate()} ${String(date.getUTCHours()).padStart(2, '0')}:00`;
+    return `${taipeiTime(point.t, true).slice(5, 13)}:00`;
   };
   const atLatest = range.end === data.points.length - 1;
   return (

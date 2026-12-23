@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { CAMP_LABEL } from '@/components/CampBar';
 import MediaHoverLink from '@/components/MediaHoverLink';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { headlineDiff } from '@/lib/headline-compare.mts';
-import type { Camp } from '@/lib/pages';
+import { partRanges } from '@/lib/phrases.mts';
 import { articleHref } from '@/lib/reading.mts';
 
 // One story, one headline from a green-leaning and one from a blue-leaning
@@ -30,7 +31,17 @@ const TEXT: Record<'green' | 'blue', string> = {
   blue: 'text-blue-700 dark:text-blue-300',
 };
 
-function Side({ camp, side, parts }: { camp: 'green' | 'blue'; side: PairSide | null; parts?: { text: string; different: boolean }[] }) {
+function Side({
+  camp,
+  side,
+  parts,
+  words,
+}: {
+  camp: 'green' | 'blue';
+  side: PairSide | null;
+  parts?: { text: string; different: boolean }[];
+  words?: readonly string[];
+}) {
   if (!side)
     return (
       <div className={`min-w-0 border-l-[3px] pl-3 text-sm text-zinc-600 dark:text-zinc-400 ${EDGE[camp]}`}>
@@ -42,24 +53,19 @@ function Side({ camp, side, parts }: { camp: 'green' | 'blue'; side: PairSide | 
       {/* Camp, outlet and time share one line; the 44 px tap area overlaps the blank around it. */}
       <p className="flex min-h-6 flex-wrap items-center gap-x-1.5 text-[13px] leading-6 text-zinc-600 dark:text-zinc-400">
         <span className={`font-semibold ${TEXT[camp]}`}>{CAMP_LABEL[camp]}</span>
-        <MediaHoverLink media={side.media} icon={14} className="max-lg:-my-2.5 pointer-coarse:-my-2.5 hover:underline">
+        <MediaHoverLink media={side.media} title={side.name} icon={14} className="max-lg:-my-2.5 pointer-coarse:-my-2.5 hover:underline">
           {side.name}
         </MediaHoverLink>
         {side.time && <span className="tabular-nums">{side.time}</span>}
       </p>
-      <p className="mt-0.5 text-base font-medium leading-6 [overflow-wrap:anywhere]">
+      <p className="mt-0.5 text-base font-medium leading-6">
         <Link prefetch={false} href={articleHref(side)} className="hover:text-brand-700 dark:hover:text-brand-400">
-          {parts
-            ? parts.map((part, i) => (
-                <span
-                  // biome-ignore lint/suspicious/noArrayIndexKey: runs of one fixed headline
-                  key={i}
-                  className={part.different ? 'underline decoration-zinc-400 decoration-1 underline-offset-4' : undefined}
-                >
-                  {part.text}
-                </span>
-              ))
-            : side.title}
+          <Phrases
+            text={side.title}
+            words={words}
+            marks={parts && partRanges(parts)}
+            markClass="underline decoration-zinc-400 decoration-1 underline-offset-4"
+          />
         </Link>
       </p>
       <SourceLink url={side.url} showUrl />
@@ -71,18 +77,21 @@ export default function CampPair({
   green,
   blue,
   stacked = false,
+  words,
 }: {
   green: PairSide | null;
   blue: PairSide | null;
   /** One above the other at every width, for narrow columns. */
   stacked?: boolean;
+  /** The event's keywords, kept whole when a headline wraps. */
+  words?: readonly string[];
 }) {
   if (!green && !blue) return null;
   const diff = green && blue ? headlineDiff(green.title, blue.title) : null;
   return (
     <div className={`grid grid-cols-1 gap-x-5 gap-y-4 ${stacked ? '' : 'sm:grid-cols-2'}`}>
-      <Side camp="green" side={green} parts={diff?.[0]} />
-      <Side camp="blue" side={blue} parts={diff?.[1]} />
+      <Side camp="green" side={green} parts={diff?.[0]} words={words} />
+      <Side camp="blue" side={blue} parts={diff?.[1]} words={words} />
     </div>
   );
 }

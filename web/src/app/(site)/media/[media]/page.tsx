@@ -14,6 +14,7 @@ import MediaTrafficProfile from '@/components/MediaTrafficProfile';
 import MediaWordCloud from '@/components/MediaWordCloud';
 import MediaWritingCard from '@/components/MediaWritingCard';
 import MethodLink from '@/components/MethodLink';
+import NewsList from '@/components/NewsList';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
 import FollowButton from '@/components/reader/FollowButton';
 import { TabRow } from '@/components/SectionTabs';
@@ -31,7 +32,7 @@ import { PageDataError } from '@/lib/pages';
 import { type ReadingParams, readingQuery, withReadingQuery } from '@/lib/reading.mts';
 import { canonicalQuery, pageMetadata, pageSchema } from '@/lib/seo.mts';
 import { fetchSimilarity } from '@/lib/similarity';
-import { taipeiDayLabel } from '@/lib/taipei-time';
+import { dayText, taipeiDayLabel } from '@/lib/taipei-time';
 import { radarText, shortMonth } from '@/lib/traffic-comparison.mts';
 import { fetchMediaWriting } from '@/lib/writing';
 import { outletIdentity } from '../../../../../../app/src/similarity/attribution';
@@ -261,7 +262,7 @@ export default async function MediaPage({
               {outlet?.radar && (
                 <>
                   <dt className="text-zinc-600 dark:text-zinc-400">Radar 全球</dt>
-                  <dd title={`Cloudflare Radar 全球熱門網域，資料期末 ${outlet.radar.dateEnd.slice(0, 10)}`}>{radarText(outlet.radar)}</dd>
+                  <dd title={`Cloudflare Radar 全球熱門網域，資料期末 ${dayText(outlet.radar.dateEnd)}`}>{radarText(outlet.radar)}</dd>
                 </>
               )}
               {!discovery && (
@@ -338,7 +339,7 @@ export default async function MediaPage({
                 aria-label={discovery ? '搜尋此來源發現的文章' : '搜尋這家媒體的報導'}
                 placeholder={discovery ? '搜尋此來源發現的文章' : '搜尋這家媒體的報導'}
                 wrapperClassName="min-w-0 flex-1"
-                className="w-full rounded border border-zinc-200 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-brand-600 dark:border-zinc-700"
+                className="min-h-11 w-full rounded-lg border border-zinc-300 bg-transparent px-3 text-sm dark:border-zinc-700"
               />
               <button type="submit" className={primaryAction}>
                 搜尋
@@ -377,7 +378,7 @@ export default async function MediaPage({
                   )}
                 </div>
               )}
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <NewsList>
                 {data.articles.map((article) => (
                   <ArticleListItem
                     key={article.id}
@@ -387,7 +388,7 @@ export default async function MediaPage({
                     camp={discovery ? undefined : profile?.camp}
                   />
                 ))}
-              </ul>
+              </NewsList>
             </CompactArticleList>
             <nav
               aria-label="文章分頁"

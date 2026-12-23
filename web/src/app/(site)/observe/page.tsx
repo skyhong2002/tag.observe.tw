@@ -14,6 +14,7 @@ import {
   pageHref,
 } from '@/lib/observation';
 import { canonicalQuery, pageMetadata } from '@/lib/seo.mts';
+import { dayText } from '@/lib/taipei-time';
 import DailyBars from './DailyBars';
 
 export const revalidate = 60;
@@ -218,7 +219,7 @@ export default async function ObservePage({ searchParams }: { searchParams: Prom
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
             本站的讀者從哪裡來、看了什麼
             {data?.updatedAt && ` · 更新於 ${taipei(data.updatedAt)}`}
-            {data?.trackingSince && ` · ${data.trackingSince.replaceAll('-', '/')} 起`}
+            {data?.trackingSince && ` · ${dayText(data.trackingSince)} 起`}
           </p>
         </div>
         <MethodLink className="text-sm" />
@@ -248,11 +249,11 @@ export default async function ObservePage({ searchParams }: { searchParams: Prom
             />
           </div>
 
-          <Section title="每日瀏覽" aside="今天的長條較淡：仍在累計">
-            {views && traffic ? (
+          <Section title="每日瀏覽" aside={views?.values.some(Boolean) ? '今天的長條較淡：仍在累計' : undefined}>
+            {views && traffic && views.values.some(Boolean) ? (
               <DailyBars label="每日網頁瀏覽次數" name="瀏覽" days={views.days} values={views.values} partialLast />
             ) : (
-              <Empty>還沒有瀏覽資料。</Empty>
+              <Empty>這段期間還沒有瀏覽資料。</Empty>
             )}
           </Section>
 
@@ -303,12 +304,13 @@ export default async function ObservePage({ searchParams }: { searchParams: Prom
           </div>
 
           <Section title="Google 搜尋" aside={search ? '美國太平洋時間，近 2–3 天可能仍會修正' : undefined}>
-            {search && search.clicks === 0 && search.impressions === 0 && (
-              <p className="mb-3 text-xs text-zinc-600 dark:text-zinc-400">
-                Google Search Console 這段期間沒有回報點擊或曝光。上方「從哪裡來」是 Google Analytics 依來源分類的瀏覽，兩邊各自統計。
+            {search && search.clicks === 0 && search.impressions === 0 ? (
+              // Two charts without a single bar say less than one sentence.
+              <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                這段期間 Google Search Console 沒有回報點擊或曝光，所以沒有圖可畫。上方「從哪裡來」是 Google Analytics
+                依來源分類的造訪，兩邊各自統計。
               </p>
-            )}
-            {search ? (
+            ) : search ? (
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <div className="min-w-0">
                   <h3 className="mb-1 text-xs text-zinc-600 dark:text-zinc-400">每日點擊</h3>

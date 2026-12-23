@@ -69,8 +69,7 @@ const KINDS: [Kind | 'none' | null, string][] = [
   ['none', '沒有圖'],
 ];
 const KIND_LABEL: Record<Kind, string> = { place: '地方', flag: '國旗', logo: '標誌', emoji: 'emoji' };
-const pill = (on: boolean) =>
-  `min-h-9 rounded-full px-3 ${on ? 'border-brand-700 bg-brand-700 text-white' : 'border border-zinc-300 dark:border-zinc-700'}`;
+const pill = (on: boolean) => `min-h-9 rounded-full px-3 ${on ? 'bg-brand-700 text-white' : 'border border-zinc-300 dark:border-zinc-700'}`;
 const button = secondaryAction;
 const input = 'min-h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 
@@ -287,7 +286,7 @@ function VisualRow({ row: r, act, single }: { row: Row; act: (call: () => Promis
                 <VisualPicture visual={asVisual(c)} size={96} />
               </span>
               <span className="mt-1 block">
-                #{c.rank} · {KIND_LABEL[c.kind]}
+                候選 {c.rank} · {KIND_LABEL[c.kind]}
                 {inUse && ' · 使用中'}
               </span>
               {c.note && <span className="block truncate text-zinc-500 dark:text-zinc-400">{c.note}</span>}

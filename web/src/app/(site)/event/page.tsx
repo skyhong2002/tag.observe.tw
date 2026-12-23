@@ -6,10 +6,12 @@ import EventDayView, { dayHref, hourHref, taipeiDay } from '@/components/EventDa
 import { EventIndex, HourTimeline, ViewSwitch } from '@/components/EventOverview';
 import MediaSidebar from '@/components/MediaSidebar';
 import MethodLink from '@/components/MethodLink';
+import { primaryAction } from '@/lib/action-styles';
 import { fetchMedia, type MediaInfo, taipei, taipeiHour } from '@/lib/api';
 import { readEventSnapshot } from '@/lib/event-snapshot';
 import { dayStories, fetchEventDay, PageDataError } from '@/lib/pages';
 import { archiveDay, canonicalQuery, pageMetadata } from '@/lib/seo.mts';
+import { dayText } from '@/lib/taipei-time';
 
 export const revalidate = 120;
 type Search = { limit?: string; at?: string; day?: string; view?: string };
@@ -22,7 +24,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   if (at || sp.view === 'hour')
     return pageMetadata(
       canonicalQuery('/event/', { at, view: at ? undefined : 'hour' }),
-      at ? `${at} · 每小時事件表` : '每小時事件表',
+      at ? `${taipeiHour(at)} · 每小時事件表` : '每小時事件表',
       '每小時依新聞標籤共現整理熱門事件，並排比較各家媒體的報導標題與刊登時間。',
       true,
     );
@@ -31,9 +33,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return {
     ...pageMetadata(
       canonicalQuery('/event/', { day }),
-      day ? `${day} · 事件表` : '事件表',
+      day ? `${dayText(day)} · 事件表` : '事件表',
       day && data?.threads.length
-        ? `${day} 共 ${dayStories(data.threads).length} 件新聞事件，依全天熱度排序，比較各媒體的報導標題與藍綠分布。`
+        ? `${dayText(day)} 共 ${dayStories(data.threads).length} 件新聞事件，依全天熱度排序，比較各媒體的報導標題與藍綠分布。`
         : '每天依新聞標籤共現整理熱門事件，依全天熱度排序，並排比較各家媒體的報導標題與刊登時間。',
       true,
     ),
@@ -88,8 +90,8 @@ async function HourView({ sp }: { sp: Search }) {
           </a>
         </div>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {`${taipeiHour(data.hour)} 時段最重要的 ${data.events.length} 件事${data.stale ? '（分群排程延遲，顯示上次結果）' : ''}`}
-          <MethodLink className="ml-2 text-xs" />
+          {`${taipeiHour(data.hour)} 時段最重要的 ${data.events.length} 件事${data.stale ? '（分群排程延遲，顯示上次結果）' : ''}`}{' '}
+          <MethodLink className="text-xs" />
         </p>
         {data.baseline && (
           <div className="mt-2">
@@ -120,12 +122,12 @@ async function HourView({ sp }: { sp: Search }) {
             <span className="rounded-md px-3 py-1 text-zinc-600 dark:text-zinc-400">後一小時 →</span>
           )}
           {archived && (
-            <Link href={hourHref()} className="inline-flex items-center rounded-md bg-brand-700 px-3 py-1 text-white hover:bg-brand-800">
+            <Link href={hourHref()} className={primaryAction}>
               回到最新
             </Link>
           )}
           <Link href={dayHref(taipeiDay(data.hour))} className="ml-auto text-brand-700 hover:underline dark:text-brand-400">
-            看 {taipeiDay(data.hour)} 整天的事件 →
+            看 {dayText(taipeiDay(data.hour))} 整天的事件 →
           </Link>
         </div>
         <HourTimeline hours={data.dayHours ?? []} dayStats={data.dayStats} current={data.hour} />
@@ -187,7 +189,7 @@ function NoSuchHour({ at }: { at: string }) {
       <EmptyState
         title={`沒有 ${taipeiHour(at)} 這個時段的事件表`}
         actions={[
-          { href: dayHref(day), label: `看 ${day} 整天的事件` },
+          { href: dayHref(day), label: `看 ${dayText(day)} 整天的事件` },
           { href: hourHref(), label: '看最新時段' },
         ]}
       >

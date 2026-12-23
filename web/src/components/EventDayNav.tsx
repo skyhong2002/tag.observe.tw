@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { primaryAction } from '@/lib/action-styles';
+import { shortDay, weekdayOf } from '@/lib/taipei-time';
 
 // The daily table's date bar: a week of days like a calendar row, flanked by
 // previous/next, with a date field for anything older and the day's hours
 // folded behind one button.
 
 const dayHref = (day: string) => `/event/?day=${day}`;
-const weekday = (day: string) => '日一二三四五六'[new Date(`${day}T00:00:00Z`).getUTCDay()];
-const mmdd = (day: string) => day.slice(5).replace('-', '/');
 const WEEK = 7;
 const PHONE_DAYS = 4;
 
@@ -31,7 +31,7 @@ function Arrow({ day, dir }: { day?: string; dir: 'prev' | 'next' }) {
   return day ? (
     <Link
       href={dayHref(day)}
-      aria-label={`${label}（${mmdd(day)}）`}
+      aria-label={`${label}（${shortDay(day)}）`}
       title={label}
       className={`${base} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100`}
     >
@@ -97,9 +97,9 @@ export default function EventDayNav({
                     }`}
                   >
                     <span className={`text-xs ${here ? 'text-white' : 'text-zinc-600 dark:text-zinc-400'}`}>
-                      {d === today ? '今天' : `週${weekday(d)}`}
+                      {d === today ? '今天' : `週${weekdayOf(d)}`}
                     </span>
-                    <span className="font-medium">{mmdd(d)}</span>
+                    <span className="font-medium">{shortDay(d)}</span>
                   </Link>
                 </li>
               );
@@ -110,7 +110,7 @@ export default function EventDayNav({
         <div className="flex flex-wrap items-center gap-2 pr-1 sm:ml-auto">
           {days.length > 0 && (
             <form action="/event/" className="flex items-center">
-              <label className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2 py-1.5 text-xs text-zinc-600 focus-within:border-brand-600 dark:border-zinc-700 dark:text-zinc-400">
+              <label className="field-ring flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-300 px-2 text-xs text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
                 <span className="whitespace-nowrap">其他日期</span>
                 <input
                   type="date"
@@ -121,14 +121,11 @@ export default function EventDayNav({
                   // Typing a date passes through other valid dates, and a phone's date wheel reports every
                   // stop, so nothing is sent until Enter or 前往.
                   onChange={(e) => setPicked(e.currentTarget.value)}
-                  className="bg-transparent text-zinc-900 outline-none dark:text-zinc-100 dark:[color-scheme:dark]"
+                  className="!min-h-0 bg-transparent text-zinc-900 dark:text-zinc-100"
                 />
               </label>
               {picked !== '' && picked !== day && (
-                <button
-                  type="submit"
-                  className="ml-1.5 inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand-700 px-3 text-xs font-medium text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11"
-                >
+                <button type="submit" className={`${primaryAction} ml-1.5 shrink-0`}>
                   前往
                 </button>
               )}

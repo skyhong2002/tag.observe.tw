@@ -164,7 +164,7 @@ export function Outlets() {
     <th
       key={key}
       aria-sort={sort === key ? (descending ? 'descending' : 'ascending') : 'none'}
-      className={`${className} !py-1.5 font-medium`}
+      className={`${className} font-medium`}
       title={title}
     >
       <button
@@ -177,7 +177,7 @@ export function Outlets() {
       </button>
     </th>
   );
-  const plain = (text: string) => <th className={`${table.cell} !py-1.5 font-medium whitespace-nowrap`}>{text}</th>;
+  const plain = (text: string) => <th className={`${table.cell} font-medium whitespace-nowrap`}>{text}</th>;
   const muted = 'text-zinc-600 dark:text-zinc-400';
 
   return (
@@ -243,21 +243,21 @@ export function Outlets() {
               {th('lastArticle', '最新文章', table.cell)}
               {th('robots', 'robots.txt', table.cell, '主網域 robots.txt 最近一次讀到的內容；只記錄，爬蟲不遵守')}
               {th('rules', 'AI 規則', table.cell, '驗證通過、正在使用的 AI 產生爬取規則')}
-              {th('edits', '修改', table.num, '本站標籤的修改次數：政治傾向，以及 2026-10-24 改用網站雷達之前的舊標籤')}
+              {th('edits', '修改', table.num, '本站標籤的修改次數：政治傾向，以及 2026/10/24 改用網站雷達之前的舊標籤')}
               {th('lastEdit', '最近修改', table.cell)}
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {shown.map((r) => (
               <tr key={r.media} className={`${table.row} whitespace-nowrap`}>
-                <th scope="row" className={`${table.lead} !py-1.5 text-left font-normal`} title={r.media}>
+                <th scope="row" className={`${table.lead} text-left font-normal`} title={r.media}>
                   <Link href={`/admin/media/?media=${r.media}`} className={`${table.leadBox} flex items-center gap-2 hover:underline`}>
                     <OutletIcon outlet={r} />
                     <span className={`${table.leadText} font-medium`}>{r.title}</span>
                   </Link>
                   <RowDetails name={r.title} />
                 </th>
-                <td className={`${table.cell} !py-1.5`}>
+                <td className={`${table.cell}`}>
                   <span className="flex gap-1">
                     {r.categories.map((c) => (
                       <LabelChip key={c} keyName={c} label={labels.get(c) ?? c} />
@@ -268,29 +268,25 @@ export function Outlets() {
                     {!keysOf(r).length && <span className={`text-xs ${muted}`}>—</span>}
                   </span>
                 </td>
-                <td className={`${table.cell} !py-1.5`}>
+                <td className={`${table.cell}`}>
                   {stats ? <StatusBadge status={statusOf(r)} /> : <span className={muted}>{crawl.error ? '未知' : '…'}</span>}
                 </td>
-                <td className={`${table.num} !py-1.5 ${r.stats?.last7d ? '' : muted}`}>
-                  {r.stats ? r.stats.last7d.toLocaleString() : '—'}
-                </td>
-                <td className={`${table.num} !py-1.5 ${r.stats?.taggedShare24h == null ? muted : ''}`}>
+                <td className={`${table.num} ${r.stats?.last7d ? '' : muted}`}>{r.stats ? r.stats.last7d.toLocaleString() : '—'}</td>
+                <td className={`${table.num} ${r.stats?.taggedShare24h == null ? muted : ''}`}>
                   {r.stats?.taggedShare24h == null ? '—' : `${Math.round(r.stats.taggedShare24h * 100)}%`}
                 </td>
-                <td className={`${table.cell} !py-1.5 tabular-nums ${r.stats?.lastArticle ? '' : muted}`}>
-                  {when(r.stats?.lastArticle ?? null)}
-                </td>
+                <td className={`${table.cell} tabular-nums ${r.stats?.lastArticle ? '' : muted}`}>{when(r.stats?.lastArticle ?? null)}</td>
                 <td
-                  className={`${table.cell} !py-1.5 ${r.robots ? ROBOTS[r.robots.status].className : muted}`}
+                  className={`${table.cell} ${r.robots ? ROBOTS[r.robots.status].className : muted}`}
                   title={r.robots ? `${r.robots.host} · ${when(r.robots.checkedAt)} 讀取` : '尚未讀取'}
                 >
                   {r.robots ? robotsLabel(r.robots) : '—'}
                 </td>
-                <td className={`${table.cell} !py-1.5 ${r.generatedRules ? '' : muted}`}>
+                <td className={`${table.cell} ${r.generatedRules ? '' : muted}`}>
                   {r.generatedRules ? `第 ${r.generatedRules.revision} 版 · ${TRIGGERS[r.generatedRules.trigger]}` : '—'}
                 </td>
-                <td className={`${table.num} !py-1.5 ${r.edits ? '' : muted}`}>{r.edits?.count ?? '—'}</td>
-                <td className={`${table.cell} !py-1.5 tabular-nums ${r.edits ? '' : muted}`} title={r.edits?.lastBy}>
+                <td className={`${table.num} ${r.edits ? '' : muted}`}>{r.edits?.count ?? '—'}</td>
+                <td className={`${table.cell} tabular-nums ${r.edits ? '' : muted}`} title={r.edits?.lastBy}>
                   {r.edits ? `${when(r.edits.lastAt)} · ${who(r.edits.lastBy)}` : '—'}
                 </td>
               </tr>

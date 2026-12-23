@@ -5,7 +5,10 @@ import { useState } from 'react';
 import { CAMP_FILL, CAMP_LABEL } from '@/components/CampBar';
 import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
+import { count } from '@/lib/numbers';
 import { readerFetch, savePrefs, when } from '@/lib/reader';
 import { asRequestError } from '@/lib/request';
 import { useLoad } from '@/lib/use-load';
@@ -102,7 +105,7 @@ export default function Reading() {
           <section>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">近 {report.days} 天讀了</p>
             <p className="text-4xl font-semibold tabular-nums">
-              {report.total}
+              {count(report.total)}
               <span className="ml-1 text-base font-normal text-zinc-600 dark:text-zinc-400">篇，來自 {report.media.length} 家媒體</span>
             </p>
           </section>
@@ -120,7 +123,7 @@ export default function Reading() {
                   key={c}
                   className={CAMP_FILL[c]}
                   style={{ width: `${pct(report.camps[c], report.total)}%` }}
-                  title={`${CAMP_LABEL[c]} ${report.camps[c]} 篇`}
+                  title={`${CAMP_LABEL[c]} ${count(report.camps[c])} 篇`}
                 />
               ))}
             </div>
@@ -130,7 +133,7 @@ export default function Reading() {
                   <span className={`h-2.5 w-2.5 rounded-sm ${CAMP_FILL[c]}`} aria-hidden="true" />
                   {CAMP_LABEL[c]}{' '}
                   <span className="tabular-nums text-zinc-600 dark:text-zinc-400">
-                    {report.camps[c]} 篇（{pct(report.camps[c], report.total)}%）
+                    {count(report.camps[c])} 篇（{pct(report.camps[c], report.total)}%）
                   </span>
                 </li>
               ))}
@@ -145,7 +148,7 @@ export default function Reading() {
                   <li
                     key={m.media}
                     className="grid grid-cols-[minmax(0,8rem)_3rem_1fr_3rem] items-center gap-2"
-                    title={`${m.title} ${m.count} 篇`}
+                    title={`${m.title} ${count(m.count)} 篇`}
                   >
                     <Link href={`/media/${encodeURIComponent(m.media)}/`} className="content-center min-h-11 truncate hover:underline">
                       {m.title}
@@ -158,7 +161,7 @@ export default function Reading() {
                       className="h-2 rounded-r bg-brand-600 dark:bg-brand-500"
                       style={{ width: `${Math.max(4, (m.count / top) * 100)}%` }}
                     />
-                    <span className="text-right tabular-nums text-zinc-600 dark:text-zinc-400">{m.count}</span>
+                    <span className="text-right tabular-nums text-zinc-600 dark:text-zinc-400">{count(m.count)}</span>
                   </li>
                 ))}
               </ul>
@@ -173,7 +176,7 @@ export default function Reading() {
                       className="inline-flex items-center gap-1 rounded bg-zinc-100 px-2 py-0.5 hover:text-brand-700 dark:bg-zinc-800"
                     >
                       #{t.tag}
-                      <span className="text-xs tabular-nums text-zinc-600 dark:text-zinc-400">{t.count}</span>
+                      <span className="text-xs tabular-nums text-zinc-600 dark:text-zinc-400">{count(t.count)}</span>
                     </Link>
                   </li>
                 ))}
@@ -187,19 +190,19 @@ export default function Reading() {
 
           <section>
             <h2 className="text-lg font-semibold">最近讀過</h2>
-            <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
+            <NewsList className="mt-3 text-sm">
               {report.recent.map((r) => (
-                <li key={r.id} className="news-row px-3 py-2">
+                <li key={r.id} className="news-row py-2">
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">
                     {r.mediaTitle} · {when(r.readAt)} 讀
                   </p>
                   <Link href={`/article/${r.id}/`} className="news-title block font-medium hover:underline">
-                    {r.title}
+                    <Phrases text={r.title} />
                   </Link>
                   <SourceLink url={r.url} showUrl />
                 </li>
               ))}
-            </ul>
+            </NewsList>
           </section>
         </>
       )}

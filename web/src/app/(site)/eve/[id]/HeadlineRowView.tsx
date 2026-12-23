@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { CampDot } from '@/components/EventCampDot';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import SafeImage from '@/components/SafeImage';
@@ -36,8 +37,11 @@ export default function HeadlineRowView({
   showOutlet = true,
   compact = false,
   column = false,
+  titleNode,
 }: {
   a: HeadlineArticle;
+  /** The headline with its line breaks marked, when a server component renders the row (see Phrases). */
+  titleNode?: ReactNode;
   showCamp?: boolean;
   time?: boolean;
   showOutlet?: boolean;
@@ -56,7 +60,7 @@ export default function HeadlineRowView({
       )}
       <div className="min-w-0 flex-1">
         <Link href={articleHref(a)} className={`leading-snug hover:underline ${compact ? '' : 'font-medium'}`}>
-          {a.title}
+          {titleNode ?? a.title}
         </Link>
         {!compact && a.description && (
           <p

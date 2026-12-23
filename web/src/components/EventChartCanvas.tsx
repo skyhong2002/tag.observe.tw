@@ -5,6 +5,8 @@ import * as echarts from 'echarts/core';
 import { LabelLayout } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useRef, useState } from 'react';
+import { spreadLabels } from '@/lib/chart-labels.mts';
+import { dayWithWeekday, shortDay, taipeiDayKey, taipeiTime } from '@/lib/taipei-time';
 
 echarts.use([
   LineChart,
@@ -59,10 +61,8 @@ const CAMPS = [
 const clip = (tag: string, n: number) => (tag.length > n ? `${tag.slice(0, n)}…` : tag);
 
 const label = (iso: string, span: 'day' | 'hour' = 'hour') => {
-  const d = new Date(Date.parse(iso) + 8 * 3600e3);
-  return span === 'day'
-    ? `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${'日一二三四五六'[d.getUTCDay()]}）`
-    : `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:00`;
+  const day = taipeiDayKey(iso);
+  return span === 'day' ? dayWithWeekday(day) : `${shortDay(day)} ${taipeiTime(iso).slice(-5, -3)}:00`;
 };
 /** Start of the Taipei day holding `ms`. */
 const dayStart = (ms: number) => Math.floor((ms + 8 * 3600e3) / 864e5) * 864e5 - 8 * 3600e3;
@@ -168,6 +168,19 @@ export default function EventChart({
     const names = tags.map((t) => clip(t, letters));
     const textWidth = (t: string) => [...t].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 12 : 7.5), 0);
     const right = Math.ceil(12 + Math.max(24, ...names.map(textWidth)));
+    // The score axis is set here rather than left to ECharts, so where each line ends is known and the
+    // names beside the ends can be moved apart: 16 px each, in the order the lines finish.
+    const scores = tags.flatMap((tag) => points.map((p) => p.tags?.[tag]?.score ?? 0));
+    const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => s * 4 >= Math.max(1, ...scores)) ?? 1000;
+    const scoreMax = Math.max(step, Math.ceil(Math.max(1, ...scores) / step) * step);
+    const nameShift = spreadLabels(
+      tags.map((tag) => {
+        const score = points.findLast((p) => p.tags?.[tag]?.score != null)?.tags?.[tag]?.score;
+        return score == null ? null : heights.score * (1 - score / scoreMax);
+      }),
+      16,
+      heights.score,
+    );
     const colors = TAG_COLORS[dark ? 'dark' : 'light'];
     const rankWord = span === 'day' ? '當天最高名次' : '名次';
     const title = (panel: 'score' | 'rank' | 'count') =>
@@ -221,7 +234,9 @@ export default function EventChart({
               min: 1,
               max: Math.max(5, ...rankData.filter((r): r is number => r !== null)),
             }
-          : yAxis(i),
+          : panel === 'score'
+            ? { ...yAxis(i), max: scoreMax, interval: step }
+            : yAxis(i),
       ),
       series: [
         ...tags.map((tag, i) => ({
@@ -231,10 +246,17 @@ export default function EventChart({
           yAxisIndex: 0,
           symbol: 'none',
           lineStyle: { width: 2, type: ['solid', 'dashed', 'dotted'][i % 3] },
-          labelLayout: { moveOverlap: 'shiftY' },
           color: colors[i % colors.length],
           data: points.map((p) => p.tags?.[tag]?.score ?? null),
-          endLabel: { show: true, formatter: names[i], color: colors[i % colors.length], fontSize: 12, fontWeight: 600, distance: 6 },
+          endLabel: {
+            show: true,
+            formatter: names[i],
+            color: colors[i % colors.length],
+            fontSize: 12,
+            fontWeight: 600,
+            distance: 6,
+            offset: [0, nameShift[i]],
+          },
           markArea: i === 0 ? markArea : undefined,
         })),
         ...(hasRank

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { filterChipClass } from '@/components/FilterChips';
 import { TagAvatar } from '@/components/TagPerson';
-import { primaryAction, secondaryAction } from '@/lib/action-styles';
+import { secondaryAction } from '@/lib/action-styles';
 import { asRequestError, type RequestError } from '@/lib/request';
 import AdminGate, { adminFetch, note } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
@@ -51,7 +51,10 @@ const SCORE_LABEL: Record<string, string> = { size: '臉大小', front: '正面'
 export default function AvatarReview() {
   return (
     <AdminGate next="/admin/tags/?view=pictures">
-      <p className={note}>點一張候選就改用並鎖定；沒有可用照片的人可以上傳照片。做法見頁尾「本頁的資料來源與計算方式」。</p>
+      <p className={note}>
+        點一張候選就改用並鎖定；沒有可用照片的人可以上傳照片。適合度滿分
+        100，看臉的大小、角度、清晰、光線與像不像本人，分數高的排前面；停在圖上可看各項分數。做法見頁尾「本頁的資料來源與計算方式」。
+      </p>
       <Review />
     </AdminGate>
   );
@@ -203,9 +206,11 @@ function PersonRow({
             >
               <TagAvatar url={c.image} size={120} />
               <span className="mt-1 block tabular-nums">
-                #{c.rank} · {c.score.toFixed(2)}
-                {c.verdict === 'bystander' && ' · 旁有他人'}
+                候選 {c.rank}
                 {shown === c.rank && ' · 使用中'}
+                <span className="block text-zinc-600 dark:text-zinc-400">
+                  適合度 {Math.round(c.score * 100)} 分{c.verdict === 'bystander' && ' · 旁有他人'}
+                </span>
               </span>
               {c.pageUrl ? (
                 <a

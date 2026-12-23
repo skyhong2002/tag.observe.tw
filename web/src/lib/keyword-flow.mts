@@ -105,7 +105,7 @@ export function threadKeywordFlow(
   const values: Array<Map<string, number>> = [];
   for (const h of sorted) {
     const d = new Date(Date.parse(h.hourStart) + TPE);
-    const md = `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+    const md = `${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
     const key = span === 'day' ? d.toISOString().slice(0, 10) : new Date(h.hourStart).toISOString();
     if (columns.at(-1)?.key !== key) {
       columns.push(

@@ -125,9 +125,16 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
         <LoadFailure noindex title="來源排行暫時無法載入" detail="資料來源沒有回應，不代表沒有引用。可以重試一次。" />
       ) : (
         <>
-          <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
-            符合 {rows.length} 個來源 · 依{{ name: '來源', country: '所屬地區', incoming: '被註明篇數', citing: '註明來源的媒體數' }[sort]}
-            {descending ? '遞減' : '遞增'}排序 · <MethodLink /> · 統計更新 {taipei(data.generatedAt)}
+          <p role="status" className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+            <span>符合 {rows.length} 個來源</span>
+            <span>
+              依{{ name: '來源', country: '所屬地區', incoming: '被註明篇數', citing: '註明來源的媒體數' }[sort]}
+              {descending ? '遞減' : '遞增'}排序
+            </span>
+            <span>
+              <MethodLink />
+            </span>
+            <span>統計更新 {taipei(data.generatedAt)}</span>
           </p>
           <TableScroller compact={[1, 2, 3]} card label="來源排行，可左右捲動">
             <table className="w-full whitespace-nowrap text-left text-sm">
