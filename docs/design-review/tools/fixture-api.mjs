@@ -169,7 +169,32 @@ async function apiRoute(req, res) {
     return send(res, 404, { error: 'missing fixture', key });
   }
   if (state.data === 'empty' && !KEEP_IN_EMPTY.test(path) && !['/auth/me', '/auth/me/prefs'].includes(path)) json = emptied(json);
-  return send(res, index[key]?.status ?? 200, variant(scenario, path, json));
+  return send(res, index[key]?.status ?? 200, variant(scenario, path, asServed(path, json)));
+}
+// Two answers differ between the checkouts under review. Page titles come from
+// that checkout's own code; an extra `url` is ignored by pages that do not know it.
+const { fallbackTitle } = process.env.UI_PROXY
+  ? await import(new URL('./v1/site-observation.ts', pathToFileURL(process.env.UI_PROXY)).href)
+  : {};
+const links = new Map(catalog.all.map((a) => [a.id, a.url]));
+function asServed(path, json) {
+  if (path === '/api/v1/site-observation' && fallbackTitle) {
+    const headline = (id) => {
+      const found = data.get(`/api/v1/events/threads/${id}`);
+      return found?.hours?.flatMap((h) => h.news ?? []).find((n) => n.title)?.title ?? found?.thread.majorTags.slice(0, 3).join('、');
+    };
+    const name = (row) => {
+      const id = Number(/^\/eve\/(\d+)\/$/.exec(row.path)?.[1]);
+      if (!id || !/^事件 #/.test(row.title)) return row;
+      return { ...row, title: fallbackTitle(row.path, new Map(), new Map([[id, headline(id)]])) };
+    };
+    return { ...json, content: json.content?.map(name), pages: json.pages?.map(name) };
+  }
+  if (/\/articles\/\d+\/related$/.test(path)) {
+    const link = (a) => ({ url: links.get(a.id) ?? `https://example.com/news/${a.id}`, ...a });
+    return { ...json, sameMedia: json.sameMedia?.map(link), otherMedia: json.otherMedia?.map(link) };
+  }
+  return json;
 }
 function control(req, res) {
   const u = new URL(req.url, 'http://x');

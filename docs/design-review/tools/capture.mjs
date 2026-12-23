@@ -205,14 +205,16 @@ if (mode === 'site') {
             log.failed.push({ url: req.url(), error: req.failure()?.errorText });
         });
         if (state.warm) {
-          // The first request gets the stored page and starts its regeneration;
-          // photograph the regenerated one, however long that takes.
+          // The first request gets the stored page and starts its regeneration.
+          // With the clock frozen the cache header stays STALE, so wait until
+          // the page itself has settled.
+          let before = '';
           for (let tries = 0; ; tries++) {
-            const stored = await fetch(url, { redirect: 'error' });
-            await stored.text();
-            if (stored.headers.get('x-nextjs-cache') === 'HIT') break;
-            if (tries > 30) throw Error('The home page was not regenerated');
-            await page.waitForTimeout(1000);
+            const html = await (await fetch(url, { redirect: 'error' })).text();
+            if (tries >= 6 && html === before) break;
+            if (tries > 30) throw Error('The home page did not settle');
+            before = html;
+            await page.waitForTimeout(700);
           }
         }
         if (state.og) {

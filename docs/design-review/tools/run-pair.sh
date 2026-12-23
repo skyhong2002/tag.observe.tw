@@ -11,7 +11,7 @@ first='^(nav-|search|account-|media|footer|install|pwa|touch|not-found|gateway|o
 second="^(?!${first#^}).*"
 work="$TAG_HC_ROOT/pair/$(basename "$out")"
 if [[ ${SKIP_BUILD:-0} != 1 ]]; then
-  (flock 9; "$tools/gate.sh" build; API_PORT=18560 "$tools/web.sh" build "$web") 9>"$TAG_HC_ROOT/build.lock"
+  (flock 9; "$tools/gate.sh" build; "$tools/build.sh" "$web") 9>"$TAG_HC_ROOT/build.lock"
 fi
 rm -rf "$work"; mkdir -p "$work"
 for n in 1 2; do
