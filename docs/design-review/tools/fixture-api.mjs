@@ -176,6 +176,9 @@ async function apiRoute(req, res) {
 const { fallbackTitle } = process.env.UI_PROXY
   ? await import(new URL('./v1/site-observation.ts', pathToFileURL(process.env.UI_PROXY)).href)
   : {};
+const { personGroups, SEED_GROUPS } = process.env.UI_PROXY
+  ? await import(new URL('./tag-groups/rules.ts', pathToFileURL(process.env.UI_PROXY)).href)
+  : {};
 const links = new Map(catalog.all.map((a) => [a.id, a.url]));
 function asServed(path, json) {
   if (path === '/api/v1/site-observation' && fallbackTitle) {
@@ -189,6 +192,15 @@ function asServed(path, json) {
       return { ...row, title: fallbackTitle(row.path, new Map(), new Map([[id, headline(id)]])) };
     };
     return { ...json, content: json.content?.map(name), pages: json.pages?.map(name) };
+  }
+  // The daily job files people by these rules and drops what no longer applies.
+  const facts = /^\/api\/v1\/tags\/[^/]+\/groups$/.test(path) && data.get(path.replace(/groups$/, 'person'))?.person?.facts;
+  if (facts && personGroups && json.groups?.some((g) => g.source === 'person')) {
+    const filed = personGroups(facts).map((pick) => {
+      const { id, label, kind } = SEED_GROUPS.find((g) => g.id === pick.groupId);
+      return { id, label, kind, parentId: null, source: 'person' };
+    });
+    return { ...json, groups: [...filed, ...json.groups.filter((g) => g.source !== 'person')] };
   }
   if (/\/articles\/\d+\/related$/.test(path)) {
     const link = (a) => ({ url: links.get(a.id) ?? `https://example.com/news/${a.id}`, ...a });
