@@ -403,20 +403,20 @@ export default async function MediaStatsPage({
                 <Th
                   col="readers"
                   label="台灣月造訪"
-                  className="text-right"
+                  className="text-right sm:hidden 2xl:table-cell"
                   title={`Similarweb ${readersMonth ? shortMonth(readersMonth) : '最新一期'} 月造訪次數 × 台灣占比（估算）`}
                 />
                 <Th
                   col="perArticle"
                   label="每篇分攤造訪"
-                  className="text-right"
+                  className="text-right sm:hidden 2xl:table-cell"
                   title="台灣月造訪 ÷ 當月發稿量（news sitemap 與本站收錄取大者）；含首頁與舊文，是指數不是讀者數"
                 />
                 <Th col="category" label="標籤" />
-                <Th col="language" label="語言" className="" />
+                <Th col="language" label="語言" className="sm:hidden 2xl:table-cell" />
                 <Th col="tagged" label="標籤率" className="text-right" />
                 <Th col="latest" label="最新文章" />
-                <Th col="schedule" label="抓取" className="" />
+                <Th col="schedule" label="抓取" className="sm:hidden 2xl:table-cell" />
                 <Th col="status" label="狀態" />
               </tr>
             </thead>
@@ -476,7 +476,7 @@ export default async function MediaStatsPage({
                     {r.readers ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.visits)}` : '—'}
                   </td>
                   <td
-                    className={`${table.num}  whitespace-nowrap ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
+                    className={`${table.num} whitespace-nowrap sm:hidden 2xl:table-cell ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
                     title={r.readers?.perArticle?.title ?? r.readers?.perArticleNote}
                   >
                     {r.readers?.perArticle ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.perArticle.visits)}` : '—'}
@@ -495,12 +495,14 @@ export default async function MediaStatsPage({
                       <span className="text-zinc-600 dark:text-zinc-400">—</span>
                     )}
                   </td>
-                  <td className={`${table.cell}  whitespace-nowrap`}>{r.scope?.languageLabel ?? '—'}</td>
+                  <td className={`${table.cell} whitespace-nowrap sm:hidden 2xl:table-cell`}>{r.scope?.languageLabel ?? '—'}</td>
                   <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{pct(r.taggedShare24h)}</td>
                   <td className={`${table.cell} whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400`}>
                     {r.lastArticle ? taipei(r.lastArticle) : '—'}
                   </td>
-                  <td className={`${table.cell}  whitespace-nowrap text-zinc-600 dark:text-zinc-400`}>{scheduleLabel(r.schedule)}</td>
+                  <td className={`${table.cell} whitespace-nowrap sm:hidden 2xl:table-cell text-zinc-600 dark:text-zinc-400`}>
+                    {scheduleLabel(r.schedule)}
+                  </td>
                   <td className={table.cell}>
                     <StatusBadge status={r.status} />
                   </td>

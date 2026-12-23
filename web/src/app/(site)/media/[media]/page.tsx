@@ -353,7 +353,8 @@ export default async function MediaPage({
               </p>
             )}
             <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              <MethodLink /> · 列表更新 {data.generatedAt ? taipei(data.generatedAt) : '時間未提供'}
+              <MethodLink />
+              {data.generatedAt && ` · 列表更新 ${taipei(data.generatedAt)}`}
             </p>
             <CompactArticleList count={data.count}>
               {!data.articles.length && (

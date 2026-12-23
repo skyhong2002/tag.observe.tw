@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { filterChipClass } from '@/components/FilterChips';
 import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
@@ -65,7 +66,7 @@ function treeOrder(groups: Group[], kind: Group['kind']) {
   return out;
 }
 const pillOff = secondaryAction;
-const pillOn = primaryAction;
+
 const input = 'min-h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 
 export default function TagGroupEditor({ initialTag = '' }: { initialTag?: string }) {
@@ -126,7 +127,7 @@ function Editor({ initialTag }: { initialTag: string }) {
                   key={g.id}
                   type="button"
                   onClick={() => setGroupId(g.id === groupId ? null : g.id)}
-                  className={`${g.id === groupId ? pillOn : pillOff}`}
+                  className={filterChipClass(g.id === groupId)}
                 >
                   {depth > 0 && <span className="mr-0.5 opacity-60">{'↳'.repeat(depth)}</span>}
                   {g.label}
@@ -246,7 +247,7 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
                           ? `${SOURCE[m.source] ?? m.source}${m.note ? `：${m.note}` : ''}${m.reviewedBy ? `（${m.reviewedBy}）` : ''}`
                           : undefined
                       }
-                      className={`${on ? pillOn : pillOff} ${m?.status === 'review' ? 'border-2 border-amber-500' : ''} ${m?.status === 'rejected' ? 'line-through opacity-60' : ''}`}
+                      className={`${filterChipClass(on)} ${m?.status === 'review' ? 'border-2 border-amber-500' : ''} ${m?.status === 'rejected' ? 'line-through opacity-60' : ''}`}
                     >
                       {g.label}
                     </button>
@@ -301,7 +302,7 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
               setStatus(key);
               setOffset(0);
             }}
-            className={`${key === status ? pillOn : pillOff}`}
+            className={filterChipClass(key === status)}
           >
             {label}
             <span className="ml-1 tabular-nums opacity-70">{group.counts[key] ?? 0}</span>

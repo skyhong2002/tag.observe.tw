@@ -72,7 +72,7 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
                   <span className={tone}>{relationLabel(match.relation)}</span>
                 </div>
                 <p className="mt-1 break-words text-[15px] leading-7">
-                  <Link href={`/article/${other.id}/`} className="hover:text-brand-700 dark:hover:text-brand-400">
+                  <Link href={`/article/${other.id}/`} className="news-title hover:text-brand-700 dark:hover:text-brand-400">
                     {clipHeadline(headline.title)}
                   </Link>
                 </p>

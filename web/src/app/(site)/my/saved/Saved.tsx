@@ -72,7 +72,7 @@ function SavedRow({ save }: { save: Save }) {
       {save.kind === 'article' ? (
         a ? (
           <>
-            <Link href={`/article/${a.id}/`} className="mt-1 block text-base font-medium hover:underline">
+            <Link href={`/article/${a.id}/`} className="news-title mt-1 block text-base font-medium hover:underline">
               {a.title}
             </Link>
             <SourceLink url={a.url} showUrl />
@@ -81,7 +81,7 @@ function SavedRow({ save }: { save: Save }) {
           <p className="mt-1 text-zinc-600 dark:text-zinc-400">這篇文章已不在本站。</p>
         )
       ) : e ? (
-        <Link href={`/eve/${e.id}/`} className="mt-1 block text-base font-medium hover:underline">
+        <Link href={`/eve/${e.id}/`} className="news-title mt-1 block text-base font-medium hover:underline">
           {e.tags.join('、') || `事件 #${e.id}`}
         </Link>
       ) : (

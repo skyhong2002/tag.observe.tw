@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Sparkline from '@/components/Sparkline';
+import { primaryAction } from '@/lib/action-styles';
 import type { SeriesPoint, TagStatus } from '@/lib/api';
 
 // Shown on 搜尋 when the query is also a tag: how many reports carry it, where
@@ -41,7 +42,7 @@ export default function TagSummaryCard({
               <Link href={`/ranking/?category=${r.category}`} className="text-brand-700 hover:underline dark:text-brand-400">
                 新聞媒體 {r.basisMediaCount} 家的排行
               </Link>
-              依爆發力第 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{r.position}</strong> 名
+              依分數第 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{r.rank}</strong> 名
               {r.new && <span className="ml-1 text-brand-700 dark:text-brand-400">新上榜</span>}
             </>
           ) : (
@@ -55,7 +56,7 @@ export default function TagSummaryCard({
           <p className="text-xs text-zinc-600 dark:text-zinc-400">全部媒體 · 過去 3 天每小時篇數</p>
         </div>
       )}
-      <Link href={href} className="ml-auto rounded-lg bg-brand-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-800">
+      <Link href={href} className={`${primaryAction} ml-auto`}>
         看 #{tag} 的趨勢 →
       </Link>
     </section>

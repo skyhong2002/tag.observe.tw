@@ -193,7 +193,7 @@ export default function Reading() {
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">
                     {r.mediaTitle} · {when(r.readAt)} 讀
                   </p>
-                  <Link href={`/article/${r.id}/`} className="block font-medium hover:underline">
+                  <Link href={`/article/${r.id}/`} className="news-title block font-medium hover:underline">
                     {r.title}
                   </Link>
                   <SourceLink url={r.url} showUrl />

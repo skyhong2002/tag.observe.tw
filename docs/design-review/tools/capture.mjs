@@ -243,7 +243,10 @@ if (mode === 'site') {
             if (only && only !== sizeName) continue;
             try {
               const item = page.locator(selector).first();
-              if (['hover', 'tap', 'click'].includes(kind)) await item[kind]({ timeout: 3500 });
+              // `open`: a control only some checkouts show at this size.
+              if (kind === 'open') {
+                if (await item.isVisible()) await item.click({ timeout: 3500 });
+              } else if (['hover', 'tap', 'click'].includes(kind)) await item[kind]({ timeout: 3500 });
               else if (kind === 'scroll')
                 await item.evaluate((el, block) => el.scrollIntoView({ block }), value ?? 'start', { timeout: 3500 });
               else if (kind === 'fill' || kind === 'press') await item[kind](value, { timeout: 3500 });

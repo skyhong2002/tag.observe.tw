@@ -399,6 +399,8 @@ html { scroll-padding-top: 4.5rem; }
     vertical-align: middle;
   }
   .news-row .news-headline { padding-block: .625rem; margin-block: -.625rem; }
+  /* A title standing on its own above a printed URL: a full tap height, upwards, clear of the URL. */
+  .news-title { display: block; padding-block: .75rem .25rem; margin-top: -.5rem; }
   .news-row .news-tags a { max-width: 100%; }
   .news-row :is(.source-link, .news-meta a, .news-tags a, .news-credits a, .news-headline):focus-visible {
     outline-offset: -.375rem;

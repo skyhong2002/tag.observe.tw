@@ -13,7 +13,11 @@ const card = 'main a[href^="/media/"][aria-label]:visible';
 const method = 'summary:has-text("本頁的資料來源與計算方式")';
 const actions = {
   'nav-open': [['click', 'button[aria-label="開啟導覽選單"]']],
-  'search-suggest': [['fill', '#header-search input', '黃仁勳']],
+  'search-suggest': [
+    // Phones may keep the field behind the search button.
+    ['open', 'button[aria-controls="header-search"]', null, 'mobile'],
+    ['fill', '#header-search input', '黃仁勳'],
+  ],
   'account-menu': [['click', 'button[aria-label^="帳號："]']],
   'media-card': [
     ['hover', card, null, 'desktop'],

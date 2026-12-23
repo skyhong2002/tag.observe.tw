@@ -26,7 +26,7 @@ function RelatedList({ id, title, items }: { id: string; title: string; items: R
         <time dateTime={item.publishedAt}>{taipei(item.publishedAt)}</time>
       </div>
       <p className="mt-1 break-words text-[15px] leading-7">
-        <Link href={`/article/${item.id}/`} className="hover:text-brand-700 dark:hover:text-brand-400">
+        <Link href={`/article/${item.id}/`} className="news-title hover:text-brand-700 dark:hover:text-brand-400">
           {readingTitle(item.title).title}
         </Link>
       </p>

@@ -78,7 +78,7 @@ function ArticleLine({ article, badge, dim = false }: { article: SimilarityArtic
       </span>
       <Link
         href={`/article/${article.id}/`}
-        className="min-w-0 flex-1 basis-64 text-sm font-medium leading-6 hover:text-brand-700 dark:hover:text-brand-400"
+        className="news-title min-w-0 flex-1 basis-64 text-sm font-medium leading-6 hover:text-brand-700 dark:hover:text-brand-400"
       >
         {article.title}
       </Link>

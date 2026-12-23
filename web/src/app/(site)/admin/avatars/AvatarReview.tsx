@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { filterChipClass } from '@/components/FilterChips';
 import { TagAvatar } from '@/components/TagPerson';
 import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { asRequestError, type RequestError } from '@/lib/request';
@@ -105,7 +106,7 @@ function Review() {
               setOnly('');
               window.history.replaceState(null, '', window.location.pathname);
             }}
-            className={key === status && !only ? primaryAction : secondaryAction}
+            className={filterChipClass(key === status && !only)}
           >
             {label}
             <span className="ml-1 tabular-nums opacity-70">{page?.counts[key] ?? 0}</span>

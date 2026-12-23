@@ -99,9 +99,13 @@ export default function PeriodEvents({ threads, days, media }: { threads: Period
           <Link
             prefetch={false}
             href={threadHref(lead)}
-            className="group grid grid-cols-1 overflow-hidden rounded-xl border border-zinc-300 bg-white hover:border-brand-700 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-500"
+            className="group grid grid-cols-1 overflow-hidden rounded-xl border border-zinc-300 bg-white hover:border-brand-700 md:grid-cols-[18rem_minmax(0,1fr)] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-500"
           >
-            <Cover t={lead} className="aspect-video md:aspect-auto md:h-full" sizes="(max-width: 768px) 100vw, 480px" />
+            <Cover
+              t={lead}
+              className="relative aspect-video md:aspect-auto md:h-full [&_img]:absolute [&_img]:inset-0"
+              sizes="(max-width: 768px) 100vw, 288px"
+            />
             <span className="flex min-w-0 flex-col justify-center gap-2 p-4">
               <span className="text-xs font-medium text-brand-700 dark:text-brand-400">最受關注</span>
               <span className="text-xl font-semibold leading-snug group-hover:underline">{threadHeadline(lead)}</span>

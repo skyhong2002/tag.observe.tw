@@ -230,7 +230,7 @@ export default function TrafficComparison({
       </p>
       <TableScroller compact={[3, 5, 4]} card label="媒體流量表格，可左右捲動">
         <table className="w-full min-w-[40rem] text-sm tabular-nums">
-          <thead className="text-sm text-zinc-600 dark:text-zinc-400">
+          <thead className="text-xs text-zinc-600 dark:text-zinc-400">
             <tr>
               {columns.map(({ key, label, sub }) => (
                 <th
@@ -287,7 +287,7 @@ export default function TrafficComparison({
                   )}
                   <span className="flex min-w-0 items-baseline sm:gap-2 whitespace-nowrap max-sm:flex-col">
                     <span className={`${table.leadText} font-medium`}>{outlet.name}</span>
-                    <span className={`domain ${table.leadExtra} ${table.leadText} shrink-[3] text-sm text-zinc-600 dark:text-zinc-400`}>
+                    <span className={`domain ${table.leadExtra} ${table.leadText} shrink-[3] text-xs text-zinc-600 dark:text-zinc-400`}>
                       {outlet.domain ??
                         (outlet.media && mediaNames[outlet.media]?.status === 'historical' ? '歷史來源・原網域已停用' : '網域待確認')}
                       {outlet.sourceKind === 'discovery' && ' · 文章發現來源'}

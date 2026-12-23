@@ -36,6 +36,7 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
     '@/lib/taipei-time': { taipeiTime },
     react: hooks,
     'react/jsx-runtime': jsx,
+    '@/components/FilterChips': { filterChipClass: () => '' },
     '@/lib/action-styles': new Proxy({}, { get: (_, name) => String(name) }),
     ...imports,
   };

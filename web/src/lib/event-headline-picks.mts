@@ -30,6 +30,25 @@ export function eventHeadlinePicks(articles: readonly CompareArticle[], focus: s
       }
     }
   }
+  // A camp whose outlets word the story differently can fall under the floor.
+  // It still gets as many headlines as the other side has, its closest first,
+  // so a comparison row never says one camp has nothing when it does.
+  const count = (camp: HeadlineCamp) => picks.filter((p) => p.camp === camp).length;
+  const rows = Math.max(count('green'), count('blue'));
+  for (const camp of ['green', 'blue'] as const) {
+    const rest = ranked
+      .filter(({ article, relevance }) => relevance > 0 && article.camp === camp && !usedMedia.has(article.media))
+      .sort(
+        (a, b) => b.relevance - a.relevance || b.article.publishedAt.localeCompare(a.article.publishedAt) || a.article.id - b.article.id,
+      );
+    for (const { article } of rest) {
+      if (count(camp) >= rows) break;
+      // Same outlet again, or wire copy already in the table.
+      if (usedMedia.has(article.media) || picks.some((p) => headlineSimilarity(p.title, article.title) >= 0.72)) continue;
+      picks.push(article);
+      usedMedia.add(article.media);
+    }
+  }
   const allParts = distinctiveHeadlineParts(articles);
   const partsById = new Map(articles.map((article, index) => [article.id, allParts[index]]));
   return COMPARISON_CAMPS.map((camp) => ({

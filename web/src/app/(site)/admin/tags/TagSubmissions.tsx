@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import ErrorState from '@/components/ErrorState';
+import { filterChipClass } from '@/components/FilterChips';
 import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { taipeiTime } from '@/lib/taipei-time';
 import AdminGate, { adminFetch } from '../AdminGate';
@@ -89,7 +90,7 @@ function Queue({ kind }: { kind: Kind }) {
               setStatus(value);
               setBefore(null);
             }}
-            className={value === status ? primaryAction : secondaryAction}
+            className={filterChipClass(value === status)}
           >
             {labels[value]}
           </button>
