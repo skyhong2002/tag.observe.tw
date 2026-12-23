@@ -128,7 +128,19 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
         <span role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
           {rows.length} / {media.length} 個來源
         </span>
-        <button type="button" aria-pressed={technical} onClick={() => setTechnical(!technical)} className={secondaryAction}>
+        <button
+          type="button"
+          aria-pressed={technical}
+          onClick={() => {
+            setTechnical(!technical);
+            // Never leave the table sorted by a column that is no longer shown.
+            if (technical && TECHNICAL.has(sort)) {
+              setSort('totalCollected');
+              setDescending(true);
+            }
+          }}
+          className={secondaryAction}
+        >
           {technical ? '收起技術細節' : '顯示技術細節'}
         </button>
         {filtered && (

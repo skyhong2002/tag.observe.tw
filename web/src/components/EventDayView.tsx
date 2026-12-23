@@ -172,6 +172,7 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
       </div>
       {data.days.length > 0 && (
         <EventDayNav
+          key={data.day}
           day={data.day}
           days={data.days}
           today={todayIso}

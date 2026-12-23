@@ -251,7 +251,10 @@ function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag
             : `沒有符合的${kindNoun(kind)}。`}
           {found.topics.length < found.total && `，列出前 ${count(found.topics.length)} 個`}
           {/* The keyword's own number leaves the stopped ones out: say how many the list adds. */}
-          {ended > 0 && `，其中 ${count(ended)} 個已停更（關鍵字旁的數字只算仍在更新的 ${count(found.topics.length - ended)} 個）`}
+          {ended > 0 &&
+            (tag && !q
+              ? `，其中 ${count(ended)} 個已停更（關鍵字旁的數字只算仍在更新的 ${count(found.topics.length - ended)} 個）`
+              : `，其中 ${count(ended)} 個已停更`)}
           {tag && (
             <>
               {' · '}

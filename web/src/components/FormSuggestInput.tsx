@@ -13,7 +13,14 @@ import { SUGGEST_DELAY_MS, suggestJson } from '@/lib/suggest-request';
 // submitOnPick is off), or
 // opens the item's own page when it has one (a topic, a keyword with go).
 
-export type SuggestItem = { value: string; label?: string; hint?: string; media?: string; href?: string };
+export type SuggestItem = {
+  value: string /** Sent instead of the printed value when this one is picked. */;
+  code?: string;
+  label?: string;
+  hint?: string;
+  media?: string;
+  href?: string;
+};
 export type SuggestSource =
   /** Keywords from /api/v1/tags/suggest (articles in 14 days); `local` (e.g. this outlet's own terms) are listed first. */
   | { kind: 'tags'; local?: string[]; go?: boolean }
@@ -43,10 +50,13 @@ async function suggestionsFor(source: SuggestSource, typed: string): Promise<Sug
     const data = await suggestJson<{ nodes: Array<{ id: string; name: string; incoming: number }> }>(
       '/api/v1/similarity?hours=168&threshold=0.65',
     );
-    return data.nodes
-      .filter((n) => n.incoming > 0 && (includes(n.name, typed) || includes(n.id, typed)))
-      .sort((a, b) => b.incoming - a.incoming || a.name.localeCompare(b.name, 'zh-Hant'))
-      .map((n) => ({ value: n.name, media: n.id, hint: `被 ${n.incoming.toLocaleString('zh-TW')} 篇寫明` }));
+    return (
+      data.nodes
+        // A source cited only under a free-text name has no code, and /api/v1/articles?source= takes codes only.
+        .filter((n) => n.incoming > 0 && /^[a-z0-9_-]+$/i.test(n.id) && (includes(n.name, typed) || includes(n.id, typed)))
+        .sort((a, b) => b.incoming - a.incoming || a.name.localeCompare(b.name, 'zh-Hant'))
+        .map((n) => ({ value: n.name, code: n.id, media: n.id, hint: `被 ${n.incoming.toLocaleString('zh-TW')} 篇寫明` }))
+    );
   }
   if (source.kind === 'list')
     return source.items.filter((item) => includes(item.value, typed) || (item.label !== undefined && includes(item.label, typed)));
@@ -95,6 +105,7 @@ export default function FormSuggestInput({
   onEscape,
   submitOnPick = true,
   wrapperClassName,
+  name,
   ...input
 }: {
   source: SuggestSource;
@@ -118,6 +129,9 @@ export default function FormSuggestInput({
 }) {
   const router = useRouter();
   const [text, setText] = useState(defaultValue);
+  // What was picked, while the box still says so: two outlets can share a name, a code cannot.
+  const [picked, setPicked] = useState<SuggestItem | null>(null);
+  const code = picked && picked.value === text ? picked.code : undefined;
   const own = useRef<HTMLInputElement>(null);
   const items = useRef(new Map<string, SuggestItem>());
   const remote = source.kind !== 'list';
@@ -137,28 +151,35 @@ export default function FormSuggestInput({
     [sourceKey],
   );
   return (
-    <SuggestInput
-      {...input}
-      ref={(node) => {
-        own.current = node;
-        if (typeof inputRef === 'function') inputRef(node);
-        else if (inputRef) inputRef.current = node;
-      }}
-      value={text}
-      onValueChange={setText}
-      suggest={suggest}
-      delay={remote ? SUGGEST_DELAY_MS : 0}
-      wrapperClassName={wrapperClassName}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') onEscape?.();
-      }}
-      onPick={(picked) => {
-        const item = items.current.get(picked.key);
-        if (!item) return;
-        if (item.href) return router.push(item.href);
-        flushSync(() => setText(item.value));
-        if (submitOnPick) own.current?.form?.requestSubmit();
-      }}
-    />
+    <>
+      {code && <input type="hidden" name={name} value={code} />}
+      <SuggestInput
+        {...input}
+        name={code ? undefined : name}
+        ref={(node) => {
+          own.current = node;
+          if (typeof inputRef === 'function') inputRef(node);
+          else if (inputRef) inputRef.current = node;
+        }}
+        value={text}
+        onValueChange={setText}
+        suggest={suggest}
+        delay={remote ? SUGGEST_DELAY_MS : 0}
+        wrapperClassName={wrapperClassName}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onEscape?.();
+        }}
+        onPick={(choice) => {
+          const item = items.current.get(choice.key);
+          if (!item) return;
+          if (item.href) return router.push(item.href);
+          flushSync(() => {
+            setText(item.value);
+            setPicked(item);
+          });
+          if (submitOnPick) own.current?.form?.requestSubmit();
+        }}
+      />
+    </>
   );
 }

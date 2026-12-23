@@ -262,7 +262,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         <div id="ranking-table" className="scroll-mt-20 space-y-1">
           <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
             符合條件 {count(ranking.matchedCount ?? ranking.entries.length)} 個關鍵字 ，名次是在這些關鍵字裡依
-            {emerging ? '升溫量' : '爆發力'}排的
+            {emerging ? '升溫量' : ranking.order === 'score' ? '分數' : '爆發力'}排的
             {missing.length > 0 && `；第 ${missing.join('、')} 名這次沒有收到資料，所以跳號`}
             {emerging && !!ranking.unknownGrowthCount && ` · ${count(ranking.unknownGrowthCount)} 個因缺少過往資料，暫不列入升溫榜`}
           </p>

@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type BatchFailure, type BatchRow, eachInTurn } from '@/lib/batch.mts';
+import { notify } from '@/lib/notice';
 import { count } from '@/lib/numbers';
 
 // Reviewing many rows at once with the endpoints a single row already uses: one
@@ -14,6 +15,7 @@ export function useBatch<T extends BatchRow>(rows: readonly T[], key: string) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [failures, setFailures] = useState<BatchFailure[]>([]);
   const running = useRef(false);
+  const list = useRef(key);
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -22,8 +24,8 @@ export function useBatch<T extends BatchRow>(rows: readonly T[], key: string) {
     };
   }, []);
   // Another tab or page is another list.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the key is what changed, not a value read here.
   useEffect(() => {
+    list.current = key;
     setChosen(new Set());
     setFailures([]);
   }, [key]);
@@ -45,6 +47,7 @@ export function useBatch<T extends BatchRow>(rows: readonly T[], key: string) {
     run: async (act: (row: T) => Promise<unknown>, after: () => unknown) => {
       if (running.current || !selected.length) return;
       running.current = true;
+      const from = list.current;
       setFailures([]);
       const failed = await eachInTurn(
         selected,
@@ -55,8 +58,12 @@ export function useBatch<T extends BatchRow>(rows: readonly T[], key: string) {
       running.current = false;
       if (!live.current) return;
       setProgress(null);
-      setFailures(failed);
-      setChosen(new Set(failed.map((f) => f.id)));
+      if (from === list.current) {
+        setFailures(failed);
+        setChosen(new Set(failed.map((f) => f.id)));
+      } else if (failed.length)
+        // The rows are in the list the admin has left; do not mark anything in this one.
+        notify({ key: 'batch', tone: 'error', text: `剛才那一批有 ${count(failed.length)} 筆沒有完成，還留在原本的清單。` });
       await after();
     },
   };

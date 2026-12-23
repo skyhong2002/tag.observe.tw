@@ -48,7 +48,16 @@ export default function Reports() {
     status,
   );
   // 採納並套用 only touches reports that suggest tags for an article still here; the others are just accepted.
-  const resolveAll = (to: Status, applyTags = false) => batch.run(({ report }) => resolveReport(report, to, reply, applyTags), reload);
+  // A suggestion replaces an article's whole tag list, so a second one for the same article would undo the first.
+  const resolveAll = (to: Status, applyTags = false) => {
+    const retagged = new Set<number>();
+    return batch.run(async ({ report }) => {
+      const id = applyTags && report.tags ? report.article?.id : undefined;
+      if (id !== undefined && retagged.has(id)) throw Error('同一篇文章的另一筆建議剛套用，請看過新的差異再處理。');
+      await resolveReport(report, to, reply, applyTags);
+      if (id !== undefined) retagged.add(id);
+    }, reload);
+  };
   return (
     <section>
       <FilterButtons

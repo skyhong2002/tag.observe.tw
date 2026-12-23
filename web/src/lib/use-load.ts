@@ -12,12 +12,17 @@ import { asRequestError, type RequestError } from './request';
 export function useLoad<T>(key: string, load: () => Promise<T>) {
   const [state, setState] = useState<{ key: string; data?: T; error?: RequestError }>({ key });
   const latest = useRef(0);
+  // Both follow the last render, so a `reload` handed out under an earlier key (a batch that
+  // finishes after the filter changed) refreshes what is on screen now, under its own name.
   const loader = useRef(load);
+  const shown = useRef(key);
   useEffect(() => {
     loader.current = load;
+    shown.current = key;
   });
   const reload = useCallback(async () => {
     const id = ++latest.current;
+    const key = shown.current;
     try {
       const data = await loader.current();
       if (id === latest.current) setState({ key, data });
@@ -25,13 +30,14 @@ export function useLoad<T>(key: string, load: () => Promise<T>) {
       // What was on screen stays: a failed refresh does not make it untrue.
       if (id === latest.current) setState((now) => ({ key, ...(now.key === key ? { data: now.data } : {}), error: asRequestError(error) }));
     }
-  }, [key]);
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new key is a new read; `reload` itself never changes.
   useEffect(() => {
     void reload();
     return () => {
       latest.current++;
     };
-  }, [reload]);
+  }, [key, reload]);
   /** A write answered with the new state; it also outdates any read still in flight. */
   const set = useCallback(
     (data: T) => {
