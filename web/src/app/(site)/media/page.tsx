@@ -403,7 +403,7 @@ export default async function MediaStatsPage({
                 <Th
                   col="readers"
                   label="台灣月造訪"
-                  className="text-right sm:hidden 2xl:table-cell"
+                  className="text-right"
                   title={`Similarweb ${readersMonth ? shortMonth(readersMonth) : '最新一期'} 月造訪次數 × 台灣占比（估算）`}
                 />
                 <Th

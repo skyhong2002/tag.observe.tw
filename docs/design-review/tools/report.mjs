@@ -24,6 +24,8 @@ for (const state of STATES) {
       status: log.status ?? 'pending',
       overflowPx: log.overflow ? Math.max(0, log.overflow.scrollWidth - log.overflow.clientWidth) : 0,
       smallTargets: log.smallTargets?.length ?? 0,
+      tableColumns: log.tableColumns?.length ?? 0,
+      overlaps: log.overlaps?.length ?? 0,
       consoleErrors: log.consoleErrors.length,
       failedLoads: resource.length,
       pageErrors: log.pageErrors.length,

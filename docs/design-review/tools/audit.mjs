@@ -29,6 +29,38 @@ export function audit({ mobile, height }) {
     }
     return false;
   }
+  // A header that hides a different column than its rows puts every number under the wrong name.
+  const shown = (row) =>
+    [...row.cells].filter((c) => getComputedStyle(c).display !== 'none').reduce((n, c) => n + (Number(c.getAttribute('colspan')) || 1), 0);
+  const tableColumns = [...document.querySelectorAll('table')].flatMap((t) => {
+    const head = t.tHead?.rows[0];
+    const row = [...(t.tBodies[0]?.rows ?? [])].find((r) => getComputedStyle(r).display === 'table-row' && r.cells.length > 1);
+    if (!head || !row || getComputedStyle(head).display !== 'table-row') return [];
+    return shown(head) === shown(row) ? [] : [{ table: t.innerText.slice(0, 60), head: shown(head), row: shown(row) }];
+  });
+  // Lines of text drawn over each other inside one list row or card.
+  const overlaps = [];
+  for (const box of document.querySelectorAll('li, article, [class*="card"]')) {
+    if (box.querySelector('li, article, svg text, canvas') || box.getBoundingClientRect().top > height || overlaps.length > 20) continue;
+    const lines = [];
+    const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!n.textContent.trim() || !n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      if (n.parentElement.closest('.sr-only, [aria-hidden=true]')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) if (r.width > 2) lines.push({ n, r });
+    }
+    for (let i = 0; i < lines.length; i++)
+      for (let j = i + 1; j < lines.length; j++) {
+        const [a, b] = [lines[i].r, lines[j].r];
+        // Line boxes carry leading: only a deep overlap means the glyphs touch.
+        const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (lines[i].n !== lines[j].n && x > 4 && y > Math.min(a.height, b.height) * 0.35)
+          overlaps.push({ a: lines[i].n.textContent.trim().slice(0, 30), b: lines[j].n.textContent.trim().slice(0, 30), y: Math.round(a.top + scrollY) });
+      }
+  }
   const targets = [];
   if (mobile) {
     for (const el of document.querySelectorAll(
@@ -70,6 +102,8 @@ export function audit({ mobile, height }) {
   }
   return {
     overflow,
+    tableColumns,
+    overlaps,
     smallTargets,
     title: document.title,
     headings: [...document.querySelectorAll('h1,h2')].slice(0, 8).map((h) => h.innerText),
