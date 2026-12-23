@@ -1,0 +1,81 @@
+// Runs in the page. 44px is the design target, 24px the WCAG 2.5.8
+// spacing test. This is a geometry diagnostic, not a conformance verdict.
+export function audit({ mobile, height }) {
+  const root = document.documentElement;
+  const width = root.clientWidth;
+  const describe = (el, r) => ({
+    tag: el.tagName.toLowerCase(),
+    id: el.id,
+    classes: el.getAttribute('class')?.slice(0, 140),
+    label: (el.getAttribute('aria-label') || el.innerText || el.title || '').trim().slice(0, 65),
+    x: Math.round(r.left),
+    y: Math.round(r.top + scrollY),
+    width: Math.round(r.width),
+    height: Math.round(r.height),
+  });
+  const overflow = { scrollWidth: root.scrollWidth, clientWidth: width, offenders: [] };
+  if (root.scrollWidth > width) {
+    for (const el of document.body.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.right > width + 0.5 && !clipped(el, r)) overflow.offenders.push(describe(el, r));
+    }
+  }
+  function clipped(el, r) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (getComputedStyle(p).overflowX !== 'visible') {
+        const pr = p.getBoundingClientRect();
+        if (r.right > pr.right + 0.5 || r.left < pr.left - 0.5) return true;
+      }
+    }
+    return false;
+  }
+  const targets = [];
+  if (mobile) {
+    for (const el of document.querySelectorAll(
+      'a[href],button,input,textarea,select,summary,[role=button],[role=tab],[role=link],[tabindex]:not([tabindex="-1"])',
+    )) {
+      const r = el.getBoundingClientRect();
+      if (
+        !r.width ||
+        !r.height ||
+        r.bottom <= 0 ||
+        r.top >= height ||
+        r.left >= width ||
+        r.right <= 0 ||
+        el.matches(':disabled,[aria-disabled=true]') ||
+        !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
+        clipped(el, r)
+      )
+        continue;
+      const inline =
+        el.matches('a') &&
+        getComputedStyle(el).display === 'inline' &&
+        [...el.parentElement.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+      const x = r.left + r.width / 2,
+        y = r.top + r.height / 2;
+      if (y < innerHeight && !el.contains(document.elementFromPoint(x, y))) continue;
+      targets.push({ el, r, x, y, inline });
+    }
+  }
+  const smallTargets = [];
+  for (const a of targets) {
+    const { r, x, y, el } = a;
+    if (a.inline || (r.width >= 44 && r.height >= 44)) continue;
+    const neighbor = targets.find((b) => {
+      if (el.contains(b.el) || b.el.contains(el)) return false;
+      if (b.r.width < 24 || b.r.height < 24) return Math.hypot(x - b.x, y - b.y) < 24;
+      return Math.hypot(Math.max(b.r.left - x, 0, x - b.r.right), Math.max(b.r.top - y, 0, y - b.r.bottom)) < 12;
+    });
+    if (neighbor) smallTargets.push({ ...describe(el, r), neighbor: describe(neighbor.el, neighbor.r) });
+  }
+  return {
+    overflow,
+    smallTargets,
+    title: document.title,
+    headings: [...document.querySelectorAll('h1,h2')].slice(0, 8).map((h) => h.innerText),
+    notices: [...document.querySelectorAll('[role=alert],[role=status],main p')]
+      .map((el) => el.innerText)
+      .filter((t) => /無法|錯誤|失敗|尚無|找不到|載入中|暫時|沒有資料/.test(t))
+      .slice(0, 10),
+  };
+}
