@@ -64,9 +64,12 @@ export function audit({ mobile, height }) {
     }
     // A coloured label drawn later than a line and reaching into it cuts the letters off.
     for (const el of box.querySelectorAll('*')) {
+      // Fixed headings and first columns of a table are meant to lie over what scrolls under them.
+      if (el.closest('table')) continue;
       const paint = getComputedStyle(el).backgroundColor;
       if (/^(transparent|rgba\(.*, 0\))$/.test(paint) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      const c = el.getBoundingClientRect();
+      // One box per line: a label that wraps does not cover the words before it.
+      for (const c of el.getClientRects())
       for (const { n, r } of lines) {
         if (el.contains(n) || !(n.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
         const x = Math.min(r.right, c.right) - Math.max(r.left, c.left);
@@ -81,6 +84,7 @@ export function audit({ mobile, height }) {
         // Line boxes carry leading: only a deep overlap means the glyphs touch.
         const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (lines[i].n.parentElement.closest('table') || lines[j].n.parentElement.closest('table')) continue;
         if (lines[i].n !== lines[j].n && x > 4 && y > Math.min(a.height, b.height) * 0.35)
           overlaps.push({ a: lines[i].n.textContent.trim().slice(0, 30), b: lines[j].n.textContent.trim().slice(0, 30), y: Math.round(a.top + scrollY) });
       }

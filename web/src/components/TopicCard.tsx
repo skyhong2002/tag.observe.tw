@@ -72,7 +72,10 @@ export default function TopicCard({
         </h3>
         <span className="max-sm:col-span-full flex flex-wrap items-center gap-x-3 text-xs text-zinc-600 dark:text-zinc-400">
           {showMedia && (
-            <Link href={topicMediaHref(media, kind)} className="flex items-center gap-1 hover:underline">
+            <Link
+              href={topicMediaHref(media, kind)}
+              className="flex items-center gap-1 hover:underline max-lg:-my-3 max-lg:min-h-11 pointer-coarse:-my-3 pointer-coarse:min-h-11"
+            >
               <MediaIcon media={media} title={mediaTitle} />
               {mediaTitle}
             </Link>

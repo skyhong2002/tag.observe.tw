@@ -604,8 +604,11 @@ export default async function EventThreadPage({
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <SectionTitle id="headlines" note={loose.length > 0 ? `另有 ${loose.length} 篇只帶到一個主要標籤，收在列表最後。` : undefined}>
-            全部標題{coreCount > 0 ? `（${coreCount} 篇）` : news.length ? `（${news.length} 篇）` : ''}
+          <SectionTitle
+            id="headlines"
+            note={loose.length > 0 ? `另有 ${count(loose.length)} 篇只帶到一個主要標籤，收在列表最後。` : undefined}
+          >
+            全部標題{coreCount > 0 ? `（${count(coreCount)} 篇）` : news.length ? `（${count(news.length)} 篇）` : ''}
           </SectionTitle>
           {coreCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">
@@ -682,7 +685,7 @@ export default async function EventThreadPage({
               顯示其餘 {timed.length - shownTimed.length} 篇標題
             </Link>
             <span className="ml-2 text-xs text-zinc-600 dark:text-zinc-400">
-              目前列出{order === 'desc' ? '最新' : '最早'} {shownTimed.length} 篇
+              目前列出{order === 'desc' ? '最新' : '最早'} {count(shownTimed.length)} 篇
             </span>
           </p>
         )}

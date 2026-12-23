@@ -137,7 +137,7 @@ export function VersionCompare({
   const retitled = !!title?.some(([op]) => op !== 0);
   const changed = !!body && !body.identical;
   const linked = (side: 0 | 1, content: ReactNode) => (
-    <Link href={links[side].href} className="hover:text-brand-700 dark:hover:text-brand-400">
+    <Link href={links[side].href} className="news-title hover:text-brand-700 dark:hover:text-brand-400">
       {content}
     </Link>
   );
