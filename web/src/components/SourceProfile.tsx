@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { periodLabel } from '@/app/(site)/similarity/format';
 import { similarityPeriod, similarityThreshold } from '@/app/(site)/similarity/query';
 import AuthorCredits from '@/components/AuthorCredits';
+import LoadFailure from '@/components/LoadFailure';
 import { TabRow } from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
 import { API_ORIGIN, taipei } from '@/lib/api';
@@ -82,9 +83,7 @@ export default async function SourceProfile({ media, query }: { media: string; q
         ]}
       />
       {!data ? (
-        <p role="status" className="py-8 text-zinc-600 dark:text-zinc-400">
-          暫時無法取得來源／引用關係，請稍後重新整理。
-        </p>
+        <LoadFailure noindex title="來源／引用關係暫時無法載入" detail="資料來源沒有回應，不代表沒有引用。可以重試一次。" />
       ) : (
         <>
           <dl className="grid max-w-2xl grid-cols-2 gap-3">
@@ -132,9 +131,7 @@ export default async function SourceProfile({ media, query }: { media: string; q
             在關係圖查看同一期間與來源／引用方向 →
           </Link>
           {node && !evidence ? (
-            <p role="status" className="py-8 text-zinc-600 dark:text-zinc-400">
-              來源／引用文章暫時無法取得，請稍後重新整理。
-            </p>
+            <LoadFailure title="來源／引用文章暫時無法載入" detail="上面的統計仍是這段期間的數字，只有文章清單沒有讀到。" />
           ) : (
             <>
               <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">

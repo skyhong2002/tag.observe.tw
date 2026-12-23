@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArticleFacets, ArticleList, ArticlePager, type ListingLink } from '@/components/ArticleResults';
 import { filterChipClass, filterRowClass } from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import PictureLink from '@/components/PictureLink';
 import RelationLink from '@/components/RelationLink';
 import FollowButton from '@/components/reader/FollowButton';
@@ -218,9 +219,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
         </section>
       )}
       {!page ? (
-        <p className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-zinc-600 dark:text-zinc-400">
-          報導列表暫時無法使用，請稍後再試。
-        </p>
+        <LoadFailure title="報導列表暫時無法載入" detail="資料來源沒有回應，不代表沒有報導；上面的走勢仍可參考。" />
       ) : (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <aside className="space-y-4 lg:order-2">

@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 import {
   type Definition,
   LabelChip,
@@ -120,15 +122,10 @@ export default function MediaEditor() {
 // neither, lists every outlet and offers the bookmarklet.
 function Resolver({ url, media, report }: { url: string; media: string; report: number | null }) {
   const router = useRouter();
-  const [lookup, setLookup] = useState<Lookup | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    if (!url) return;
-    setLookup(null);
-    adminFetch<Lookup>(`/auth/admin/lookup?url=${encodeURIComponent(url)}`)
-      .then(setLookup)
-      .catch((e: Error) => setError(e.message));
-  }, [url]);
+  const { data, error, reload } = useLoad(url, async () =>
+    url ? adminFetch<Lookup>(`/auth/admin/lookup?url=${encodeURIComponent(url)}`) : null,
+  );
+  const lookup = data ?? null;
   const choose = (next: string) =>
     router.replace(`/admin/media/?media=${next}${url ? `&url=${encodeURIComponent(url)}` : ''}${report ? `&report=${report}` : ''}`);
   const chosen = media || lookup?.article?.media || lookup?.candidates[0]?.media || '';
@@ -139,8 +136,14 @@ function Resolver({ url, media, report }: { url: string; media: string; report: 
         <Bookmarklet />
       </>
     );
-  if (error) return <p className={note}>{error}</p>;
-  if (url && !lookup && !media) return <p className={note}>正在辨認這是哪家媒體…</p>;
+  if (url && !lookup && !media)
+    return error ? (
+      <AdminLoad what="這個網址的媒體" error={error} retry={reload} />
+    ) : (
+      <p role="status" className={note}>
+        正在辨認這是哪家媒體…
+      </p>
+    );
   return (
     <>
       {url && (
@@ -151,6 +154,7 @@ function Resolver({ url, media, report }: { url: string; media: string; report: 
           </a>
         </p>
       )}
+      {url && !lookup && error && <AdminLoad what="這個網址的文章" error={error} retry={reload} />}
       {url && lookup && !lookup.candidates.length && !media && <p className={note}>認不出這個網址是哪家媒體，請從下面選。</p>}
       <OutletPicker current={chosen} others={lookup?.candidates.filter((c) => c.media !== chosen) ?? []} onPick={choose} />
       {chosen && (
@@ -169,15 +173,13 @@ function OutletPicker({
   others: Array<Omit<Outlet, 'categories'>>;
   onPick: (media: string) => void;
 }) {
-  const [all, setAll] = useState<Outlet[] | null>(null);
   const [open, setOpen] = useState(!current);
   const [text, setText] = useState('');
-  useEffect(() => {
-    if (open && !all)
-      adminFetch<{ media: Outlet[] }>('/auth/admin/media')
-        .then((body) => setAll(body.media))
-        .catch(() => setAll([]));
-  }, [open, all]);
+  const {
+    data: all,
+    error,
+    reload,
+  } = useLoad(String(open), async () => (open ? (await adminFetch<{ media: Outlet[] }>('/auth/admin/media')).media : null));
   const q = text.trim().toLowerCase();
   const matches = q ? (all ?? []).filter((o) => o.media.includes(q) || o.title.toLowerCase().includes(q)).slice(0, 12) : [];
   return (
@@ -205,6 +207,8 @@ function OutletPicker({
             placeholder="輸入媒體名稱或代碼"
             className="w-full max-w-sm rounded-lg border border-zinc-300 bg-white px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
           />
+          {open && !all && error && <AdminLoad what="媒體清單" error={error} retry={reload} />}
+          {q && all && !matches.length && <p className={note}>沒有名稱或代碼符合「{text.trim()}」的媒體。</p>}
           {matches.length > 0 && (
             <ul className="mt-1 max-w-sm divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
               {matches.map((o) => (
@@ -233,22 +237,11 @@ function OutletPicker({
 }
 
 function Editor({ media, url, report, article }: { media: string; url: string; report: number | null; article: Article | null }) {
-  const [detail, setDetail] = useState<Detail | null>(null);
-  const [error, setError] = useState('');
-  const load = useCallback(
-    () =>
-      adminFetch<Detail>(`/auth/admin/media/${media}`)
-        .then(setDetail)
-        .catch((e: Error) => setError(e.message)),
-    [media],
-  );
-  useEffect(() => {
-    load();
-  }, [load]);
-  if (error) return <p className={note}>{error}</p>;
-  if (!detail) return <p className={note}>載入中…</p>;
+  const { data: detail, error, reload: load } = useLoad(media, () => adminFetch<Detail>(`/auth/admin/media/${media}`));
+  if (!detail) return <AdminLoad what="這家媒體的設定" error={error} retry={load} />;
   return (
     <>
+      {error && <AdminLoad what="最新的設定" error={error} retry={load} />}
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <OutletIcon outlet={detail} size={32} />
         <h2 className="text-xl font-semibold">{detail.title}</h2>
@@ -885,6 +878,9 @@ function GeneratedRules({ detail, onChanged }: { detail: Detail; onChanged: () =
   const { active, history, attempts } = detail.generatedRules;
   if (!active && !history.length && !attempts.length) return null;
   async function reject() {
+    if (!active) return;
+    if (!confirm(`停用「${detail.title}」的 AI 規則（第 ${active.revision} 版）？一分鐘內會回到原本的規則；要再使用得重新產生一版。`))
+      return;
     setBusy(true);
     setError('');
     try {
@@ -907,9 +903,13 @@ function GeneratedRules({ detail, onChanged }: { detail: Detail; onChanged: () =
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button type="button" className={button} disabled={busy} onClick={reject}>
-              停用 AI 規則
+              {busy ? '停用中…' : '停用 AI 規則'}
             </button>
-            {error && <span className="text-sm text-red-700 dark:text-red-400">{error}</span>}
+            {error && (
+              <span role="alert" className="text-sm text-red-700 dark:text-red-400">
+                規則沒有停用，仍在使用中。{error}
+              </span>
+            )}
           </div>
           <details className="mt-3 text-sm">
             <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">規則內容與驗證結果</summary>

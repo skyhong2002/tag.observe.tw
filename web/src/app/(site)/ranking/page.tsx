@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import DraftEvidence from '@/components/DraftEvidence';
 import FilterChips, { filterChipClass } from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import MediaIcons from '@/components/MediaIcons';
 import MethodLink from '@/components/MethodLink';
 import PendingLabel from '@/components/PendingLabel';
@@ -15,6 +16,7 @@ import {
   fetchCategories,
   fetchMedia,
   fetchRanking,
+  type MediaInfo,
   type RankingEntry,
   type RankingGate,
   taipei,
@@ -67,7 +69,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   const dir = sp.dir === 'asc' || sp.dir === 'desc' ? sp.dir : sort === 'tag' ? 'asc' : 'desc';
   const [categories, media, ranking, cloud] = await Promise.all([
     fetchCategories().then(rankedCategories),
-    fetchMedia(),
+    // Only for outlet names and icons; the ranking stands without them.
+    fetchMedia().catch((): MediaInfo => ({})),
     // 首次出現／單日高峰 sort every matching keyword on the server, not just the rows shown.
     fetchRanking(category, order, limit, true, true, {
       gate,
@@ -173,7 +176,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             </p>
           )}
         </div>
-        <MethodLink className="text-sm" />
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          {/* The same keywords by what they are: people, places, subjects. */}
+          <Link
+            href="/group/"
+            className="inline-flex items-center text-brand-700 hover:underline pointer-coarse:min-h-11 dark:text-brand-400"
+          >
+            依標籤群組看 →
+          </Link>
+          <MethodLink />
+        </p>
       </div>
       <TabRow
         label="排行模式"
@@ -396,7 +408,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           </table>
         </TableScroller>
       )}
-      {notice && (
+      {!ranking && <LoadFailure noindex title="排行暫時無法載入" detail="資料來源沒有回應，不代表沒有上榜的關鍵字。可以重試一次。" />}
+      {ranking && notice && (
         <div
           role="status"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-300 bg-zinc-50 p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"

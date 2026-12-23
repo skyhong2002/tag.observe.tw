@@ -77,8 +77,16 @@ export interface FeedTopic extends Topic {
   /** Recent articles from all crawled outlets carrying the topic's tags. */
   coverage?: TopicCoverage | null;
 }
-async function get<T>(path: string, revalidate: number): Promise<T | null> {
-  // null on any failure (API down during a build, 503 before the first snapshot).
+/** Thrown by a page whose one read failed: its error.tsx offers a retry, and the response is not a good page to keep. */
+export class PageDataError extends Error {
+  constructor(what: string) {
+    super(`${what} could not be read`);
+    this.name = 'PageDataError';
+  }
+}
+
+/** null on any failure (API down during a build, 503 before the first snapshot); `onStatus` hears the API's own answer. */
+async function get<T>(path: string, revalidate: number, onStatus?: (status: number) => void): Promise<T | null> {
   const topicsRequest = path.startsWith('/api/v1/topics?');
   const started = performance.now();
   let status: number | undefined;
@@ -110,6 +118,7 @@ async function get<T>(path: string, revalidate: number): Promise<T | null> {
       });
     }
     status = res.status;
+    onStatus?.(status);
     const data = res.ok ? ((await res.json()) as T) : null;
     if (topicsRequest) {
       const diagnostic = {
@@ -299,8 +308,18 @@ export interface TopicMediaPage {
   topics: MediaTopic[];
 }
 export type MediaTopic = Topic & { coverage?: TopicCoverage | null; children?: MediaTopic[] };
+/** One thing by its id: null only when the API says there is no such thing (404, or 400 for an id that cannot be one). */
+async function getOne<T>(path: string, revalidate: number): Promise<T | null> {
+  let status = 0;
+  const data = await get<T>(path, revalidate, (answer) => {
+    status = answer;
+  });
+  if (data !== null || status === 404 || status === 400) return data;
+  throw new PageDataError(path);
+}
+/** null for an outlet we do not follow topics of; throws when the API could not say. */
 export const fetchTopicMedia = (media: string, limit = 30, kind: TopicKind = 'topic') =>
-  get<TopicMediaPage>(`/api/v1/topics?media=${encodeURIComponent(media)}&limit=${limit}&kind=${kind}`, 300);
+  getOne<TopicMediaPage>(`/api/v1/topics?media=${encodeURIComponent(media)}&limit=${limit}&kind=${kind}`, 300);
 
 export interface TopicStoryIndex {
   image: string | null;
@@ -326,14 +345,16 @@ export interface TopicStoryIndex {
   }>;
 }
 // Can exceed Next's 2 MB data-cache limit; renders share one parsed copy instead
-// (lib/shared-fetch.mts), so treat it as read-only. A failure (null) is not kept.
+// (lib/shared-fetch.mts), so treat it as read-only. null for no such topic
+// (not kept); a failed read throws (not kept either).
 export const fetchTopicStories = (id: string) => {
   const path = `/api/v1/topics/${encodeURIComponent(id)}/stories`;
-  return sharedFetch(path, 300_000, async () => {
-    const index = await get<TopicStoryIndex>(path, 300);
-    if (index === null) throw new Error(`${path} failed`);
-    return index;
-  }).catch(() => null);
+  return sharedFetch(
+    path,
+    300_000,
+    () => getOne<TopicStoryIndex>(path, 300),
+    (index) => index !== null,
+  );
 };
 
 export const fetchFeatureContent = (id: number) => get<StoredContent>(`/api/v1/articles/${id}/content`, 60);

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
 import { taipei } from '@/lib/api';
@@ -24,10 +25,9 @@ function order(ownAt: string, otherAt: string): string {
 export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSimilarity | null; publishedAt: string }) {
   const windowDays = data?.windowDays ?? 7;
   let status: string | null = null;
-  if (!data) status = '暫時無法取得相似報導，請稍後重新整理。';
-  else if (!data.indexedAt) status = '尚待比對';
-  else if (data.chars === null) status = '內文太短，未納入比對';
-  else if (!data.matches.length) status = `前後 ${windowDays} 天內沒有其他媒體的相似內文`;
+  if (data && !data.indexedAt) status = '尚待比對';
+  else if (data?.chars === null) status = '內文太短，未納入比對';
+  else if (data && !data.matches.length) status = `前後 ${windowDays} 天內沒有其他媒體的相似內文`;
   return (
     <section aria-labelledby="similar-heading">
       <h3 id="similar-heading" className="mb-1 text-sm font-medium">
@@ -40,13 +40,17 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
       <p className="text-xs leading-6">
         <MethodLink>相似不等於抄襲</MethodLink>
       </p>
-      {status ? (
+      {!data ? (
+        <div className="mt-3">
+          <LoadFailure title="相似報導暫時無法載入" detail="沒有讀到比對結果，不代表沒有相似的報導。" />
+        </div>
+      ) : status ? (
         <p role="status" className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
           {status}
         </p>
       ) : (
         <ul className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
-          {data!.matches.map((match) => {
+          {data.matches.map((match) => {
             const other = match.article;
             const headline = readingTitle(other.title);
             return (

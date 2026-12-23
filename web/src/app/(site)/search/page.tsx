@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArticleFacets, ArticleList, ArticlePager, type ListingLink, RangeChips } from '@/components/ArticleResults';
+import EmptyState from '@/components/EmptyState';
+import LoadFailure from '@/components/LoadFailure';
 import MethodLink from '@/components/MethodLink';
 import SectionTabs from '@/components/SectionTabs';
 import TagSummaryCard from '@/components/TagSummaryCard';
@@ -67,9 +69,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       </div>
 
       {!page ? (
-        <p className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-zinc-600 dark:text-zinc-400">
-          搜尋暫時無法使用，請稍後再試。
-        </p>
+        <LoadFailure
+          title="搜尋暫時沒有結果可以顯示"
+          detail="搜尋服務沒有回應，不代表沒有符合的報導。可以重試一次，或先看其他頁面。"
+          back={{ href: '/article/', label: '看最新文章' }}
+        />
       ) : (
         <>
           <RangeChips days={days} defaultDays={31} link={link} />
@@ -121,45 +125,28 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
 /** Nothing matched: what was searched, why that can happen, and where to go instead. */
 function NoResults({ q, days, camp, link }: { q: string; days: number; camp: boolean; link: ListingLink }) {
-  const secondary =
-    'rounded-lg border border-zinc-300 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800';
   return (
-    <section className="rounded-xl border border-dashed border-zinc-300 px-5 py-8 dark:border-zinc-700">
-      <h2 className="text-lg font-semibold">
-        {days === 31 ? '近一個月' : days === 1 ? '過去 24 小時' : `過去 ${days} 天`}沒有符合「{q}」的報導{camp && '（目前只看單一傾向）'}
-      </h2>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+    <EmptyState
+      title={
+        <>
+          {days === 31 ? '近一個月' : days === 1 ? '過去 24 小時' : `過去 ${days} 天`}沒有符合「{q}」的報導{camp && '（目前只看單一傾向）'}
+        </>
+      }
+      actions={[
+        days < 31
+          ? { href: link({ days: null, cursor: null }), label: '改搜近一個月' }
+          : camp
+            ? { href: link({ camp: null, cursor: null }), label: '不限傾向再搜一次' }
+            : { href: '/ranking/', label: '看現在的熱門關鍵字' },
+        { href: '/article/query/', label: '進階查詢' },
+        { href: '/event/', label: '看今天的事件' },
+      ]}
+    >
+      <ul className="list-disc space-y-1 pl-5">
         <li>搜尋比對標題、摘要與標籤，不搜內文；試試較短或較常見的說法，例如人名只打姓名。</li>
         <li>確認有沒有錯字，或改用中文全名、英文縮寫的另一種寫法。</li>
         {days < 31 && <li>放寬期間，可能找到較早的報導。</li>}
       </ul>
-      <div className="mt-5 flex flex-wrap gap-2">
-        {days < 31 ? (
-          <Link
-            href={link({ days: null, cursor: null })}
-            className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
-          >
-            改搜近一個月
-          </Link>
-        ) : camp ? (
-          <Link
-            href={link({ camp: null, cursor: null })}
-            className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
-          >
-            不限傾向再搜一次
-          </Link>
-        ) : (
-          <Link href="/ranking/" className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
-            看現在的熱門關鍵字
-          </Link>
-        )}
-        <Link href="/article/query/" className={secondary}>
-          進階查詢
-        </Link>
-        <Link href="/event/" className={secondary}>
-          看今天的事件
-        </Link>
-      </div>
-    </section>
+    </EmptyState>
   );
 }

@@ -1,4 +1,5 @@
 import { connection } from 'next/server';
+import LoadFailure from '@/components/LoadFailure';
 import PageOutline, { type OutlineEntry } from '@/components/PageOutline';
 import PathBreaks from '@/components/PathBreaks';
 import SectionTabs from '@/components/SectionTabs';
@@ -240,8 +241,9 @@ export default async function ApiDocsPage() {
       <div className="space-y-3">
         <SectionTabs here="/api/" />
         <h1 className="text-2xl font-semibold tracking-tight">新文易數 API</h1>
+        <LoadFailure noindex title="API 文件暫時無法載入" back={{ href: '/api/status/', label: '看 API 狀態' }} />
         <p className="text-zinc-600 dark:text-zinc-400">
-          文件暫時無法載入。規格檔：
+          也可以直接看規格檔：
           <a href="/api/v1/openapi.json" className={linkClass}>
             /api/v1/openapi.json
           </a>

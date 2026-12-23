@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import EmptyState from '@/components/EmptyState';
 import FilterChips from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import MediaIcons from '@/components/MediaIcons';
 import MethodLink from '@/components/MethodLink';
 import NewKeywordCloud from '@/components/NewKeywordCloud';
@@ -7,7 +9,7 @@ import PendingLabel from '@/components/PendingLabel';
 import { TabRow } from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
 import TableScroller from '@/components/TableScroller';
-import { fetchMedia, fetchNewKeywords, type NewKeywordSort, taipeiClock, taipeiDate } from '@/lib/api';
+import { fetchMedia, fetchNewKeywords, type MediaInfo, type NewKeywordSort, taipeiClock, taipeiDate } from '@/lib/api';
 import { pageMetadata } from '@/lib/seo.mts';
 import { table } from '@/lib/table-styles';
 
@@ -44,7 +46,8 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
     fetchNewKeywords(days, min, sort, dir, limit, true).catch(() => null),
     // Without outlet counts: the cloud only needs tag_history, so it never waits on a cold join.
     fetchNewKeywords(days, min, 'count', 'desc', CLOUD_WORDS).catch(() => null),
-    fetchMedia(),
+    // Only for outlet names and icons; the list stands without them.
+    fetchMedia().catch((): MediaInfo => ({})),
   ]);
   // Rendered at most every 5 minutes (revalidate); "still reported" is judged against that time.
   const renderedAt = Date.now();
@@ -104,16 +107,27 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
         showLabel
         items={MINS.map((m) => ({ href: href({ min: m }), label: `${m} 篇以上`, current: m === min }))}
       />
-      {cloud && <NewKeywordCloud keywords={cloud.keywords} now={renderedAt} />}
+      {cloud && cloud.keywords.length > 0 && <NewKeywordCloud keywords={cloud.keywords} now={renderedAt} />}
       {!data ? (
-        <p role="status" className="text-sm text-zinc-600">
-          資料暫時無法讀取，請稍後再試。
-        </p>
+        <LoadFailure noindex title="新出現的關鍵字暫時無法載入" detail="資料來源沒有回應，不代表沒有新的關鍵字。可以重試一次。" />
       ) : (
         <>
-          <p role="status" className="text-sm text-zinc-600">
-            符合條件 {data.total.toLocaleString()} 個關鍵字
-          </p>
+          {data.total === 0 ? (
+            <EmptyState
+              title={`最近 ${days} 天沒有累計 ${min} 篇以上的新關鍵字`}
+              actions={[
+                ...(min > MINS[0] ? [{ href: href({ min: MINS[0] }), label: `改看 ${MINS[0]} 篇以上` }] : []),
+                ...(days < 90 ? [{ href: href({ days: 90, min: MINS[0] }), label: '放寬到 90 天' }] : []),
+                { href: '/ranking/', label: '看熱門排行' },
+              ]}
+            >
+              <p>這裡只列第一次出現在本站報導裡的關鍵字；期間愈短、篇數門檻愈高，符合的愈少。</p>
+            </EmptyState>
+          ) : (
+            <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
+              符合條件 {data.total.toLocaleString()} 個關鍵字
+            </p>
+          )}
           {data.keywords.length > 0 && (
             <TableScroller
               card

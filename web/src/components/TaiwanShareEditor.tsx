@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { asRequestError, requestError } from '@/lib/request';
 import { percent, type TaiwanShare, type TaiwanShareOverride } from '@/lib/traffic-comparison.mts';
 
 // Admins correct an outlet's Taiwan share from the /media/traffic/ table
@@ -46,11 +47,11 @@ export default function TaiwanShareEditor({
         body: JSON.stringify({ share: next, note }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw Error(body.error ?? `HTTP ${response.status}`);
+      if (!response.ok) throw requestError(response.status, body.error);
       onSaved(body.override ?? null);
       dialog.current?.close();
     } catch (err) {
-      setError((err as Error).message);
+      setError(`沒有儲存。${asRequestError(err).message}`);
     } finally {
       setSaving(false);
     }

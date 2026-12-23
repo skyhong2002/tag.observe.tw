@@ -1,4 +1,4 @@
-import { API_ORIGIN } from '@/lib/api';
+import { API_ORIGIN } from './api';
 
 // The article list behind 搜尋新聞 (/search/) and 文章 (/article/): one page of
 // /api/v1/articles with its camp and outlet facets.
@@ -59,16 +59,22 @@ export const rangeDays = (value: string | undefined, fallback: number) =>
   RANGES.some((r) => String(r.days) === value) ? Number(value) : fallback;
 export const validCursor = (value: string | undefined) => (value && /^\d+_\d+$/.test(value) ? value : null);
 
-export async function searchArticles(params: Record<string, string>): Promise<SearchResult | null> {
+/** null when the read failed; 'invalid' when the API refused the filters (asking again will not help). */
+export async function queryArticles(params: Record<string, string>): Promise<SearchResult | 'invalid' | null> {
   try {
     const res = await fetch(`${API_ORIGIN}/api/v1/articles?${new URLSearchParams(params)}`, {
       next: { revalidate: 60 },
       signal: AbortSignal.timeout(8000),
     });
+    if (res.status === 400) return 'invalid';
     return res.ok ? ((await res.json()) as SearchResult) : null;
   } catch {
     return null;
   }
+}
+export async function searchArticles(params: Record<string, string>): Promise<SearchResult | null> {
+  const result = await queryArticles(params);
+  return result === 'invalid' ? null : result;
 }
 
 /**

@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { ArticleList } from '@/components/ArticleResults';
 import FormSuggestInput from '@/components/FormSuggestInput';
+import LoadFailure from '@/components/LoadFailure';
 import { FormOutletPicker } from '@/components/OutletPicker';
 import SectionTabs from '@/components/SectionTabs';
 import { fetchMedia } from '@/lib/api';
-import { rangeDays, searchArticles, validCursor } from '@/lib/article-search';
+import { queryArticles, rangeDays, validCursor } from '@/lib/article-search';
 import { fetchSimilarity } from '@/lib/similarity';
 import { sourceRanking } from '@/lib/source-ranking.mts';
 
@@ -53,7 +54,7 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
       fetchSimilarity({ hours: 168 }, 0.65).catch(() => null),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000)),
     ]),
-    error ? null : searchArticles({ ...filters, limit: '30', facets: '1', ...(cursor ? { cursor } : {}) }),
+    error ? null : queryArticles({ ...filters, limit: '30', facets: '1', ...(cursor ? { cursor } : {}) }),
   ]);
   const sources = similarity ? sourceRanking(similarity) : [];
   const href = (nextCursor?: string) =>
@@ -162,14 +163,12 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
           <span className="text-xs text-zinc-600 dark:text-zinc-400">指定日期時取代最近期間，最多 31 天。</span>
         </div>
       </form>
-      {error ? (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
+      {error || result === 'invalid' ? (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {error || '查詢條件有誤，請確認來源代碼、媒體與日期範圍後再查一次。'}
         </p>
       ) : !result ? (
-        <p role="status" className="py-8 text-zinc-600 dark:text-zinc-400">
-          暫時無法取得查詢結果，請確認來源代碼、媒體與日期範圍後再試。
-        </p>
+        <LoadFailure title="查詢結果暫時無法載入" detail="資料來源沒有回應，不代表沒有符合的文章。條件都還在，可以重試一次。" />
       ) : (
         <>
           <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">

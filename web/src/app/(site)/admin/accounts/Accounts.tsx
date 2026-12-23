@@ -1,12 +1,15 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import Avatar from '@/components/Avatar';
 import SortIndicator from '@/components/SortIndicator';
 import TableScroller from '@/components/TableScroller';
+import { asRequestError } from '@/lib/request';
 import { useSession } from '@/lib/session';
 import { table } from '@/lib/table-styles';
-import { adminFetch, note } from '../AdminGate';
+import { useLoad } from '@/lib/use-load';
+import { adminFetch } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 
 type Account = {
   id: number;
@@ -54,25 +57,12 @@ const groupHead = `${table.cell} !py-1 border-b border-zinc-200 text-center font
 // 貢獻 what they gave the site; admin edits are one column, itemised on hover/tap.
 export default function Accounts() {
   const me = useSession()?.user;
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
-  const [activity, setActivity] = useState<Activity | null>(null);
+  const list = useLoad('users', () => adminFetch<{ users: Account[] }>('/auth/users').then((body) => body.users));
+  const used = useLoad('activity', () => adminFetch<Activity>('/auth/admin/user-activity'));
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [sort, setSort] = useState<SortKey>('lastActiveAt');
   const [descending, setDescending] = useState(true);
-  const load = useCallback(
-    () =>
-      adminFetch<{ users: Account[] }>('/auth/users')
-        .then((body) => setAccounts(body.users))
-        .catch(() => setAccounts([])),
-    [],
-  );
-  useEffect(() => {
-    load();
-    adminFetch<Activity>('/auth/admin/user-activity')
-      .then(setActivity)
-      .catch(() => setActivity({ metrics: [], users: {} }));
-  }, [load]);
   async function setRole(account: Account, role: Account['role']) {
     const who = account.name ?? account.email;
     if (!confirm(role === 'admin' ? `把 ${who} 設為管理員？` : `取消 ${who} 的管理員權限？`)) return;
@@ -80,14 +70,16 @@ export default function Accounts() {
     setError('');
     try {
       await adminFetch(`/auth/users/${account.id}/role`, { method: 'PUT', body: { role } });
-      await load();
+      await list.reload();
     } catch (err) {
-      setError((err as Error).message);
+      setError(`${who}的權限沒有改變。${asRequestError(err).message}`);
     } finally {
       setBusy(null);
     }
   }
-  if (!accounts) return <p className={note}>載入中…</p>;
+  const accounts = list.data;
+  const activity = used.data;
+  if (!accounts) return <AdminLoad what="帳號清單" error={list.error} retry={list.reload} />;
 
   const metrics = activity?.metrics ?? [];
   const of = (group: Group) => metrics.filter((m) => m.group === group);
@@ -147,6 +139,9 @@ export default function Accounts() {
       {n ? n.toLocaleString() : '—'}
     </td>
   );
+  // Activity that was not read is unknown, not zero.
+  const total = (n: number) =>
+    activity ? count(n, true) : <td className={`${table.num} !py-1.5 text-zinc-600 dark:text-zinc-400`}>{used.error ? '未知' : '…'}</td>;
   const adminTitle = (r: Row) =>
     of('admin')
       .filter((m) => r.counts[m.key])
@@ -160,7 +155,13 @@ export default function Accounts() {
         共 {accounts.length} 個帳號，管理員 {accounts.filter((a) => a.role === 'admin').length} 個
         {activity && `，近 7 天有活動 ${active7} 個`}。
       </p>
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {error}
+        </p>
+      )}
+      {list.error && <AdminLoad what="最新的帳號清單" error={list.error} retry={list.reload} />}
+      {!activity && used.error && <AdminLoad what="活動紀錄（互動、貢獻與最近活動）" error={used.error} retry={used.reload} />}
       <TableScroller card label="帳號與活動，可左右捲動">
         <table className="w-full text-sm">
           <thead className={head}>
@@ -232,8 +233,8 @@ export default function Accounts() {
                 >
                   {roleLabel(r)}
                 </td>
-                {count(r.use, true)}
-                {count(r.contribute, true)}
+                {total(r.use)}
+                {total(r.contribute)}
                 {of('use').map((m) => (
                   <Fragment key={m.key}>{count(r.counts[m.key] ?? 0)}</Fragment>
                 ))}
@@ -241,7 +242,7 @@ export default function Accounts() {
                   <Fragment key={m.key}>{count(r.counts[m.key] ?? 0)}</Fragment>
                 ))}
                 {metrics.length > 0 && count(r.admin, false, adminTitle(r))}
-                <td className={`${table.cell} !py-1.5 tabular-nums`}>{when(r.lastActiveAt)}</td>
+                <td className={`${table.cell} !py-1.5 tabular-nums`}>{activity ? when(r.lastActiveAt) : used.error ? '未知' : '…'}</td>
                 <td className={`${table.cell} !py-1.5 tabular-nums text-zinc-600 dark:text-zinc-400`}>{when(r.lastLoginAt)}</td>
                 <td className={`${table.cell} !py-1.5 text-right`}>
                   {r.adminSource !== 'config' && r.id !== me?.id && (
@@ -249,7 +250,7 @@ export default function Accounts() {
                       type="button"
                       disabled={busy !== null}
                       onClick={() => setRole(r, r.role === 'admin' ? 'reader' : 'admin')}
-                      className="min-h-7 rounded-full border border-zinc-300 px-3 text-xs hover:border-brand-600 disabled:opacity-50 dark:border-zinc-700"
+                      className="min-h-7 rounded-full border border-zinc-300 px-3 text-xs hover:border-brand-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:border-zinc-700"
                     >
                       {busy === r.id ? '處理中…' : r.role === 'admin' ? '取消管理員' : '設為管理員'}
                     </button>

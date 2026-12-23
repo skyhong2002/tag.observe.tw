@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { taipei } from '@/lib/api';
+import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 
 type Article = {
   id: number;
@@ -24,26 +26,9 @@ export default function TagArticles({ initialTag }: { initialTag: string }) {
 }
 
 function Browser({ tag }: { tag: string }) {
-  const [data, setData] = useState<Result | null>(null);
   const [before, setBefore] = useState<number | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    if (!tag) return;
-    let live = true;
-    setData(null);
-    setError('');
-    adminFetch<Result>(`/auth/admin/tags/${encodeURIComponent(tag)}/articles${before ? `?before=${before}` : ''}`).then(
-      (r) => {
-        if (live) setData(r);
-      },
-      (e: Error) => {
-        if (live) setError(e.message);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [tag, before]);
+  const path = `/auth/admin/tags/${encodeURIComponent(tag)}/articles${before ? `?before=${before}` : ''}`;
+  const { data, error, reload } = useLoad(tag && path, async () => (tag ? adminFetch<Result>(path) : null));
   return (
     <section className="mt-6">
       <h2 className="text-lg font-semibold">標籤與文章的關係</h2>
@@ -73,12 +58,7 @@ function Browser({ tag }: { tag: string }) {
           </Link>
         </p>
       )}
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
-      {tag && !data && !error && <p className={note}>載入中…</p>}
+      {tag && !data && <AdminLoad what={`「${tag}」的文章關係`} error={error} retry={reload} />}
       {data && !data.articles.length && <p className={note}>沒有符合的文章關係。</p>}
       <ol className="mt-3 divide-y divide-zinc-200 dark:divide-zinc-800">
         {data?.articles.map((a) => (

@@ -1,10 +1,12 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import { useRef, useState } from 'react';
+import LoginLink from '@/components/LoginLink';
 import { readerFetch } from '@/lib/reader';
-import { loginHref, useSession } from '@/lib/session';
-import { pill, pillOff } from './FollowButton';
+import { asRequestError, type RequestError } from '@/lib/request';
+import { useSession } from '@/lib/session';
+import { pill, pillOff } from './ReaderToggle';
 
 // 回報錯誤 on an article: wrong tags (with the list it should have), byline,
 // outlet, or anything else. Admins get 「編輯這篇」 (/admin/media/) instead and
@@ -18,18 +20,20 @@ const KINDS = [
   { key: 'other', label: '其他問題' },
 ] as const;
 const field = 'mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-2 py-1.5 text-sm dark:border-zinc-700';
-const button = 'min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 disabled:opacity-50 dark:border-zinc-700';
+const button =
+  'min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:border-zinc-700';
 
 export default function ReportButton({ articleId, tags }: { articleId: number; tags: string[] }) {
   const session = useSession();
-  const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState<(typeof KINDS)[number]['key']>('tags');
   const [tagText, setTagText] = useState('');
   const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<RequestError | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
-  if (!session?.enabled) return null;
+  // An open form outlives the session, with what was typed in it.
+  const [opened, setOpened] = useState(false);
+  if (!session || (!session.enabled && !opened)) return null;
   // Admins fix the article themselves instead of filing a report.
   if (session.user?.role === 'admin')
     return (
@@ -41,18 +45,19 @@ export default function ReportButton({ articleId, tags }: { articleId: number; t
         編輯這篇
       </a>
     );
-  if (!session.user)
+  if (!session.user && !opened)
     return (
-      <a href={loginHref(path)} className={`${pill} ${pillOff}`} title="登入後回報這篇的錯誤">
+      <LoginLink className={`${pill} ${pillOff}`} title="登入後回報這篇的錯誤">
         回報錯誤
-      </a>
+      </LoginLink>
     );
   const open = () => {
     setKind('tags');
     setTagText(tags.join('、'));
     setMessage('');
-    setError('');
+    setError(null);
     setState('idle');
+    setOpened(true);
     dialog.current?.showModal();
   };
   const suggested = tagText
@@ -62,7 +67,7 @@ export default function ReportButton({ articleId, tags }: { articleId: number; t
   const valid = kind === 'tags' ? suggested.length > 0 : message.trim() !== '';
   const send = async () => {
     setState('sending');
-    setError('');
+    setError(null);
     try {
       await readerFetch('/auth/me/reports', {
         method: 'POST',
@@ -70,7 +75,7 @@ export default function ReportButton({ articleId, tags }: { articleId: number; t
       });
       setState('sent');
     } catch (err) {
-      setError((err as Error).message);
+      setError(asRequestError(err));
       setState('idle');
     }
   };
@@ -81,12 +86,19 @@ export default function ReportButton({ articleId, tags }: { articleId: number; t
       </button>
       <dialog
         ref={dialog}
+        onClose={() => setOpened(false)}
         className="m-auto w-[26rem] max-w-[calc(100vw-2rem)] rounded-lg border border-zinc-200 bg-white p-4 text-left text-sm text-zinc-900 shadow-xl backdrop:bg-black/40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
       >
         {state === 'sent' ? (
           <div>
             <h2 className="text-base font-semibold">謝謝回報</h2>
-            <p className="mt-2 text-zinc-600 dark:text-zinc-400">管理員看過後會處理，結果可以在「我的設定」的回報紀錄查看。</p>
+            <p className="mt-2 text-zinc-600 dark:text-zinc-400">
+              管理員看過後會處理，結果可以在
+              <Link href="/my/settings/#reports" className="mx-1 text-brand-700 underline dark:text-brand-400">
+                設定
+              </Link>
+              的「我的回報」查看。
+            </p>
             <div className="mt-4 flex justify-end">
               <button type="button" className={button} onClick={() => dialog.current?.close()}>
                 關閉
@@ -130,7 +142,20 @@ export default function ReportButton({ articleId, tags }: { articleId: number; t
                 className={field}
               />
             </label>
-            {error && <p className="mt-2 text-red-700 dark:text-red-400">{error}</p>}
+            {error && (
+              <p role="alert" className="mt-2 text-red-700 dark:text-red-400">
+                {error.message}
+                {error.status === 401 && (
+                  <>
+                    {/* A new tab, so what was typed here is still here afterwards. */}
+                    <LoginLink target="_blank" className="mx-1 underline">
+                      在新分頁登入
+                    </LoginLink>
+                    後回來再送出，填好的內容會留著。
+                  </>
+                )}
+              </p>
+            )}
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" className={button} onClick={() => dialog.current?.close()}>
                 取消

@@ -6,6 +6,7 @@ import EventChart, { type EventSeriesPoint } from '@/components/EventChart';
 import EventEvidence from '@/components/EventEvidence';
 import EventTagCloud from '@/components/EventTagCloud';
 import KeywordFlow, { KeywordFlowLegend } from '@/components/KeywordFlow';
+import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
 import Phrases from '@/components/Phrases';
@@ -484,9 +485,8 @@ export default async function EventThreadPage({
       </section>
 
       <section className="space-y-3">
-        <SectionTitle id="outlets" note={cov ? undefined : '報導分布暫時無法取得，請稍後重新整理。'}>
-          各媒體報導量{cov ? `（${cov.outlets} 家 · ${cov.articles} 篇）` : ''}
-        </SectionTitle>
+        <SectionTitle id="outlets">各媒體報導量{cov ? `（${cov.outlets} 家 · ${cov.articles} 篇）` : ''}</SectionTitle>
+        {!cov && <LoadFailure title="報導分布暫時無法載入" detail="沒有讀到各媒體的完整報導；事件的走勢、標籤與快照標題仍可參考。" />}
         {cov && cov.articles > 0 && (
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-zinc-300 bg-white p-4 text-sm md:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="space-y-1.5">
@@ -582,6 +582,17 @@ export default async function EventThreadPage({
             </div>
           )}
         </div>
+        {(coreCount > 0 || news.length > 0) && (
+          <p className="text-sm">
+            <Link
+              prefetch={false}
+              href={`/eve/${t.id}/headlines/`}
+              className="inline-flex items-center text-brand-700 hover:underline pointer-coarse:min-h-11 dark:text-brand-400"
+            >
+              每家一則並排，標出用詞差異 →
+            </Link>
+          </p>
+        )}
         {coreCount > 0 ? (
           view === 'timeline' ? (
             <Timeline groups={groups} rankAt={rankAt} span={span} />

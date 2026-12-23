@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import ErrorState from '@/components/ErrorState';
 import AdminGate, { adminFetch } from '../AdminGate';
 
 type Status = 'pending' | 'approved' | 'revoked' | 'rejected';
@@ -94,13 +95,8 @@ function Queue({ kind }: { kind: Kind }) {
         ))}
       </fieldset>
       {error ? (
-        <div className="mt-4">
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {error}
-          </p>
-          <button type="button" className={`${button} mt-2`} onClick={() => setRevision((v) => v + 1)}>
-            重新載入
-          </button>
+        <div className="mt-4 max-w-2xl">
+          <ErrorState inline title="投稿暫時無法載入" detail={error} retry={() => setRevision((v) => v + 1)} />
         </div>
       ) : !data ? (
         <p role="status" className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">

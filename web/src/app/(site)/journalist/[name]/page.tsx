@@ -21,6 +21,7 @@ import {
   relationLabel,
   removalRequestHref,
 } from '@/lib/journalists';
+import { PageDataError } from '@/lib/pages';
 import { readingTitle } from '@/lib/reading.mts';
 import { decodeRouteParam, pageMetadata } from '@/lib/seo.mts';
 
@@ -171,7 +172,7 @@ export default async function JournalistPage({
   const all = query.all === '1';
   const data = await fetchJournalist(name, hours);
   if (data === 'missing') notFound();
-  if (!data) return <p className="py-8 text-sm text-zinc-600 dark:text-zinc-400">暫時無法取得這位記者的資料，請稍後重新整理。</p>;
+  if (!data) throw new PageDataError('The journalist');
   const { stats } = data;
   const periodHref = (value: number) => (value === 168 ? journalistHref(data.name) : `${journalistHref(data.name)}?hours=${value}`);
   const allHref = (anchor: string) => `${journalistHref(data.name)}?${hours === 168 ? '' : `hours=${hours}&`}all=1#${anchor}`;

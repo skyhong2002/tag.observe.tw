@@ -1,3 +1,4 @@
+import LoadFailure from '@/components/LoadFailure';
 import WordCloud from '@/components/WordCloud';
 import type { CloudTerm } from '@/lib/word-cloud.mts';
 
@@ -73,10 +74,12 @@ export default function MediaWordCloud({
       </div>
       {cloud ? (
         <div className="my-1">{cloud}</div>
+      ) : data ? (
+        <p className="py-6 text-xs leading-6 text-zinc-600 dark:text-zinc-400">這段時間尚無足夠的關鍵字。</p>
       ) : (
-        <p className="py-6 text-xs leading-6 text-zinc-600 dark:text-zinc-400">
-          {data ? '這段時間尚無足夠的關鍵字。' : '關鍵字暫時無法取得，文章仍可正常瀏覽。'}
-        </p>
+        <div className="mt-3">
+          <LoadFailure title="關鍵字暫時無法載入" detail="文章仍可正常瀏覽。" />
+        </div>
       )}
     </section>
   );

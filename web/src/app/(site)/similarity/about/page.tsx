@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
 import MethodLink from '@/components/MethodLink';
@@ -17,8 +18,6 @@ export const metadata = pageMetadata(
   '內文擷取狀態',
   '查看新聞內文的擷取與比對狀態，了解相似度分析的資料涵蓋、更新情況與限制。',
 );
-
-const linkStyle = 'text-brand-700 hover:underline dark:text-brand-400';
 
 export default async function SimilarityAboutPage({
   searchParams,
@@ -41,13 +40,9 @@ export default async function SimilarityAboutPage({
               {periodLabel(data)} · 更新於 {taipei(data.generatedAt)}（台北） · <MethodLink />
             </p>
           ) : (
-            <p role="status" className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              暫時無法取得本期統計，請稍後
-              <Link href={`/similarity/about/?${params}`} className={linkStyle}>
-                重新載入
-              </Link>
-              。
-            </p>
+            <div className="mt-3">
+              <LoadFailure noindex title="本期統計暫時無法載入" />
+            </div>
           )}
         </div>
       </header>

@@ -60,6 +60,7 @@ export default function EventDayNav({
   hours: ReactNode;
 }) {
   const [hoursOpen, setHoursOpen] = useState(false);
+  const [picked, setPicked] = useState(day);
   // On a phone the week scrolls; bring the shown day into view.
   const strip = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -106,24 +107,31 @@ export default function EventDayNav({
           </ol>
           <Arrow day={next} dir="next" />
         </div>
-        <div className="ml-auto flex items-center gap-2 pr-1">
+        <div className="flex flex-wrap items-center gap-2 pr-1 sm:ml-auto">
           {days.length > 0 && (
             <form action="/event/" className="flex items-center">
               <label className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2 py-1.5 text-xs text-zinc-600 focus-within:border-brand-600 dark:border-zinc-700 dark:text-zinc-400">
-                <span>其他日期</span>
+                <span className="whitespace-nowrap">其他日期</span>
                 <input
                   type="date"
                   name="day"
-                  defaultValue={day}
+                  value={picked}
                   min={days[0]}
                   max={days.at(-1)}
-                  onChange={(e) => e.currentTarget.value && e.currentTarget.form?.requestSubmit()}
+                  // Typing a date passes through other valid dates, and a phone's date wheel reports every
+                  // stop, so nothing is sent until Enter or 前往.
+                  onChange={(e) => setPicked(e.currentTarget.value)}
                   className="bg-transparent text-zinc-900 outline-none dark:text-zinc-100 dark:[color-scheme:dark]"
                 />
               </label>
-              <button type="submit" className="sr-only">
-                前往
-              </button>
+              {picked !== '' && picked !== day && (
+                <button
+                  type="submit"
+                  className="ml-1.5 inline-flex min-h-8 shrink-0 items-center rounded-lg bg-brand-700 px-3 text-xs font-medium text-white hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11"
+                >
+                  前往
+                </button>
+              )}
             </form>
           )}
           {hourCount > 1 && (
@@ -132,7 +140,7 @@ export default function EventDayNav({
               aria-expanded={hoursOpen}
               aria-controls="event-day-hours"
               onClick={() => setHoursOpen((o) => !o)}
-              className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs ${
+              className={`flex items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs ${
                 hoursOpen
                   ? 'border-brand-600 text-brand-700 dark:text-brand-400'
                   : 'border-zinc-200 text-zinc-600 hover:text-zinc-900 dark:border-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-100'

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BaselineBar } from '@/components/CampBar';
+import EmptyState from '@/components/EmptyState';
 import EventCard, { type EventTier } from '@/components/EventCard';
 import EventDayNav from '@/components/EventDayNav';
 import { EventIndex, ViewSwitch } from '@/components/EventOverview';
@@ -89,24 +90,18 @@ const previousDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 2
 /** No story on the table: say why that happens and offer the nearest places that have some. */
 function EmptyDay({ day, prev, today }: { day: string; prev: string; today: boolean }) {
   return (
-    <section className="rounded-xl border border-dashed border-zinc-300 px-5 py-8 text-center dark:border-zinc-700">
-      <h2 className="text-lg font-semibold">{today ? '今天還沒有整理出事件' : `${mmdd(day)} 沒有整理出事件`}</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-zinc-600 dark:text-zinc-400">
+    <EmptyState
+      title={today ? '今天還沒有整理出事件' : `${mmdd(day)} 沒有整理出事件`}
+      actions={[
+        { href: dayHref(prev), label: `看前一天（${mmdd(prev)}）的事件` },
+        { href: '/ranking/', label: '看關鍵字排行' },
+      ]}
+    >
+      <p>
         事件是每小時把同時升溫的標籤聚在一起算出來的。
         {today ? '剛過午夜或新聞量少的時段，可能要等一兩個小時才會出現。' : '這一天可能沒有收錄資料，或事件還沒整理完成。'}
       </p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <Link href={dayHref(prev)} className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
-          看前一天（{mmdd(prev)}）的事件
-        </Link>
-        <Link
-          href="/ranking/"
-          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          看關鍵字排行
-        </Link>
-      </div>
-    </section>
+    </EmptyState>
   );
 }
 

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
 import { type MediaPartner, mediaRelations } from '@/lib/media-relations.mts';
@@ -65,7 +66,9 @@ export default function MediaRelations({ data, media, hours }: { data: Similarit
         <span className="text-zinc-600 dark:text-zinc-400">近 {period}</span>
       </div>
       {!data ? (
-        <p className="py-6 leading-6 text-zinc-600 dark:text-zinc-400">媒體關係暫時無法取得，文章仍可正常瀏覽。</p>
+        <div className="mt-3">
+          <LoadFailure title="媒體關係暫時無法載入" detail="文章仍可正常瀏覽。" />
+        </div>
       ) : (
         <>
           <p className="mt-1 leading-5 text-zinc-600 dark:text-zinc-400">

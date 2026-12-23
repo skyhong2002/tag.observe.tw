@@ -1,4 +1,5 @@
 import FilterChips from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import { taipei } from '@/lib/api';
 import { fetchJournalists, INDEX_HOURS } from '@/lib/journalists';
 import JournalistTable from './JournalistTable';
@@ -63,9 +64,7 @@ export default async function JournalistOverview({
           />
         </>
       ) : (
-        <p role="status" className="py-8 text-sm text-zinc-600 dark:text-zinc-400">
-          暫時無法取得記者資料，請稍後重新整理。這不代表沒有具名文章。
-        </p>
+        <LoadFailure noindex title="記者資料暫時無法載入" detail="資料來源沒有回應，不代表沒有具名文章。可以重試一次。" />
       )}
     </div>
   );

@@ -9,29 +9,7 @@ import NewsImage from './NewsImage';
 // Story dates can be old: date with the year, no time (as on TopicCard).
 const taipeiDate = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
 
-export default function TopicPanel({
-  topics,
-  pending = false,
-  onRetry,
-}: {
-  topics: HomeTopicsSummary | null;
-  pending?: boolean;
-  onRetry?: () => void;
-}) {
-  if (!topics)
-    return (
-      <p className={`${styles.notice} ${onRetry ? styles.topicRecoveryNotice : ''}`} role={pending ? 'status' : undefined}>
-        {pending ? '正在重新取得議題…' : '議題資料暫時無法取得。'}
-        {onRetry && (
-          <button type="button" className={styles.rankingRetry} disabled={pending} onClick={onRetry}>
-            重試
-          </button>
-        )}
-        <Link prefetch={false} href="/topic/">
-          查看議題表
-        </Link>
-      </p>
-    );
+export default function TopicPanel({ topics }: { topics: HomeTopicsSummary }) {
   if (topics.latest.length === 0) return <p className={styles.notice}>最近沒有更新的議題。</p>;
   return (
     <ul className={styles.topicList}>

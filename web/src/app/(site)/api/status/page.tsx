@@ -1,4 +1,5 @@
 import { connection } from 'next/server';
+import LoadFailure from '@/components/LoadFailure';
 import PathBreaks from '@/components/PathBreaks';
 import SectionTabs from '@/components/SectionTabs';
 import { API_ORIGIN } from '@/lib/api';
@@ -113,9 +114,12 @@ export default async function ApiStatusPage() {
           </section>
         </>
       ) : (
-        <p className="rounded-xl border border-zinc-300 bg-white p-4 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-          暫時無法取得 API 狀態，請稍後重新整理。
-        </p>
+        <LoadFailure
+          noindex
+          title="暫時無法確認 API 狀態"
+          detail="狀態端點沒有回應，API 本身可能也受影響。可以重試一次，或先看文件。"
+          back={{ href: '/api/', label: '看 API 文件' }}
+        />
       )}
     </div>
   );

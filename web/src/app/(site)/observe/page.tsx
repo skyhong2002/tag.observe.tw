@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import FilterChips from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import MethodLink from '@/components/MethodLink';
 import Sparkline from '@/components/Sparkline';
 import { taipei } from '@/lib/api';
@@ -232,9 +233,7 @@ export default async function ObservePage({ searchParams }: { searchParams: Prom
       />
 
       {!data ? (
-        <p className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-zinc-600 dark:text-zinc-400 dark:border-zinc-700">
-          觀測資料暫時無法取得，請稍後再試。
-        </p>
+        <LoadFailure noindex title="本站流量暫時無法載入" back={{ href: '/crawlers/', label: '看資料蒐集狀態' }} />
       ) : (
         <>
           {data.live && <Live live={data.live} />}

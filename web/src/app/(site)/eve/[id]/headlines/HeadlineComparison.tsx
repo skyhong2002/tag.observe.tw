@@ -1,10 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { type ReactNode, useMemo, useState } from 'react';
 import MediaIcon from '@/components/MediaIcon';
+import SourceLink from '@/components/SourceLink';
 import { eventMediaColumns } from '@/lib/event-headline-picks.mts';
 import type { CompareArticle, HeadlineCamp } from '@/lib/headline-compare.mts';
 import type { GroupHeadlinePart } from '@/lib/headline-group.mts';
+import { articleHref } from '@/lib/reading.mts';
 import styles from './headlines.module.css';
 
 const labels: Record<HeadlineCamp, string> = { blue: '偏藍媒體', green: '偏綠媒體', other: '其他媒體' };
@@ -52,20 +55,34 @@ function HeadlineRow({
         {article.publishedAt && <time dateTime={article.publishedAt}>{time(article.publishedAt)}</time>}
       </div>
       <p className={styles.headline}>
-        <a href={article.url} target="_blank" rel="noopener noreferrer">
+        <Link prefetch={false} href={articleHref(article)}>
           {highlight ? <HighlightedText parts={parts} /> : article.title}
-        </a>
+        </Link>
       </p>
+      <SourceLink url={article.url} showUrl className="!min-h-5 !text-xs" />
       {children}
     </li>
   );
 }
 
-export default function HeadlineComparison({ articles, focus }: { articles: CompareArticle[]; focus: string }) {
+export default function HeadlineComparison({
+  articles,
+  focus,
+  partial = false,
+}: {
+  articles: CompareArticle[];
+  focus: string;
+  /** Only the snapshot's picks, whose outlets' camps were not read. */
+  partial?: boolean;
+}) {
   const [highlight, setHighlight] = useState(true);
   const columns = useMemo(
-    () => eventMediaColumns(articles, focus).sort((a, b) => columnOrder[a.camp] - columnOrder[b.camp]),
-    [articles, focus],
+    () =>
+      eventMediaColumns(articles, focus)
+        // An empty 偏藍 column would say no such outlet reported it.
+        .filter((column) => !partial || column.media.length > 0)
+        .sort((a, b) => columnOrder[a.camp] - columnOrder[b.camp]),
+    [articles, focus, partial],
   );
   const selected = columns.reduce((n, c) => n + c.media.length, 0);
   return (
@@ -76,14 +93,14 @@ export default function HeadlineComparison({ articles, focus }: { articles: Comp
         </h2>
         <label className={styles.toggle}>
           <input type="checkbox" checked={highlight} onChange={(e) => setHighlight(e.target.checked)} />
-          Highlight 差異
+          標出用詞差異
         </label>
       </div>
-      <div className={styles.columns}>
+      <div className={styles.columns} style={partial ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
         {columns.map(({ camp, media }) => (
           <section key={camp} className={styles.column} data-camp={camp} aria-labelledby={`camp-${camp}`}>
             <header className={styles.campHeading}>
-              <h3 id={`camp-${camp}`}>{labels[camp]}</h3>
+              <h3 id={`camp-${camp}`}>{partial ? '尚未分類的媒體' : labels[camp]}</h3>
               <span>{media.length} 家</span>
             </header>
             <ul className={styles.picks}>

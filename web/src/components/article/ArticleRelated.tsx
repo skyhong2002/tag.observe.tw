@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
 import { taipei } from '@/lib/api';
@@ -94,11 +95,7 @@ export default function ArticleRelated({
       {similar}
       <RelatedList id="related-other" title="其他媒體的相關報導" items={data?.otherMedia ?? []} />
       <RelatedList id="related-same" title={`${mediaTitle}的其他相關報導`} items={data?.sameMedia ?? []} />
-      {!data && (
-        <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
-          暫時無法取得延伸閱讀，請稍後重新整理。
-        </p>
-      )}
+      {!data && <LoadFailure title="延伸閱讀暫時無法載入" detail="文章本身不受影響。" />}
       {nothingRelated && (
         <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
           {data.tags.length ? `前後 ${days} 天內沒有找到同一題的其他報導。` : '這篇沒有關鍵字，無法找出同一題的其他報導。'}

@@ -24,6 +24,7 @@ import type { MediaContent } from '@/lib/article-content';
 import { mediaNames } from '@/lib/media-names.mts';
 import { loadMediaKeywords, loadMediaProfile, mediaReference, profileStatus } from '@/lib/media-profile';
 import { trafficNumber } from '@/lib/media-traffic.mts';
+import { PageDataError } from '@/lib/pages';
 import { type ReadingParams, readingQuery, withReadingQuery } from '@/lib/reading.mts';
 import { canonicalQuery, pageMetadata, pageSchema } from '@/lib/seo.mts';
 import { fetchSimilarity } from '@/lib/similarity';
@@ -99,7 +100,7 @@ export default async function MediaPage({
   ]);
   if (res?.status === 400) notFound();
   if (res?.status === 404) return <SourceProfile media={media} query={Object.fromEntries(query)} />;
-  if (!res?.ok) return <p className="py-8 text-zinc-600 dark:text-zinc-400">暫時無法取得文章，請稍後重新整理。</p>;
+  if (!res?.ok) throw new PageDataError(`Articles of ${media}`);
   const data = (await res.json()) as MediaContent;
   const discovery = data.sourceKind === 'discovery';
   const base = `/media/${encodeURIComponent(media)}/`;

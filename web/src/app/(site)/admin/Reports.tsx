@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import EmptyState from '@/components/EmptyState';
 import FilterButtons from '@/components/FilterButtons';
 import SourceLink from '@/components/SourceLink';
-import { adminFetch, note } from './AdminGate';
+import { useLoad } from '@/lib/use-load';
+import { adminFetch } from './AdminGate';
+import AdminLoad from './AdminLoad';
 
 // Readers' corrections (POST /auth/me/reports), newest open ones first.
 // 套用 writes the suggested tags through the same endpoint as /admin/media/,
@@ -26,22 +29,15 @@ type Report = {
 const KIND: Record<Report['kind'], string> = { tags: '標籤', byline: '署名', media: '媒體歸屬', other: '其他' };
 const STATUS: Record<Status, string> = { open: '待處理', accepted: '已採納', rejected: '未採納' };
 const when = (iso: string) => new Date(iso).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'medium', timeStyle: 'short' });
-const button = 'min-h-8 rounded-full border border-zinc-300 px-3 text-xs hover:border-brand-600 disabled:opacity-50 dark:border-zinc-700';
+const button =
+  'min-h-8 rounded-full border border-zinc-300 px-3 text-xs hover:border-brand-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:border-zinc-700';
 
 export default function Reports() {
   const [status, setStatus] = useState<Status>('open');
-  const [data, setData] = useState<{ open: number; reports: Report[] } | null>(null);
-  const [error, setError] = useState('');
-  const load = useCallback(
-    (s: Status) =>
-      adminFetch<{ open: number; reports: Report[] }>(`/auth/admin/reports?status=${s}`)
-        .then(setData)
-        .catch((e: Error) => setError(e.message)),
-    [],
+  // Each status is its own read, so one that failed says nothing about the others.
+  const { data, error, reload } = useLoad(status, () =>
+    adminFetch<{ open: number; reports: Report[] }>(`/auth/admin/reports?status=${status}`),
   );
-  useEffect(() => {
-    load(status);
-  }, [status, load]);
   return (
     <section>
       <FilterButtons
@@ -50,16 +46,19 @@ export default function Reports() {
         value={status}
         onChange={setStatus}
       />
-      {error ? (
-        <p className={note}>{error}</p>
-      ) : !data ? (
-        <p className={note}>載入中…</p>
+      {data && error && <AdminLoad what="最新的回報" error={error} retry={reload} />}
+      {!data ? (
+        <AdminLoad what={`${STATUS[status]}的回報`} error={error} retry={reload} />
       ) : !data.reports.length ? (
-        <p className={note}>沒有{STATUS[status]}的回報。</p>
+        <div className="mt-4">
+          <EmptyState title={`沒有${STATUS[status]}的回報`}>
+            <p>讀者在文章頁按「回報錯誤」送出後會出現在「待處理」。</p>
+          </EmptyState>
+        </div>
       ) : (
         <ul className="mt-3 divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white text-sm dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
           {data.reports.map((r) => (
-            <ReportRow key={r.id} report={r} onDone={() => load(status)} />
+            <ReportRow key={r.id} report={r} onDone={() => void reload()} />
           ))}
         </ul>
       )}
@@ -154,7 +153,11 @@ function ReportRow({ report: r, onDone }: { report: Report; onDone: () => void }
           </button>
         </div>
       )}
-      {error && <p className="text-xs text-red-700 dark:text-red-400">{error}</p>}
+      {error && (
+        <p role="alert" className="text-xs text-red-700 dark:text-red-400">
+          {error}
+        </p>
+      )}
     </li>
   );
 }

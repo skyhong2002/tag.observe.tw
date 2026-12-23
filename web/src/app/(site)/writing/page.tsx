@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LoadFailure from '@/components/LoadFailure';
 import MethodLink from '@/components/MethodLink';
 import SectionTabs from '@/components/SectionTabs';
 import Sparkline from '@/components/Sparkline';
@@ -60,7 +61,7 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
       </header>
 
       {!overview || !totals ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">暫時無法取得統計，請稍後重新整理。</p>
+        <LoadFailure noindex title="統計暫時無法載入" />
       ) : (
         <>
           <section aria-label="總覽" className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
@@ -201,7 +202,11 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
             '最新的在前；點上方的標籤、媒體或發言者可以篩選。'
           )}
         </p>
-        <WritingList articles={list?.articles ?? []} />
+        {list ? (
+          <WritingList articles={list.articles} />
+        ) : (
+          <LoadFailure title="報導清單暫時無法載入" detail="資料來源沒有回應，不代表沒有符合條件的報導。可以重試一次。" />
+        )}
         {list?.next && (
           <p className="pt-2 text-sm">
             <Link

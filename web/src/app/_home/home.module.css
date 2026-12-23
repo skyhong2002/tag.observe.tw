@@ -298,7 +298,14 @@
 
 /* The volume summary follows the main content, before the footer. */
 .band + .campShare { margin-top: 28px; }
-.rankingRetry { margin-top: 8px; color: var(--accent); cursor: pointer; }
+.recovery p + p { display: flex; flex-wrap: wrap; align-items: center; justify-content: inherit; gap: 0 12px; }
+.recovery a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+.empty .recovery { padding: 0; border: 0; background: none; margin: 0; }
+.empty .recovery p { margin: 0; }
+.empty .recovery p + p { justify-content: center; }
+.campShareStatus .recovery { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 0; border: 0; background: none; margin: 0; }
+.rankingRetry { margin-top: 0; color: var(--accent); cursor: pointer; }
+.rankingRetry:focus-visible, .recovery a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rankingRetry:disabled { opacity: .6; cursor: wait; }
 
 /* Reserve space only while the directory loads; loaded content sets its own height. */

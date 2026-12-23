@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TagAvatar } from '@/components/TagPerson';
+import { asRequestError, type RequestError } from '@/lib/request';
 import AdminGate, { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 
 // Person tags matched to Wikidata, each with up to three sketch candidates
 // scored from Commons photos (docs/tag-avatars.md). The best is shown
@@ -57,7 +59,7 @@ function Review() {
   const [status, setStatus] = useState<Status>('review');
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState<Page | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<RequestError | null>(null);
   // /admin/avatars/?tag=… (the tag page's 「換圖」 link) shows that one person.
   const [only, setOnly] = useState('');
   useEffect(() => {
@@ -68,21 +70,25 @@ function Review() {
   const load = useCallback(() => {
     const id = ++latest.current;
     const q = only ? `tag=${encodeURIComponent(only)}` : `status=${status}&offset=${offset}`;
-    adminFetch<Page>(`/auth/admin/avatars?${q}`)
+    return adminFetch<Page>(`/auth/admin/avatars?${q}`)
       .then((p) => {
         if (id !== latest.current) return;
         setPage(p);
-        setError('');
+        setError(null);
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: unknown) => {
+        if (id === latest.current) setError(asRequestError(e));
+      });
   }, [status, offset, only]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
   const choose = async (tag: string, rank: number | null) => {
     try {
       await adminFetch(`/auth/admin/avatars/${encodeURIComponent(tag)}`, { method: 'PUT', body: { rank } });
       load();
     } catch (e) {
-      setError((e as Error).message);
+      setError(asRequestError(e));
     }
   };
   return (
@@ -105,9 +111,13 @@ function Review() {
           </button>
         ))}
       </div>
-      {error && <p className="mt-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
+      {page && error && (
+        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
+          {error.message}
+        </p>
+      )}
       {!page ? (
-        <p className={note}>載入中…</p>
+        <AdminLoad what="人物標籤的配圖" error={error} retry={load} />
       ) : !page.people.length ? (
         <p className={note}>沒有標籤。</p>
       ) : (

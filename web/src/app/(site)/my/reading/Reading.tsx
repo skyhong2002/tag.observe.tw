@@ -1,10 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CAMP_FILL, CAMP_LABEL } from '@/components/CampBar';
-import { prefs, readerFetch, savePrefs, when } from '@/lib/reader';
-import { button, card, note, primary } from '../ReaderGate';
+import EmptyState from '@/components/EmptyState';
+import ErrorState from '@/components/ErrorState';
+import { readerFetch, savePrefs, when } from '@/lib/reader';
+import { asRequestError } from '@/lib/request';
+import { useLoad } from '@/lib/use-load';
+import { button, card, Loading, primary } from '../ReaderGate';
 
 type Camp = 'blue' | 'green' | 'other';
 type Report = {
@@ -24,40 +28,35 @@ const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100)
 // 閱讀報告: opt-in. Only articles opened on this site (/article/<id>/) while
 // signed in are counted; turning it off deletes the record (app/src/reader/routes.ts).
 export default function Reading() {
-  const saved = prefs.useValue();
-  const [report, setReport] = useState<Report | null>(null);
+  const { data: report, error, reload } = useLoad('report', () => readerFetch<Report>('/auth/me/history/report'));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const load = useCallback(
-    () =>
-      readerFetch<Report>('/auth/me/history/report')
-        .then(setReport)
-        .catch((e: Error) => setError(e.message)),
-    [],
-  );
-  useEffect(() => {
-    load();
-  }, [load]);
-  const toggle = async (on: boolean) => {
-    if (!on && !confirm('關閉後會刪除目前所有閱讀紀錄，確定嗎？')) return;
+  /** Why the last button did nothing; the report itself stays. */
+  const [problem, setProblem] = useState('');
+  const run = async (what: string, action: () => Promise<unknown>) => {
     setBusy(true);
+    setProblem('');
     try {
-      await savePrefs({ history: on });
-      await load();
+      await action();
+      await reload();
     } catch (err) {
-      setError((err as Error).message);
+      setProblem(`${what}。${asRequestError(err).message}`);
     } finally {
       setBusy(false);
     }
   };
+  const toggle = async (on: boolean) => {
+    if (!on && !confirm('關閉後會刪除目前所有閱讀紀錄，確定嗎？')) return;
+    await run(on ? '閱讀紀錄沒有開啟' : '閱讀紀錄沒有關閉，紀錄也還在', () => savePrefs({ history: on }));
+  };
   const clear = async () => {
     if (!confirm('刪除所有閱讀紀錄？閱讀報告會從零開始。')) return;
-    await readerFetch('/auth/me/history', { method: 'DELETE' }).catch((e: Error) => setError(e.message));
-    await load();
+    await run('閱讀紀錄沒有清除', () => readerFetch('/auth/me/history', { method: 'DELETE' }));
   };
-  if (error) return <p className={note}>{error}</p>;
-  if (!report || saved === undefined) return <p className={note}>載入中…</p>;
-  const on = Boolean(saved?.history);
+  // An expired session is explained by the card above (ReaderGate).
+  if (!report && error)
+    return error.status === 401 ? null : <ErrorState inline title="閱讀報告暫時無法載入" error={error} retry={reload} />;
+  if (!report) return <Loading />;
+  const on = report.enabled;
   const top = report.media[0]?.count ?? 1;
   return (
     <div className="space-y-8">
@@ -83,9 +82,19 @@ export default function Reading() {
             </button>
           )}
         </div>
+        {problem && (
+          <p role="alert" className="mt-3 text-red-700 dark:text-red-400">
+            {problem}
+          </p>
+        )}
       </section>
 
-      {on && !report.total && <p className={note}>還沒有紀錄。之後在本站打開文章頁，就會出現在這裡。</p>}
+      {error && error.status !== 401 && <ErrorState inline title="報告沒有更新，下面是稍早的內容" error={error} retry={reload} />}
+      {on && !report.total && (
+        <EmptyState title="還沒有紀錄" actions={[{ href: '/article/', label: '看最新文章' }]}>
+          <p>之後登入時在本站打開文章頁，就會出現在這裡。</p>
+        </EmptyState>
+      )}
       {report.total > 0 && (
         <>
           <section>

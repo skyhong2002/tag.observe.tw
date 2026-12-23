@@ -4,7 +4,8 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { fetchTagSuggestions } from '@/components/FormSuggestInput';
 import SuggestInput, { type Suggestion } from '@/components/SuggestInput';
 import type { TagRelationType } from '@/lib/api';
-import { loginHref, useSession } from '@/lib/session';
+import { asRequestError, requestError } from '@/lib/request';
+import { expireSession, loginHref, reloadSession, useSession } from '@/lib/session';
 
 const field = 'mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700';
 const pill = 'min-h-9 flex-1 rounded-full border px-2 text-sm disabled:opacity-50';
@@ -41,14 +42,14 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
       .catch(() => {});
   }, []);
   const suggest = useCallback(
-    async (typed: string, signal: AbortSignal, partial: (items: Suggestion[]) => void) => {
+    async (typed: string, _signal: AbortSignal, partial: (items: Suggestion[]) => void) => {
       const needle = typed.toLocaleLowerCase();
       const categories = groups
         .filter((g) => g.label.toLocaleLowerCase().includes(needle))
         .slice(0, 4)
         .map((g) => ({ key: `group:${g.label}`, label: g.label, hint: '分類' }));
       partial(categories);
-      const tags = await fetchTagSuggestions(typed, signal);
+      const tags = await fetchTagSuggestions(typed);
       return [
         ...categories,
         ...tags
@@ -80,7 +81,8 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
         body: JSON.stringify({ type, target: normalized, ...(reason.trim() ? { reason: reason.trim() } : {}) }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error ?? `送出失敗（${response.status}）`);
+      if (response.status === 401) expireSession();
+      if (!response.ok) throw requestError(response.status, body.error);
       if (!live.current) return;
       setMessage(
         body.status === 'revoked'
@@ -97,7 +99,7 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
       setReason('');
       onDone?.();
     } catch (err) {
-      if (live.current) setError((err as Error).message);
+      if (live.current) setError(`沒有送出。${asRequestError(err).message}`);
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);
@@ -113,15 +115,26 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
       <h2 className="text-base font-semibold">加一個</h2>
       {!session ? (
         <p role="status">正在確認登入狀態…</p>
+      ) : session.unknown ? (
+        <p>
+          伺服器沒有回應，暫時無法確認你是否已登入。
+          <button
+            type="button"
+            onClick={() => void reloadSession()}
+            className="ml-1 inline-flex min-h-11 items-center text-brand-700 underline dark:text-brand-400"
+          >
+            再確認一次
+          </button>
+        </p>
       ) : !session.enabled ? (
-        <p>登入功能暫時無法使用。</p>
+        <p>登入功能尚未開放。</p>
       ) : !session.user ? (
         <p className="pb-2 text-zinc-600 dark:text-zinc-400">
           <a
             href={loginHref(`/tag/${encodeURIComponent(tag)}/relations/`)}
             className="inline-flex min-h-11 items-center text-brand-700 underline dark:text-brand-400"
           >
-            登入
+            {session.expired ? '登入已過期，重新登入' : '登入'}
           </a>
           後可以回答問題，或提出新的分類、相關詞或別名。
         </p>
@@ -137,7 +150,7 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
                 setTarget(picked.label);
                 setType(picked.key.startsWith('group:') ? 'is-a' : 'related');
               }}
-              delay={200}
+              delay={300}
               required
               maxLength={120}
               className={field}

@@ -63,7 +63,7 @@ export default async function HeadlineSidebar({ query }: { query: string }) {
       {!events.length && (
         <p className={styles.notice}>
           {data.unavailable || data.failed
-            ? '標題對照暫時無法取得，請稍後再試。'
+            ? '標題對照暫時無法取得，可以先到事件頁看各家標題。'
             : query
               ? '目前沒有符合搜尋的政治標題對照。'
               : '目前沒有足夠的藍綠相近報導可供對照。'}

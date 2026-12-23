@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import CountryFlag from '@/components/CountryFlag';
+import EmptyState from '@/components/EmptyState';
 import FilterChips from '@/components/FilterChips';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
@@ -11,6 +12,7 @@ import SortIndicator from '@/components/SortIndicator';
 import TableScroller from '@/components/TableScroller';
 import { API_ORIGIN, taipei } from '@/lib/api';
 import { trafficNumber } from '@/lib/media-traffic.mts';
+import { PageDataError } from '@/lib/pages';
 import { pageMetadata } from '@/lib/seo.mts';
 import { table } from '@/lib/table-styles';
 import { shortMonth, type TaiwanReaders } from '@/lib/traffic-comparison.mts';
@@ -204,13 +206,7 @@ export default async function MediaStatsPage({
     fetch(`${API_ORIGIN}/api/v1/media-stats`, { next: { revalidate } }).catch(() => null),
     loadTaiwanReaders().catch(() => ({}) as Record<string, TaiwanReaders>),
   ]);
-  if (!res?.ok)
-    return (
-      <>
-        <SectionTabs here="/media/" />
-        <p className="text-zinc-600 dark:text-zinc-400">媒體統計目前無法取得。</p>
-      </>
-    );
+  if (!res?.ok) throw new PageDataError('Media statistics');
   const data = (await res.json()) as Stats;
   const sort: SortKey = (sp.sort && sp.sort in SORTS ? sp.sort : 'last24h') as SortKey;
   const dir = sp.dir === 'asc' || sp.dir === 'desc' ? sp.dir : ASC_FIRST.has(sort) ? 'asc' : 'desc';
@@ -243,6 +239,12 @@ export default async function MediaStatsPage({
     const c = typeof x === 'string' ? collator.compare(x, y as string) : x - (y as number);
     return (dir === 'asc' ? c : -c) || b.last24h - a.last24h || a.media.localeCompare(b.media);
   });
+  const chosen = [
+    camp && CAMPS[camp].label,
+    scope && scopes.find(([key]) => key === scope)?.[1],
+    status && STATUS[status].label,
+    tag && carried.get(tag)?.label,
+  ].filter(Boolean);
   const max = Math.max(1, ...rows.map((r) => r.last24h));
   const link = (patch: Record<string, string | null>) => {
     const q = new URLSearchParams();
@@ -371,127 +373,136 @@ export default async function MediaStatsPage({
           </details>
         )}
       </div>
-      <TableScroller card label="媒體與文章數表格，可左右捲動">
-        <table className="w-full min-w-[60rem] text-sm">
-          <thead className="bg-zinc-50 text-left text-xs text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
-            <tr>
-              <Th col="name" label="媒體" className={table.leadHead} />
-              <Th col="scope" label="範圍" />
-              <Th col="camp" label="傾向" />
-              <Th col="today" label="今日" className="text-right" />
-              <Th col="last24h" label="24 小時" className="min-w-36" />
-              <Th col="last7d" label="7 天" className="text-right" />
-              <Th
-                col="readers"
-                label="台灣月造訪"
-                className="text-right"
-                title={`Similarweb ${readersMonth ? shortMonth(readersMonth) : '最新一期'} 月造訪次數 × 台灣占比（估算）`}
-              />
-              <Th
-                col="perArticle"
-                label="每篇分攤造訪"
-                // Shown from 1536 px up, with 語言 and 抓取: at 1440 the table then fits the column without a sideways scroll.
-                className="hidden text-right 2xl:table-cell"
-                title="台灣月造訪 ÷ 當月發稿量（news sitemap 與本站收錄取大者）；含首頁與舊文，是指數不是讀者數"
-              />
-              <Th col="category" label="標籤" />
-              <Th col="language" label="語言" className="hidden 2xl:table-cell" />
-              <Th col="tagged" label="標籤率" className="text-right" />
-              <Th col="latest" label="最新文章" />
-              <Th col="schedule" label="抓取" className="hidden 2xl:table-cell" />
-              <Th col="status" label="狀態" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-            {rows.map((r) => (
-              <tr key={r.media} className={table.row}>
-                <td className={table.lead}>
-                  {/* Capped on desktop too, so the table fits the 1280 px column at 1440; long names truncate (full name in title). */}
-                  <div className={`${table.leadBox} sm:max-w-44`}>
-                    <MediaHoverLink
-                      media={r.media}
-                      icon={false}
-                      title={r.title}
-                      className="flex min-w-0 items-center gap-2 whitespace-nowrap font-medium hover:underline"
-                    >
-                      <MediaIcon media={r.media} size={16} />
-                      <span className={table.leadText}>{r.title}</span>
-                    </MediaHoverLink>
-                  </div>
-                </td>
-                <td className={`${table.cell} whitespace-nowrap`} title={r.scope?.coverage ?? r.country}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CountryFlag code={r.countryCode} country={r.country} />
-                    {r.scope?.scopeLabel ?? r.country}
-                  </span>
-                </td>
-                <td className={`${table.cell} whitespace-nowrap`}>
-                  {campBadge(r) ? (
-                    <span className={campChip[r.camp as keyof typeof campChip]}>{campBadge(r)?.short}</span>
-                  ) : (
-                    <span className="text-zinc-600 dark:text-zinc-400">—</span>
-                  )}
-                </td>
-                <td className={table.num}>{r.today.toLocaleString()}</td>
-                <td
-                  className={table.cell}
-                  title={`${r.title}：24 小時 ${r.last24h.toLocaleString()} 篇${r.pendingDate ? `，另 ${r.pendingDate} 篇發布時間待確認` : ''}`}
-                >
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 flex-1" aria-hidden>
-                      {r.last24h > 0 && (
-                        <div
-                          className="h-2 rounded-r bg-brand-700 dark:bg-brand-600"
-                          style={{ width: `${Math.max(1.5, (r.last24h / max) * 100)}%` }}
-                        />
-                      )}
-                    </div>
-                    <span className="w-14 text-right tabular-nums">{r.last24h.toLocaleString()}</span>
-                  </div>
-                </td>
-                <SevenDayCell value={r.last7d} since={r.collectingSince} partial={partialWeek(r)} />
-                <td
-                  className={`${table.num} whitespace-nowrap ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
-                  title={r.readers?.title}
-                >
-                  {r.readers ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.visits)}` : '—'}
-                </td>
-                <td
-                  className={`${table.num} hidden 2xl:table-cell whitespace-nowrap ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
-                  title={r.readers?.perArticle?.title ?? r.readers?.perArticleNote}
-                >
-                  {r.readers?.perArticle ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.perArticle.visits)}` : '—'}
-                </td>
-                <td className={`${table.cell} whitespace-nowrap`}>
-                  {r.labels.length || r.sourceKind === 'discovery' ? (
-                    <span className="flex gap-1">
-                      {r.sourceKind === 'discovery' && <span className={discoveryBadge}>發現來源</span>}
-                      {r.labels.map(({ key, label }) => (
-                        <span key={key} className={tagChip}>
-                          {label}
-                        </span>
-                      ))}
-                    </span>
-                  ) : (
-                    <span className="text-zinc-600 dark:text-zinc-400">—</span>
-                  )}
-                </td>
-                <td className={`${table.cell} hidden 2xl:table-cell whitespace-nowrap`}>{r.scope?.languageLabel ?? '—'}</td>
-                <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{pct(r.taggedShare24h)}</td>
-                <td className={`${table.cell} whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400`}>
-                  {r.lastArticle ? taipei(r.lastArticle) : '—'}
-                </td>
-                <td className={`${table.cell} hidden 2xl:table-cell whitespace-nowrap text-zinc-600 dark:text-zinc-400`}>
-                  {scheduleLabel(r.schedule)}
-                </td>
-                <td className={table.cell}>
-                  <StatusBadge status={r.status} />
-                </td>
+      {rows.length === 0 ? (
+        <EmptyState
+          title="沒有同時符合這些條件的媒體"
+          actions={[{ href: link({ camp: null, scope: null, status: null, tag: null }), label: '清除篩選' }]}
+        >
+          <p>目前條件：{chosen.join('、') || '不限'}。各組篩選要同時符合，拿掉其中一個就可能找到。</p>
+        </EmptyState>
+      ) : (
+        <TableScroller card label="媒體與文章數表格，可左右捲動">
+          <table className="w-full min-w-[60rem] text-sm">
+            <thead className="bg-zinc-50 text-left text-xs text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
+              <tr>
+                <Th col="name" label="媒體" className={table.leadHead} />
+                <Th col="scope" label="範圍" />
+                <Th col="camp" label="傾向" />
+                <Th col="today" label="今日" className="text-right" />
+                <Th col="last24h" label="24 小時" className="min-w-36" />
+                <Th col="last7d" label="7 天" className="text-right" />
+                <Th
+                  col="readers"
+                  label="台灣月造訪"
+                  className="text-right"
+                  title={`Similarweb ${readersMonth ? shortMonth(readersMonth) : '最新一期'} 月造訪次數 × 台灣占比（估算）`}
+                />
+                <Th
+                  col="perArticle"
+                  label="每篇分攤造訪"
+                  // Shown from 1536 px up, with 語言 and 抓取: at 1440 the table then fits the column without a sideways scroll.
+                  className="hidden text-right 2xl:table-cell"
+                  title="台灣月造訪 ÷ 當月發稿量（news sitemap 與本站收錄取大者）；含首頁與舊文，是指數不是讀者數"
+                />
+                <Th col="category" label="標籤" />
+                <Th col="language" label="語言" className="hidden 2xl:table-cell" />
+                <Th col="tagged" label="標籤率" className="text-right" />
+                <Th col="latest" label="最新文章" />
+                <Th col="schedule" label="抓取" className="hidden 2xl:table-cell" />
+                <Th col="status" label="狀態" />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableScroller>
+            </thead>
+            <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              {rows.map((r) => (
+                <tr key={r.media} className={table.row}>
+                  <td className={table.lead}>
+                    {/* Capped on desktop too, so the table fits the 1280 px column at 1440; long names truncate (full name in title). */}
+                    <div className={`${table.leadBox} sm:max-w-44`}>
+                      <MediaHoverLink
+                        media={r.media}
+                        icon={false}
+                        title={r.title}
+                        className="flex min-w-0 items-center gap-2 whitespace-nowrap font-medium hover:underline"
+                      >
+                        <MediaIcon media={r.media} size={16} />
+                        <span className={table.leadText}>{r.title}</span>
+                      </MediaHoverLink>
+                    </div>
+                  </td>
+                  <td className={`${table.cell} whitespace-nowrap`} title={r.scope?.coverage ?? r.country}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <CountryFlag code={r.countryCode} country={r.country} />
+                      {r.scope?.scopeLabel ?? r.country}
+                    </span>
+                  </td>
+                  <td className={`${table.cell} whitespace-nowrap`}>
+                    {campBadge(r) ? (
+                      <span className={campChip[r.camp as keyof typeof campChip]}>{campBadge(r)?.short}</span>
+                    ) : (
+                      <span className="text-zinc-600 dark:text-zinc-400">—</span>
+                    )}
+                  </td>
+                  <td className={table.num}>{r.today.toLocaleString()}</td>
+                  <td
+                    className={table.cell}
+                    title={`${r.title}：24 小時 ${r.last24h.toLocaleString()} 篇${r.pendingDate ? `，另 ${r.pendingDate} 篇發布時間待確認` : ''}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 flex-1" aria-hidden>
+                        {r.last24h > 0 && (
+                          <div
+                            className="h-2 rounded-r bg-brand-700 dark:bg-brand-600"
+                            style={{ width: `${Math.max(1.5, (r.last24h / max) * 100)}%` }}
+                          />
+                        )}
+                      </div>
+                      <span className="w-14 text-right tabular-nums">{r.last24h.toLocaleString()}</span>
+                    </div>
+                  </td>
+                  <SevenDayCell value={r.last7d} since={r.collectingSince} partial={partialWeek(r)} />
+                  <td
+                    className={`${table.num} whitespace-nowrap ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
+                    title={r.readers?.title}
+                  >
+                    {r.readers ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.visits)}` : '—'}
+                  </td>
+                  <td
+                    className={`${table.num} hidden 2xl:table-cell whitespace-nowrap ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
+                    title={r.readers?.perArticle?.title ?? r.readers?.perArticleNote}
+                  >
+                    {r.readers?.perArticle ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.perArticle.visits)}` : '—'}
+                  </td>
+                  <td className={`${table.cell} whitespace-nowrap`}>
+                    {r.labels.length || r.sourceKind === 'discovery' ? (
+                      <span className="flex gap-1">
+                        {r.sourceKind === 'discovery' && <span className={discoveryBadge}>發現來源</span>}
+                        {r.labels.map(({ key, label }) => (
+                          <span key={key} className={tagChip}>
+                            {label}
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-600 dark:text-zinc-400">—</span>
+                    )}
+                  </td>
+                  <td className={`${table.cell} hidden 2xl:table-cell whitespace-nowrap`}>{r.scope?.languageLabel ?? '—'}</td>
+                  <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{pct(r.taggedShare24h)}</td>
+                  <td className={`${table.cell} whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400`}>
+                    {r.lastArticle ? taipei(r.lastArticle) : '—'}
+                  </td>
+                  <td className={`${table.cell} hidden 2xl:table-cell whitespace-nowrap text-zinc-600 dark:text-zinc-400`}>
+                    {scheduleLabel(r.schedule)}
+                  </td>
+                  <td className={table.cell}>
+                    <StatusBadge status={r.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroller>
+      )}
     </div>
   );
 }

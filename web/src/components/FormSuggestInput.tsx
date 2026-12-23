@@ -5,6 +5,7 @@ import { type Ref, useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import MediaIcon from '@/components/MediaIcon';
 import SuggestInput, { type Suggestion } from '@/components/SuggestInput';
+import { SUGGEST_DELAY_MS, suggestJson } from '@/lib/suggest-request';
 
 // SuggestInput for plain GET forms rendered by server components, which cannot
 // hand a suggest function across the client boundary. `source` names where the
@@ -25,26 +26,20 @@ export type SuggestSource =
 const tagHref = (tag: string) => `/tag/${encodeURIComponent(tag)}/`;
 const includes = (text: string, typed: string) => text.toLocaleLowerCase().includes(typed.toLocaleLowerCase());
 
-async function json<T>(path: string, signal: AbortSignal): Promise<T | null> {
-  const response = await fetch(path, { signal });
-  return response.ok ? ((await response.json()) as T) : null;
-}
-
 /** Keyword matches with their 14-day article counts, for client components. */
-export async function fetchTagSuggestions(typed: string, signal: AbortSignal) {
-  const data = await json<{ tags: Array<{ tag: string; articles: number }> }>(
+export async function fetchTagSuggestions(typed: string) {
+  const data = await suggestJson<{ tags: Array<{ tag: string; articles: number }> }>(
     `/api/v1/tags/suggest?${new URLSearchParams({ q: typed })}`,
-    signal,
   );
-  return data?.tags ?? [];
+  return data.tags ?? [];
 }
 
-async function suggestionsFor(source: SuggestSource, typed: string, signal: AbortSignal): Promise<SuggestItem[]> {
+async function suggestionsFor(source: SuggestSource, typed: string): Promise<SuggestItem[]> {
   if (source.kind === 'list')
     return source.items.filter((item) => includes(item.value, typed) || (item.label !== undefined && includes(item.label, typed)));
   if (source.kind === 'tags') {
     const local = (source.local ?? []).filter((tag) => includes(tag, typed));
-    const remote = local.length >= 8 ? [] : await fetchTagSuggestions(typed, signal);
+    const remote = local.length >= 8 ? [] : await fetchTagSuggestions(typed);
     const counts = new Map(remote.map((row) => [row.tag, row.articles]));
     const seen = new Set(local);
     return [...local, ...[...counts.keys()].filter((tag) => !seen.has(tag))].map((tag) => ({
@@ -54,20 +49,19 @@ async function suggestionsFor(source: SuggestSource, typed: string, signal: Abor
     }));
   }
   if (source.kind === 'credits') {
-    const data = await json<{ bylines: Array<{ name: string; articles: number; outlets: Array<{ media: string; name: string }> }> }>(
+    const data = await suggestJson<{ bylines: Array<{ name: string; articles: number; outlets: Array<{ media: string; name: string }> }> }>(
       `/api/v1/bylines?${new URLSearchParams({ q: typed, hours: String(source.hours ?? 168) })}`,
-      signal,
     );
-    return (data?.bylines ?? []).map((entry) => ({
+    return (data.bylines ?? []).map((entry) => ({
       value: entry.name,
       media: entry.outlets[0]?.media,
       hint: `${entry.outlets[0]?.name ?? ''} ${entry.articles.toLocaleString('zh-TW')} 篇`,
     }));
   }
-  const data = await json<{
+  const data = await suggestJson<{
     topics: Array<{ id: string; title: string | null; media: string; mediaTitle: string; kind?: string }>;
-  }>(`/api/v1/topics?${new URLSearchParams({ kind: source.topicKind, q: typed })}`, signal);
-  return (data?.topics ?? []).flatMap((topic) =>
+  }>(`/api/v1/topics?${new URLSearchParams({ kind: source.topicKind, q: typed })}`);
+  return (data.topics ?? []).flatMap((topic) =>
     topic.title
       ? [
           {
@@ -115,8 +109,8 @@ export default function FormSuggestInput({
   // Server components rebuild `source` on every render; key the callback on its contents.
   const sourceKey = JSON.stringify(source);
   const suggest = useCallback(
-    async (typed: string, signal: AbortSignal): Promise<Suggestion[]> => {
-      const found = await suggestionsFor(JSON.parse(sourceKey) as SuggestSource, typed, signal);
+    async (typed: string): Promise<Suggestion[]> => {
+      const found = await suggestionsFor(JSON.parse(sourceKey) as SuggestSource, typed);
       items.current = new Map(found.map((item) => [item.href ?? item.value, item]));
       return found.map((item) => ({
         key: item.href ?? item.value,
@@ -138,7 +132,7 @@ export default function FormSuggestInput({
       value={text}
       onValueChange={setText}
       suggest={suggest}
-      delay={remote ? 150 : 0}
+      delay={remote ? SUGGEST_DELAY_MS : 0}
       wrapperClassName={wrapperClassName}
       onKeyDown={(event) => {
         if (event.key === 'Escape') onEscape?.();

@@ -1,7 +1,9 @@
 'use client';
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 
 // Tag groups (docs/tag-groups.md): look a tag up and tick its groups, or
 // open a group and confirm or reject what the rules filed there, rename it,
@@ -81,16 +83,13 @@ export default function TagGroupEditor({ initialTag = '' }: { initialTag?: strin
 function Editor({ initialTag }: { initialTag: string }) {
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [groups, setGroups] = useState<Group[] | null>(null);
+  const list = useLoad('groups', () => adminFetch<{ groups: Group[] }>('/auth/admin/tag-groups').then((r) => r.groups));
+  const groups = list.data ?? null;
+  const loadGroups = () => void list.reload();
+  /** Why the last change was not made. */
   const [error, setError] = useState('');
   const tag = initialTag;
   const [groupId, setGroupId] = useState<number | null>(null);
-  const loadGroups = useCallback(() => {
-    adminFetch<{ groups: Group[] }>('/auth/admin/tag-groups')
-      .then((r) => setGroups(r.groups))
-      .catch((e: Error) => setError(e.message));
-  }, []);
-  useEffect(loadGroups, [loadGroups]);
   const decide = async (group: number, name: string, status: 'confirmed' | 'rejected') => {
     if (saving.current) return false;
     saving.current = true;
@@ -110,8 +109,13 @@ function Editor({ initialTag }: { initialTag: string }) {
   };
   return (
     <fieldset disabled={busy} aria-label="分類管理" className="min-w-0">
-      {error && <p className="mt-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
+          沒有更改成功。{error}
+        </p>
+      )}
       <TagLookup groups={groups} tag={tag} decide={decide} />
+      {(!groups || list.error) && <AdminLoad what={groups ? '最新的群組清單' : '群組清單'} error={list.error} retry={list.reload} />}
       {groups && (
         <section className="mt-8">
           <h2 className="text-lg font-semibold">群組</h2>
@@ -170,16 +174,15 @@ type Decide = (group: number, tag: string, status: 'confirmed' | 'rejected') => 
 
 function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: string; decide: Decide }) {
   const [draft, setDraft] = useState(tag);
-  const [page, setPage] = useState<TagPage | null>(null);
-  const load = useCallback(() => {
-    if (!tag) return setPage(null);
-    adminFetch<TagPage>(`/auth/admin/tag-groups/tags/${encodeURIComponent(tag)}`).then(setPage, () => setPage(null));
-  }, [tag]);
-  useEffect(load, [load]);
+  const {
+    data: page,
+    error,
+    reload,
+  } = useLoad(tag, async () => (tag ? adminFetch<TagPage>(`/auth/admin/tag-groups/tags/${encodeURIComponent(tag)}`) : null));
   useEffect(() => setDraft(tag), [tag]);
   const byGroup = new Map(page?.members.map((m) => [m.groupId, m]));
   const toggle = async (g: Group) => {
-    if (await decide(g.id, tag, shown(byGroup.get(g.id)?.status) ? 'rejected' : 'confirmed')) load();
+    if (await decide(g.id, tag, shown(byGroup.get(g.id)?.status) ? 'rejected' : 'confirmed')) await reload();
   };
   const types = page?.wikidata?.types?.map((t) => t.label).join('、');
   return (
@@ -200,6 +203,7 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
           查詢
         </button>
       </form>
+      {tag && (!page || error) && <AdminLoad what={`「${tag}」的分類`} error={error} retry={reload} />}
       {page && groups && (
         <div className="mt-3">
           <p className="text-sm">
@@ -259,21 +263,18 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
 function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide; openTag: (tag: string) => void }) {
   const [status, setStatus] = useState<Status>(group.counts.review ? 'review' : 'auto');
   const [offset, setOffset] = useState(0);
-  const [page, setPage] = useState<GroupPage | null>(null);
   const [adding, setAdding] = useState('');
-  const load = useCallback(() => {
-    adminFetch<GroupPage>(`/auth/admin/tag-groups/${group.id}?status=${status}&offset=${offset}`).then(setPage, () => setPage(null));
-  }, [group.id, status, offset]);
-  useEffect(load, [load]);
+  const query = `/auth/admin/tag-groups/${group.id}?status=${status}&offset=${offset}`;
+  const { data: page, error, reload } = useLoad(query, () => adminFetch<GroupPage>(query));
   const act = async (tag: string, to: 'confirmed' | 'rejected') => {
-    if (await decide(group.id, tag, to)) load();
+    if (await decide(group.id, tag, to)) await reload();
   };
   const add = async (e: FormEvent) => {
     e.preventDefault();
     const tag = adding.trim();
     if (tag && (await decide(group.id, tag, 'confirmed'))) {
       setAdding('');
-      load();
+      await reload();
     }
   };
   return (
@@ -307,10 +308,11 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
           </button>
         ))}
       </div>
+      {page && error && <AdminLoad what="最新的標籤" error={error} retry={reload} />}
       {!page ? (
-        <p className={note}>載入中…</p>
+        <AdminLoad what="這個群組的標籤" error={error} retry={reload} />
       ) : !page.members.length ? (
-        <p className={note}>沒有標籤。</p>
+        <p className={note}>這個群組沒有「{TABS.find(([key]) => key === status)?.[1]}」的標籤，可以切到其他狀態看。</p>
       ) : (
         <ul className="mt-3 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
           {page.members.map((m) => (

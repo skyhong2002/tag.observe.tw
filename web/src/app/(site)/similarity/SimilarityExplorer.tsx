@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AuthorCredits from '@/components/AuthorCredits';
+import ErrorState from '@/components/ErrorState';
 import FilterSuggestInput from '@/components/FilterSuggestInput';
 import MediaGraphLoading from '@/components/MediaGraphLoading';
 import MediaHoverLink from '@/components/MediaHoverLink';
@@ -960,12 +961,13 @@ export default function SimilarityExplorer({
                 </span>
               </p>
               {evidenceError && (
-                <p role="alert" className="rounded-lg bg-zinc-50 p-6 text-sm text-zinc-600 dark:text-zinc-400 dark:bg-zinc-950">
-                  暫時無法取得新聞對照資料，請稍後再試。這不代表沒有相關文章。
-                  <button type="button" onClick={() => setRetry((n) => n + 1)} className={`${linkStyle} ml-2 underline`}>
-                    重新載入
-                  </button>
-                </p>
+                <ErrorState
+                  inline
+                  title="新聞對照暫時無法載入"
+                  detail="資料來源沒有回應，不代表沒有相關文章。"
+                  back={null}
+                  retry={() => setRetry((n) => n + 1)}
+                />
               )}
               {!evidenceLoading && !evidenceError && evidence && !total && (
                 <p className="rounded-lg bg-zinc-50 p-6 text-sm text-zinc-600 dark:text-zinc-400 dark:bg-zinc-950">

@@ -257,10 +257,36 @@ describe('gateway', () => {
     expect((await app.inject('/_next/image?url=https%3A%2F%2Fattach.setn.com%2Fa.jpg&w=64&q=75')).statusCode).toBe(200);
     expect(hits).toHaveLength(1);
   });
-  it('returns 503 when the UI is down', async () => {
+  it('returns 503 when the UI is down: a Chinese page for people, the plain line for everything else', async () => {
     const down = await buildApp({ uiOrigin: 'http://127.0.0.1:9' });
+    const html = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
     try {
-      expect((await down.inject('/')).statusCode).toBe(503);
+      for (const headers of [{ accept: html, 'sec-fetch-mode': 'navigate' }, { accept: html }]) {
+        const page = await down.inject({ url: '/event/?day=2026-12-01', headers });
+        expect(page.statusCode).toBe(503);
+        expect(page.headers['content-type']).toBe('text/html; charset=utf-8');
+        expect(page.headers['retry-after']).toBe('5');
+        expect(page.headers['cache-control']).toBe('no-store');
+        expect(page.headers['x-tag-outcome']).toBe('ui-down');
+        expect(page.body).toContain('網站暫時無法開啟');
+        // It must not need anything from the server that is down, nor echo the address.
+        expect(page.body).not.toMatch(/<script|<link|<img|2026-12-01/);
+      }
+      // curl, the site's own fetches and prefetches, and an image request.
+      for (const headers of [
+        {},
+        { accept: '*/*' },
+        { accept: html, 'sec-fetch-mode': 'cors' },
+        { accept: 'image/webp,*/*', 'sec-fetch-mode': 'no-cors' },
+      ]) {
+        const plain = await down.inject({ url: '/', headers });
+        expect(plain.statusCode).toBe(503);
+        expect(plain.headers['content-type']).toBe('text/plain; charset=utf-8');
+        expect(plain.headers['retry-after']).toBe('5');
+        expect(plain.body).toBe('UI temporarily unavailable\n');
+      }
+      // API answers do not come from the UI and stay JSON.
+      expect((await down.inject({ url: '/api/nope', headers: { accept: html } })).statusCode).toBe(404);
     } finally {
       await down.close();
     }

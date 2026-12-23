@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import ErrorState from '@/components/ErrorState';
 import SaveButton from '@/components/reader/SaveButton';
 import SourceLink from '@/components/SourceLink';
+import { attempt } from '@/lib/notice';
 import { type Follow, follows, readerFetch, setFollow, when } from '@/lib/reader';
+import { useLoad } from '@/lib/use-load';
 import { card } from './ReaderGate';
 
 // What to follow next (GET /auth/me/suggestions, app/src/reader/suggestions.ts):
@@ -25,15 +28,7 @@ export type SuggestionData = {
 const CAMP = { blue: '藍營', green: '綠營' } as const;
 const OTHER = { blue: 'green', green: 'blue' } as const;
 
-export function useSuggestions() {
-  const [data, setData] = useState<SuggestionData | null>(null);
-  useEffect(() => {
-    readerFetch<SuggestionData>('/auth/me/suggestions')
-      .then(setData)
-      .catch(() => {});
-  }, []);
-  return data;
-}
+export const useSuggestions = () => useLoad('suggestions', () => readerFetch<SuggestionData>('/auth/me/suggestions'));
 
 /** A follow toggle shaped like a tag: + to follow, ✓ once followed (pressing again undoes it). */
 function Pill({ s }: { s: Suggestion }) {
@@ -49,10 +44,12 @@ function Pill({ s }: { s: Suggestion }) {
         title={s.because}
         onClick={async () => {
           setBusy(true);
-          await setFollow(s, !on).catch(() => {});
+          await attempt(`follow:${s.kind}:${s.target}`, on ? `沒有取消追蹤「${s.label}」` : `沒有追蹤「${s.label}」`, () =>
+            setFollow(s, !on),
+          );
           setBusy(false);
         }}
-        className={`inline-flex min-h-8 max-w-[16rem] items-center gap-1 rounded-full border px-3 text-sm disabled:opacity-60 ${
+        className={`inline-flex min-h-8 max-w-[16rem] items-center gap-1 rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60 pointer-coarse:min-h-11 ${
           on
             ? 'border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-500 dark:bg-brand-950 dark:text-brand-200'
             : 'border-zinc-300 text-zinc-700 hover:border-brand-600 hover:text-brand-700 dark:border-zinc-700 dark:text-zinc-300'
@@ -83,7 +80,8 @@ function Row({ title, list }: { title: string; list: Suggestion[] }) {
 
 /** /my/following/: everything worth following right now, as capsules. */
 export function SuggestionPills() {
-  const data = useSuggestions();
+  const { data, error, reload } = useSuggestions();
+  if (!data && error && error.status !== 401) return <ErrorState inline title="推薦暫時無法載入" error={error} retry={reload} />;
   if (!data) return null;
   const reading = data.reading?.tags ?? [];
   const read = new Set(reading.map((s) => s.target));
@@ -128,7 +126,7 @@ export function OtherSideReports({ other }: { other: OtherSide }) {
               <Link href={`/article/${a.id}/`} className="font-medium leading-snug hover:underline">
                 {a.title}
               </Link>
-              <SaveButton kind="article" id={a.id} className="shrink-0 !min-h-7 !px-2 !text-xs" />
+              <SaveButton kind="article" id={a.id} className="shrink-0 !min-h-7 !px-2 !text-xs pointer-coarse:!min-h-11" />
             </div>
             <SourceLink url={a.url} showUrl className="!min-h-5 !text-xs" />
           </li>

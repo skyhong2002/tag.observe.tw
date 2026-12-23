@@ -3,6 +3,7 @@ import MethodLink from '@/components/MethodLink';
 import SectionTabs from '@/components/SectionTabs';
 import { API_ORIGIN, taipei } from '@/lib/api';
 import type { MediaCrawler } from '@/lib/media-crawlers.mts';
+import { PageDataError } from '@/lib/pages';
 import { pageMetadata } from '@/lib/seo.mts';
 
 export const revalidate = 120;
@@ -18,10 +19,13 @@ export default async function CrawlersPage({ searchParams }: { searchParams: Pro
   const response = await fetch(`${API_ORIGIN}/api/v1/media-stats`, { next: { revalidate }, signal: AbortSignal.timeout(8000) }).catch(
     () => null,
   );
-  const data = response?.ok
-    ? ((await response.json()) as { media: MediaCrawler[]; generatedAt: string; summaryWindow?: { since: string; until: string } })
-    : null;
-  const observed = data?.media.filter((row) => (row.summary?.total ?? 0) > 0) ?? [];
+  if (!response?.ok) throw new PageDataError('Crawler status');
+  const data = (await response.json()) as {
+    media: MediaCrawler[];
+    generatedAt: string;
+    summaryWindow?: { since: string; until: string };
+  };
+  const observed = data.media.filter((row) => (row.summary?.total ?? 0) > 0);
   const withSummary = observed.filter((row) => (row.summary?.withSummary ?? 0) > 0).length;
   return (
     <div className="space-y-5">
@@ -32,7 +36,7 @@ export default async function CrawlersPage({ searchParams }: { searchParams: Pro
           <MethodLink />
         </p>
       </header>
-      {data?.summaryWindow && (
+      {data.summaryWindow && (
         <section aria-label="摘要統計範圍" className="rounded-lg bg-zinc-50 px-4 py-3 text-sm dark:bg-zinc-900">
           {/* What counts as 摘要 is in the footer's 資料來源與計算方式 (CrawlerMethod). */}
           <p>
@@ -41,11 +45,7 @@ export default async function CrawlersPage({ searchParams }: { searchParams: Pro
           </p>
         </section>
       )}
-      {data ? (
-        <MediaCrawlersTable key={q} media={data.media} initialQuery={q} asOf={data.generatedAt} />
-      ) : (
-        <p>爬蟲資訊暫時無法取得，請稍後再試。</p>
-      )}
+      <MediaCrawlersTable key={q} media={data.media} initialQuery={q} asOf={data.generatedAt} />
     </div>
   );
 }

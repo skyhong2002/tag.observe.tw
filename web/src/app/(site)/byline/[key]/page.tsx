@@ -6,6 +6,7 @@ import SourceLink from '@/components/SourceLink';
 import { taipei } from '@/lib/api';
 import { authorCreditParts } from '@/lib/author-display.mts';
 import { BYLINE_HOURS, type BylineDetail, bylineHours, bylineHref, CREDIT_LABELS, fetchBylines, periodLabel } from '@/lib/bylines';
+import { PageDataError } from '@/lib/pages';
 import { graphHref } from '@/lib/relationship-query.mts';
 import { decodeRouteParam } from '@/lib/seo.mts';
 
@@ -21,12 +22,7 @@ export default async function BylinePage({ params, searchParams }: Props) {
     hours = bylineHours(sp.hours);
   const data = await fetchBylines<BylineDetail>(`/${encodeURIComponent(key)}`, { hours: String(hours), page: sp.page, media: sp.media });
   if (data === 'missing') notFound();
-  if (!data)
-    return (
-      <p role="status" className="py-8 text-zinc-600 dark:text-zinc-400">
-        暫時無法取得署名文章，請稍後重新整理。
-      </p>
-    );
+  if (!data) throw new PageDataError('The byline');
   const { byline } = data;
   const href = (page: number, media = sp.media) =>
     `/byline/${encodeURIComponent(key)}/?${new URLSearchParams({ hours: String(hours), page: String(page), ...(media ? { media } : {}) })}`;

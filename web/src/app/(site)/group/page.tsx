@@ -74,7 +74,7 @@ function GroupCard({ group, parents, days }: { group: TagGroupSummary; parents: 
 export default async function GroupIndexPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const sp = await searchParams;
   const days = DAYS.find((d) => String(d) === sp.days) ?? 7;
-  const groups = await fetchTagGroupOverview(days).catch((): TagGroupSummary[] => []);
+  const groups = await fetchTagGroupOverview(days);
   const byId = new Map(groups.map((g) => [g.id, g]));
   const parentsOf = (g: TagGroupSummary) => {
     const out: string[] = [];

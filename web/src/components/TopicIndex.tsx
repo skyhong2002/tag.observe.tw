@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { filterChipClass } from '@/components/FilterChips';
 import FormSuggestInput from '@/components/FormSuggestInput';
+import LoadFailure from '@/components/LoadFailure';
 import MediaIcon from '@/components/MediaIcon';
 import MediaSidebar from '@/components/MediaSidebar';
 import MethodLink from '@/components/MethodLink';
@@ -14,6 +15,7 @@ import {
   fetchTopics,
   kindCount,
   ofKind,
+  PageDataError,
   type TopicKind,
   type TopicMedia,
   type TopicSearch,
@@ -48,6 +50,8 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
   const noun = kindNoun(kind);
   const base = kind === 'feature' ? '/feature/' : '/topic/';
   const { tag, q, data, found, media, tagCounts } = await topicData(kind, searchParams);
+  // Nothing at all came back: the segment's error.tsx, not a page that says there is nothing.
+  if (!data && !found) throw new PageDataError(`The ${kind} index`);
   // Older API builds have no merged feed; fall back to each outlet's latest.
   const feed: FeedTopic[] = (
     data?.feed ?? (data?.media ?? []).flatMap((m) => (m.latest ? [{ ...m.latest, media: m.media, mediaTitle: m.title, icon: m.icon }] : []))
@@ -66,49 +70,45 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
           <MethodLink className="ml-3 text-xs" />
         </p>
       </div>
-      {!data && !found ? (
-        <p className="text-zinc-600 dark:text-zinc-400">{noun}資料目前無法取得。</p>
-      ) : (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
-          <MediaSidebar label={`依媒體瀏覽（${media.length} 家）`}>
-            <MediaList media={media} kind={kind} />
-          </MediaSidebar>
-          <div className="mt-5 min-w-0 space-y-6 lg:col-start-1 lg:row-start-1 lg:mt-0">
-            <KeywordBar kind={kind} tags={tagCounts} active={tag} q={q} base={base} tagHref={tagHref} />
-            {tag || q ? (
-              <SearchResults kind={kind} found={found} tag={tag} q={q} />
-            ) : (
-              <>
-                {groups.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">目前沒有最近更新的{noun}。</p>}
-                {groups.map((g) => (
-                  <section key={g.key} aria-labelledby={`group-${g.key}`}>
-                    <h2
-                      id={`group-${g.key}`}
-                      className="flex items-baseline gap-2 border-b border-zinc-300 pb-1 font-semibold dark:border-zinc-800"
-                    >
-                      {g.label}
-                      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 個</span>
-                    </h2>
-                    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                      {g.items.map((t) => (
-                        <TopicCard
-                          key={t.id}
-                          topic={t}
-                          media={t.media}
-                          mediaTitle={t.mediaTitle}
-                          showMedia
-                          kind={kind}
-                          href={topicHref(t.media, t.id, kind)}
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </>
-            )}
-          </div>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
+        <MediaSidebar label={data ? `依媒體瀏覽（${media.length} 家）` : '依媒體瀏覽'}>
+          {data ? <MediaList media={media} kind={kind} /> : <LoadFailure title="媒體清單暫時無法載入" />}
+        </MediaSidebar>
+        <div className="mt-5 min-w-0 space-y-6 lg:col-start-1 lg:row-start-1 lg:mt-0">
+          <KeywordBar kind={kind} tags={tagCounts} active={tag} q={q} base={base} tagHref={tagHref} />
+          {tag || q ? (
+            <SearchResults kind={kind} found={found} tag={tag} q={q} />
+          ) : (
+            <>
+              {groups.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">目前沒有最近更新的{noun}。</p>}
+              {groups.map((g) => (
+                <section key={g.key} aria-labelledby={`group-${g.key}`}>
+                  <h2
+                    id={`group-${g.key}`}
+                    className="flex items-baseline gap-2 border-b border-zinc-300 pb-1 font-semibold dark:border-zinc-800"
+                  >
+                    {g.label}
+                    <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 個</span>
+                  </h2>
+                  <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                    {g.items.map((t) => (
+                      <TopicCard
+                        key={t.id}
+                        topic={t}
+                        media={t.media}
+                        mediaTitle={t.mediaTitle}
+                        showMedia
+                        kind={kind}
+                        href={topicHref(t.media, t.id, kind)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -201,7 +201,10 @@ const KIND_BADGE: Record<TopicKind, string> = {
 /** The current kind for a keyword or title filter: for a keyword, outlets in the order
  *  they opened one (TagRace); for a title filter alone, one block per outlet (the API sends them grouped). */
 function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag?: string; q?: string; kind: TopicKind }) {
-  if (!found) return <p className="text-sm text-zinc-600 dark:text-zinc-400">篩選結果目前無法取得。</p>;
+  if (!found)
+    return (
+      <LoadFailure noindex title="篩選結果暫時無法載入" detail={`資料來源沒有回應，不代表沒有符合的${kindNoun(kind)}。可以重試一次。`} />
+    );
   const label = [tag && `「${tag}」`, q && `名稱含「${q}」`].filter(Boolean).join('、');
   const outlets: Array<{ media: string; title: string; items: FeedTopic[] }> = [];
   for (const t of found.topics) {

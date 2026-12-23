@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import BylineKinds from '@/components/BylineKinds';
 import FilterChips from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import MediaIcon from '@/components/MediaIcon';
 import TableScroller from '@/components/TableScroller';
 import { taipei } from '@/lib/api';
@@ -62,9 +63,7 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
         clearHref={href({ q: undefined, media: undefined })}
       />
       {!data ? (
-        <p role="status" className="py-8 text-zinc-600 dark:text-zinc-400">
-          暫時無法取得署名資料，請稍後重新整理。
-        </p>
+        <LoadFailure noindex title="署名資料暫時無法載入" detail="資料來源沒有回應，不代表沒有符合的署名。可以重試一次。" />
       ) : (
         <>
           <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">

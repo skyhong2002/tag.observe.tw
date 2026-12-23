@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { VisualPicture } from '@/components/TagVisual';
 import type { TagVisual } from '@/lib/api';
+import { asRequestError, type RequestError } from '@/lib/request';
 import AdminGate, { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 
 // Pictures for non-person tags (docs/tag-visuals.md), reviewed like the
 // person avatars (/admin/avatars/): each tag shows its candidates — the
@@ -87,7 +89,7 @@ function Review() {
   const [lookup, setLookup] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState<Page | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<RequestError | null>(null);
   // /admin/tag-visuals/?tag=… (the tag page's 「換圖」 link) opens that one tag.
   useEffect(() => {
     const tag = new URLSearchParams(window.location.search).get('tag')?.trim();
@@ -107,21 +109,25 @@ function Review() {
   const load = useCallback(() => {
     const q = query ? `tag=${encodeURIComponent(query)}` : `status=${status}${kind ? `&kind=${kind}` : ''}&offset=${offset}`;
     const id = ++latest.current;
-    adminFetch<Page>(`/auth/admin/tag-visuals?${q}`)
+    return adminFetch<Page>(`/auth/admin/tag-visuals?${q}`)
       .then((p) => {
         if (id !== latest.current) return;
         setPage(p);
-        setError('');
+        setError(null);
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: unknown) => {
+        if (id === latest.current) setError(asRequestError(e));
+      });
   }, [status, kind, offset, query]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
   const act = async (call: () => Promise<unknown>) => {
     try {
       await call();
       load();
     } catch (e) {
-      setError((e as Error).message);
+      setError(asRequestError(e));
     }
   };
   const total = page ? Object.values(page.kinds).reduce((a, b) => a + b, 0) : 0;
@@ -180,9 +186,13 @@ function Review() {
           })}
         </div>
       )}
-      {error && <p className="mt-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
+      {page && error && (
+        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
+          {error.message}
+        </p>
+      )}
       {!page ? (
-        <p className={note}>載入中…</p>
+        <AdminLoad what="標籤的配圖" error={error} retry={load} />
       ) : !page.visuals.length ? (
         <p className={note}>沒有標籤。</p>
       ) : (

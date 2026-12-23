@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { asRequestError, requestError } from '../src/lib/request.ts';
 
 const requireWeb = createRequire(new URL('../package.json', import.meta.url));
 const React = requireWeb('react');
@@ -52,17 +53,21 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
   });
   return { component: exports.default!, setters, effects, fetch };
 }
-function nodes(value: unknown, type: string): TestElement[] {
+function nodes(value: unknown, type: unknown): TestElement[] {
   const tree = value as TestElement;
   if (!tree || typeof tree !== 'object') return [];
   const children = React.Children.toArray(tree.props?.children);
   return [...(tree.type === type ? [tree] : []), ...children.flatMap((child: unknown) => nodes(child, type))];
 }
+const ErrorState = () => null;
 const session = (user: unknown) => ({
   '@/lib/session': {
     useSession: () => ({ enabled: true, user }),
     loginHref: (next: string) => `/auth/google?next=${encodeURIComponent(next)}`,
   },
+  '@/lib/request': { requestError, asRequestError },
+  '@/components/ErrorState': { default: ErrorState },
+  './CurrentPicture': { default: () => null },
   // The proposal box's suggestions; not exercised here.
   '@/components/FormSuggestInput': { fetchTagSuggestions: async () => [] },
   '@/components/SuggestInput': { default: () => null },
@@ -181,6 +186,7 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
       {
         'next/link': { default: () => null },
         '../AdminGate': { default: () => null, adminFetch: request },
+        '@/components/ErrorState': { default: ErrorState },
       },
     );
     const queue = children(harness.component({ kind: 'picture', next: '/admin/tags/?view=pictures' }))[0];
@@ -217,7 +223,10 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
     const board = harness.component({ tag: '台灣' });
     const tree = render(board);
     harness.effects[0]();
-    action(nodes(tree, 'button')[0], 'onClick')();
+    // The shared error block gets the message and a retry that asks again.
+    const failure = nodes(tree, ErrorState)[0];
+    expect(failure.props.detail).toBe('先前失敗');
+    action(failure, 'retry')();
     const state = { candidates: [], uploadsLeft: 1, kind: 'visual' };
     requests[1].resolve({ ok: true, json: async () => state });
     await new Promise((done) => setTimeout(done, 0));
@@ -263,6 +272,7 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
       {
         'next/link': { default: () => null },
         '../AdminGate': { default: () => null, adminFetch: request },
+        '@/components/ErrorState': { default: ErrorState },
       },
     );
     const queue = children(harness.component({ kind: 'picture', next: '/admin/tags/?view=pictures' }))[0];

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import FilterChips from '@/components/FilterChips';
 import FormSuggestInput from '@/components/FormSuggestInput';
+import LoadFailure from '@/components/LoadFailure';
 import MediaIcon from '@/components/MediaIcon';
 import SectionTabs from '@/components/SectionTabs';
 import { relationshipQuery } from '@/lib/relationship-query.mts';
@@ -92,9 +93,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
         </button>
       </form>
       {!data ? (
-        <p role="status" className="py-8 text-zinc-600 dark:text-zinc-400">
-          暫時無法取得來源／引用資料，請稍後重新整理。
-        </p>
+        <LoadFailure noindex title="來源排行暫時無法載入" detail="資料來源沒有回應，不代表沒有引用。可以重試一次。" />
       ) : (
         <>
           <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">

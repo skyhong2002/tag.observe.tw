@@ -2,28 +2,31 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import EmptyState from '@/components/EmptyState';
+import ErrorState from '@/components/ErrorState';
 import SourceLink from '@/components/SourceLink';
-import { type Save, saves, setSave, when } from '@/lib/reader';
-import { button, card, field, note, primary } from '../ReaderGate';
+import { removeSave, type Save, saves, setSave, when } from '@/lib/reader';
+import { asRequestError } from '@/lib/request';
+import { button, card, field, Loading } from '../ReaderGate';
 
 // Saved articles and events, newest first, each with the reader's own note.
 export default function Saved() {
-  const list = saves.useValue();
-  if (list === undefined) return <p className={note}>載入中…</p>;
+  const { value: list, error, reload } = saves.useLoad();
+  // An expired session is explained by the card above (ReaderGate).
+  if (list === undefined && error)
+    return error.status === 401 ? null : <ErrorState inline title="收藏暫時無法載入" error={error} retry={reload} />;
+  if (list === undefined) return <Loading />;
   if (!list?.length)
     return (
-      <div className={`${card} p-5 text-zinc-600 dark:text-zinc-400`}>
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">還沒有收藏</h2>
-        <p className="mt-1">在文章或事件頁按「收藏」，之後就能在這裡找到，並加上自己的註記。</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/event/" className={primary}>
-            看今天的事件
-          </Link>
-          <Link href="/article/" className={button}>
-            看最新文章
-          </Link>
-        </div>
-      </div>
+      <EmptyState
+        title="還沒有收藏"
+        actions={[
+          { href: '/event/', label: '看今天的事件' },
+          { href: '/article/', label: '看最新文章' },
+        ]}
+      >
+        <p>在文章或事件頁按「收藏」，之後就能在這裡找到，並加上自己的註記。</p>
+      </EmptyState>
     );
   return (
     <ul className={`${card} divide-y divide-zinc-200 dark:divide-zinc-800`}>
@@ -38,13 +41,17 @@ function SavedRow({ save }: { save: Save }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(save.note ?? '');
   const [error, setError] = useState('');
-  const run = async (saved: boolean, nextNote?: string) => {
+  const [busy, setBusy] = useState(false);
+  const run = async (what: string, action: () => Promise<void>) => {
     setError('');
+    setBusy(true);
     try {
-      await setSave(save.kind, save.id, saved, nextNote);
+      await action();
       setEditing(false);
     } catch (err) {
-      setError((err as Error).message);
+      setError(`${what}。${asRequestError(err).message}`);
+    } finally {
+      setBusy(false);
     }
   };
   const a = save.article;
@@ -84,15 +91,23 @@ function SavedRow({ save }: { save: Save }) {
           className="mt-2 flex flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            run(true, text);
+            run('註記沒有儲存，內容還在', () => setSave(save.kind, save.id, true, text));
           }}
         >
           <textarea value={text} onChange={(ev) => setText(ev.target.value)} rows={2} maxLength={500} className={field} aria-label="註記" />
           <div className="flex gap-2">
-            <button type="submit" className={button}>
-              儲存註記
+            <button type="submit" className={button} disabled={busy}>
+              {busy ? '儲存中…' : '儲存註記'}
             </button>
-            <button type="button" className={button} onClick={() => setEditing(false)}>
+            <button
+              type="button"
+              className={button}
+              disabled={busy}
+              onClick={() => {
+                setEditing(false);
+                setError('');
+              }}
+            >
               取消
             </button>
           </div>
@@ -106,15 +121,28 @@ function SavedRow({ save }: { save: Save }) {
       )}
       {!editing && (
         <div className="mt-2 flex gap-2">
-          <button type="button" className={button} onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            className={button}
+            disabled={busy}
+            onClick={() => {
+              // What is saved now: an undo or another tab may have changed it.
+              setText(save.note ?? '');
+              setEditing(true);
+            }}
+          >
             {save.note ? '修改註記' : '加註記'}
           </button>
-          <button type="button" className={button} onClick={() => run(false)}>
-            取消收藏
+          <button type="button" className={button} disabled={busy} onClick={() => run('沒有取消收藏', () => removeSave(save))}>
+            {busy ? '處理中…' : '取消收藏'}
           </button>
         </div>
       )}
-      {error && <p className="mt-1 text-xs text-red-700 dark:text-red-400">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+          {error}
+        </p>
+      )}
     </li>
   );
 }

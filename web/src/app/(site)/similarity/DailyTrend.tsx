@@ -4,6 +4,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ErrorState from '@/components/ErrorState';
 import FilterButtons from '@/components/FilterButtons';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
@@ -554,16 +555,13 @@ export default function DailyTrend({ threshold }: { threshold: number }) {
           載入每日統計中…
         </p>
       ) : !data ? (
-        <p role="alert" className="py-12 text-center text-sm text-zinc-600 dark:text-zinc-400">
-          暫時無法取得每日統計。
-          <button
-            type="button"
-            onClick={() => setAttempt((n) => n + 1)}
-            className="ml-2 rounded-full border border-zinc-300 px-3 py-1 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
-          >
-            重試
-          </button>
-        </p>
+        <ErrorState
+          inline
+          title="每日統計暫時無法載入"
+          detail="資料來源沒有回應，不代表這段期間沒有轉載。"
+          back={null}
+          retry={() => setAttempt((n) => n + 1)}
+        />
       ) : (
         <>
           <dl className="flex flex-wrap gap-x-7 gap-y-3 text-xs text-zinc-600 dark:text-zinc-400">

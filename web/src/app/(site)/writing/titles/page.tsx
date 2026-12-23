@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LoadFailure from '@/components/LoadFailure';
 import MethodLink from '@/components/MethodLink';
 import SectionTabs from '@/components/SectionTabs';
 import { pageMetadata } from '@/lib/seo.mts';
@@ -49,7 +50,7 @@ export default async function WritingTitlesPage({ searchParams }: { searchParams
       </header>
 
       {!overview || !totals ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">暫時無法取得統計，請稍後重新整理。</p>
+        <LoadFailure noindex title="統計暫時無法載入" />
       ) : (
         <>
           <section aria-label="總覽" className="grid gap-3 sm:grid-cols-3">
@@ -101,7 +102,11 @@ export default async function WritingTitlesPage({ searchParams }: { searchParams
             </Link>
           </p>
         )}
-        <WritingList articles={list?.articles ?? []} evidence={false} />
+        {list ? (
+          <WritingList articles={list.articles} evidence={false} />
+        ) : (
+          <LoadFailure title="報導清單暫時無法載入" detail="資料來源沒有回應，不代表沒有符合條件的報導。可以重試一次。" />
+        )}
         {list?.next && (
           <p className="pt-2 text-sm">
             <Link href={href({ tag, media, before: String(list.next) })} className="text-brand-700 hover:underline dark:text-brand-400">

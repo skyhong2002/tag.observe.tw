@@ -2,18 +2,21 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import CopyButton from '@/components/CopyButton';
 import FilterButtons from '@/components/FilterButtons';
 import SortIndicator from '@/components/SortIndicator';
 import TableScroller from '@/components/TableScroller';
+import { requestJson } from '@/lib/request';
 import { table } from '@/lib/table-styles';
+import { useLoad } from '@/lib/use-load';
 import { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 import { type Definition, LabelChip, type Outlet, OutletIcon, ROBOTS, robotsLabel, TRIGGERS } from './labels';
 
 // A bookmark that opens /admin/media/ for whatever news page is showing.
 export function Bookmarklet() {
   const link = useRef<HTMLAnchorElement>(null);
   const [code, setCode] = useState('');
-  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const source = `javascript:location.href='${location.origin}/admin/media/?url='+encodeURIComponent(location.href)`;
     // React refuses javascript: hrefs, so set it on the element directly.
@@ -36,19 +39,19 @@ export function Bookmarklet() {
         >
           設定這家媒體
         </a>
-        <button
-          type="button"
-          disabled={!code}
-          onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true))}
-          className="min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 dark:border-zinc-700"
-        >
-          {copied ? '已複製' : '複製書籤網址'}
-        </button>
+        <CopyButton
+          text={code}
+          what="書籤網址"
+          label="複製書籤網址"
+          className="min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:border-zinc-700"
+        />
       </div>
       <details className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
         <summary className="cursor-pointer">沒辦法拖曳？手動加入</summary>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
-          <li>按「複製書籤網址」。</li>
+          <li>
+            按「複製書籤網址」，或自己選取這段：<code className="break-all text-xs">{code}</code>
+          </li>
           <li>在 Chrome 書籤列按右鍵 →「新增網頁…」。</li>
           <li>名稱填「設定這家媒體」，網址欄貼上剛才複製的內容，儲存。</li>
         </ol>
@@ -113,26 +116,21 @@ function StatusBadge({ status }: { status: Status | 'none' }) {
 // only the camp (藍營／綠營) is edited here. Filters narrow by tag and crawl
 // status; the name opens the editor.
 export function Outlets() {
-  const [data, setData] = useState<{ media: Outlet[]; categories: Definition[]; trafficSite?: string } | null>(null);
-  const [stats, setStats] = useState<Map<string, Stats> | null>(null);
+  const { data, error, reload } = useLoad('media', () =>
+    adminFetch<{ media: Outlet[]; categories: Definition[]; trafficSite?: string }>('/auth/admin/media'),
+  );
+  const crawl = useLoad('stats', async () => {
+    const body = await requestJson<{ media: Array<Stats & { media: string }> }>('/api/v1/media-stats');
+    return new Map<string, Stats>(body.media.map((m) => [m.media, m]));
+  });
+  const stats = crawl.data;
   const [query, setQuery] = useState('');
   const [label, setLabel] = useState('all');
   const [status, setStatus] = useState('all');
   const [sort, setSort] = useState<SortKey>('last7d');
   const [descending, setDescending] = useState(true);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    adminFetch<{ media: Outlet[]; categories: Definition[]; trafficSite?: string }>('/auth/admin/media')
-      .then(setData)
-      .catch((e: Error) => setError(e.message));
-    fetch('/api/v1/media-stats')
-      .then((r) => (r.ok ? r.json() : { media: [] }))
-      .then((body: { media: Array<Stats & { media: string }> }) => setStats(new Map(body.media.map((m) => [m.media, m]))))
-      .catch(() => setStats(new Map()));
-  }, []);
   const labels = useMemo(() => new Map(data?.categories.map((d) => [d.key, d.label])), [data]);
-  if (error) return <p className={note}>{error}</p>;
-  if (!data) return <p className={note}>載入中…</p>;
+  if (!data) return <AdminLoad what="媒體總表" error={error} retry={reload} />;
 
   const rows: Row[] = data.media.map((o) => ({ ...o, stats: stats?.get(o.media) ?? null }));
   const statusOf = (r: Row) => r.stats?.status ?? 'none';
@@ -231,16 +229,19 @@ export function Outlets() {
           ...tagList.map((t) => option(`t:${t}`, t, 'label', (r) => !!r.tags?.includes(t))),
         ]}
       />
-      <FilterButtons
-        label="收錄狀態"
-        showLabel
-        value={status}
-        onChange={setStatus}
-        options={[
-          option('all', '全部', 'status', () => true),
-          ...STATUS_ORDER.map((s) => option(s, STATUS[s].label, 'status', (r) => statusOf(r) === s)),
-        ]}
-      />
+      {!stats && crawl.error && <AdminLoad what="收錄狀態與文章數" error={crawl.error} retry={crawl.reload} />}
+      {stats && (
+        <FilterButtons
+          label="收錄狀態"
+          showLabel
+          value={status}
+          onChange={setStatus}
+          options={[
+            option('all', '全部', 'status', () => true),
+            ...STATUS_ORDER.map((s) => option(s, STATUS[s].label, 'status', (r) => statusOf(r) === s)),
+          ]}
+        />
+      )}
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         顯示 {shown.length} / {rows.length} 家。點名稱打開這家媒體的設定。
       </p>
@@ -281,7 +282,7 @@ export function Outlets() {
                   </span>
                 </td>
                 <td className={`${table.cell} !py-1.5`}>
-                  {stats ? <StatusBadge status={statusOf(r)} /> : <span className={muted}>…</span>}
+                  {stats ? <StatusBadge status={statusOf(r)} /> : <span className={muted}>{crawl.error ? '未知' : '…'}</span>}
                 </td>
                 <td className={`${table.num} !py-1.5 ${r.stats?.last7d ? '' : muted}`}>
                   {r.stats ? r.stats.last7d.toLocaleString() : '—'}

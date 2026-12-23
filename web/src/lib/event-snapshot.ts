@@ -3,6 +3,12 @@ import type { EventsSnapshot } from './pages';
 
 /** Retry cold-start failures outside the data cache and React request memoization. */
 export async function fetchEventSnapshot(limit: number, at?: string): Promise<EventsSnapshot | null> {
+  const result = await readEventSnapshot(limit, at);
+  return result === 'missing' ? null : result;
+}
+
+/** The same, telling 'missing' (no snapshot was kept for the hour of `at`) from null (the read failed). */
+export async function readEventSnapshot(limit: number, at?: string): Promise<EventsSnapshot | 'missing' | null> {
   const url = `${API_ORIGIN}/api/v1/events?limit=${limit}${at ? `&at=${encodeURIComponent(at)}` : ''}`;
   let empty: EventsSnapshot | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -13,6 +19,7 @@ export async function fetchEventSnapshot(limit: number, at?: string): Promise<Ev
         signal: AbortSignal.timeout(5000),
       });
       if (!response.ok) {
+        if (at && response.status === 404) return 'missing';
         if (response.status < 500 && response.status !== 408 && response.status !== 429) return null;
         continue;
       }

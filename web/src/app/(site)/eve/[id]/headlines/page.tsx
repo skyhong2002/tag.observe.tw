@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import EmptyState from '@/components/EmptyState';
+import LoadFailure from '@/components/LoadFailure';
 import { eventThreadHeadline } from '@/lib/event-presentation.mts';
 import { fetchThreadPart } from '@/lib/event-thread-api';
 import type { CompareArticle, CompareCoverage } from '@/lib/headline-compare.mts';
@@ -76,16 +78,33 @@ export default async function HeadlinesPage({ params }: { params: Promise<{ id: 
     <div className={styles.page}>
       <nav className={styles.breadcrumb} aria-label="麵包屑">
         <Link href="/event/">← 事件表</Link>
-        <Link href={`/eve/${data.thread.id}/`}>完整事件頁 ↗</Link>
+        <Link href={`/eve/${data.thread.id}/`}>完整事件頁 →</Link>
       </nav>
       <header className={styles.header}>
         <h1>各媒體標題比較</h1>
         <p className={styles.topic}>{eventThreadHeadline(data)}</p>
       </header>
+      {/* Without the coverage there is no telling which outlet leans where, so the fallback says what it is. */}
+      {!coverage && (
+        <LoadFailure
+          title="各媒體的完整報導暫時無法載入"
+          detail={articles.length ? '先列出事件表存下來的標題；這些還沒有分藍綠，也不是全部。' : undefined}
+        />
+      )}
       {articles.length ? (
-        <HeadlineComparison articles={articles} focus={eventThreadHeadline(data)} />
+        <HeadlineComparison articles={articles} focus={eventThreadHeadline(data)} partial={!coverageArticles.length} />
       ) : (
-        <p className={styles.empty}>這個事件目前沒有可比較的標題。請稍後再試，或返回事件表選擇其他事件。</p>
+        coverage && (
+          <EmptyState
+            title="這個事件目前沒有可比較的標題"
+            actions={[
+              { href: `/eve/${data.thread.id}/`, label: '看事件頁' },
+              { href: '/event/', label: '看其他事件' },
+            ]}
+          >
+            <p>帶有這件事主要標籤的報導還沒有收錄到，或已經不在本站。</p>
+          </EmptyState>
+        )
       )}
     </div>
   );

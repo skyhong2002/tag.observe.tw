@@ -1,38 +1,29 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { CampBadge, FullBar, SplitBar } from '@/components/CampBar';
-import { eventHeadline, eventHref, Movement, OutletStrip, RankTrail } from '@/components/EventCard';
+import { Movement, OutletStrip, RankTrail } from '@/components/EventCard';
 import MediaHoverLink from '@/components/MediaHoverLink';
-import MediaIcon from '@/components/MediaIcon';
 import { EventMethod, HomeMethod, MediaCardMethod } from '@/components/MethodNotes';
 import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
 import { taipei } from '@/lib/api';
-import {
-  type CampGap,
-  DEMO_CAMPS,
-  type DemoStory,
-  type GraphOutlet,
-  type GraphSummary,
-  type JournalistBrief,
-  loadDemo,
-  loadHomeGraph,
-  loadHomeJournalists,
-  loadHomeTopics,
-} from '@/lib/demo';
+import { DEMO_CAMPS, type DemoStory, loadDemo, loadHomeGraph, loadHomeJournalists, loadHomeTopics } from '@/lib/demo';
 import { homeRankingRows, rankingReady } from '@/lib/home-ranking.mts';
-import { journalistHref } from '@/lib/journalists';
 import type { EventCoverage } from '@/lib/pages';
 import { pageMetadata } from '@/lib/seo.mts';
+import CampGaps from './_home/CampGaps';
 import CampOutletDirectory from './_home/CampOutletDirectory';
 import CampShareSummary from './_home/CampShareSummary';
-import EventRecovery from './_home/EventRecovery';
+import EventRecovery, { NoEvents } from './_home/EventRecovery';
+import GraphPanel from './_home/GraphPanel';
 import HeadlineSidebar from './_home/HeadlineSidebar';
 import HomeRanking from './_home/HomeRanking';
 import HomeTopicsRecovery from './_home/HomeTopicsRecovery';
 import styles from './_home/home.module.css';
+import JournalistPanel from './_home/JournalistPanel';
 import MastheadCloud from './_home/MastheadCloud';
 import NewsImage from './_home/NewsImage';
+import { GapsRecovery, GraphRecovery, JournalistRecovery } from './_home/PanelRecovery';
 import ReadersPanel from './_home/ReadersPanel';
 import TopicPanel from './_home/TopicPanel';
 
@@ -81,123 +72,14 @@ function StoryMeta({ story, trail = 'h-5 w-16' }: { story: DemoStory; trail?: st
   );
 }
 
-function CampGaps({ gaps }: { gaps: CampGap[] }) {
-  if (gaps.every((g) => g.items.length === 0)) {
-    return <p className={styles.notice}>今天沒有藍綠落差明顯的事件。</p>;
-  }
-  return (
-    <div className={styles.gapList}>
-      {gaps.map((col) => (
-        <div key={col.camp} className={styles.gapGroup}>
-          <p className={styles.gapGroupTitle}>
-            <i className={styles[col.camp]} aria-hidden="true" />
-            {col.title}
-          </p>
-          {col.items.length === 0 ? (
-            <p className={styles.muted}>今天的事件裡沒有。</p>
-          ) : (
-            <ol>
-              {col.items.map((e) => {
-                const href = eventHref(e) ?? `/event/#event-${e.rank}`;
-                return (
-                  <li key={e.rank}>
-                    <Link prefetch={false} href={href}>
-                      {eventHeadline(e)}
-                    </Link>
-                    <p>{e.coverage && <CampBadge c={e.coverage} />}</p>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function JournalistPanel({ brief }: { brief: JournalistBrief | null }) {
-  if (!brief) return <p className={styles.notice}>記者資料整理中。</p>;
-  return (
-    <ol className={styles.journalists}>
-      {brief.top.map((j) => (
-        <li key={j.name}>
-          <Link prefetch={false} href={journalistHref(j.name)}>
-            <span className={styles.journalistName}>{j.name}</span>
-            <span className={styles.journalistOutlets} title={j.media.map((m) => `${m.name} ${m.count} 篇`).join('、')}>
-              {j.media.slice(0, 3).map((m) => (
-                <MediaIcon key={m.media} media={m.media} title={m.name} size={14} />
-              ))}
-              {j.media.length > 3 && <small>+{j.media.length - 3}</small>}
-            </span>
-            <span className={styles.journalistCount}>
-              {j.articles} 篇{j.similar.articles > 0 && <small>相近 {j.similar.articles}</small>}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function OutletList({ caption, rows, verb }: { caption: string; rows: GraphOutlet[]; verb: string }) {
-  const max = rows[0]?.count ?? 1;
-  return (
-    <div>
-      <p className={styles.panelCaption}>{caption}</p>
-      <ol className={styles.pairList}>
-        {rows.map((r) => (
-          <li key={r.media}>
-            <span className={styles.shareRow}>
-              <span className={styles.pairNames}>
-                <MediaHoverLink media={r.media} icon={14} className="hover:underline">
-                  {r.name}
-                </MediaHoverLink>
-                {r.partnerName && (
-                  <small>
-                    {verb}
-                    {r.partnerName}
-                  </small>
-                )}
-              </span>
-              <span className={styles.shareTrack} aria-hidden="true">
-                <span style={{ width: `${Math.round((r.count / max) * 100)}%` }} />
-              </span>
-            </span>
-            <span className={styles.pairCount}>{r.count.toLocaleString()} 篇</span>
-          </li>
-        ))}
-        {rows.length === 0 && <li className={styles.muted}>目前沒有紀錄。</li>}
-      </ol>
-    </div>
-  );
-}
-
-function GraphPanel({ graph }: { graph: GraphSummary | null }) {
-  if (!graph) return <p className={styles.notice}>相似度比對整理中。</p>;
-  return (
-    <div className={styles.graphBody}>
-      <OutletList caption="文字相近，標示刊登較早" rows={graph.earliest} verb="相近對象：" />
-      <OutletList caption="文字相近，標示刊登較晚" rows={graph.later} verb="相近對象：" />
-      <OutletList caption="被他家明示引用" rows={graph.cited} verb="多被引用：" />
-      <OutletList caption="明示引用他家" rows={graph.citing} verb="多引用：" />
-      {/* What the columns mean is in the footer's 資料來源與計算方式 (HomeMethod). */}
-      <p className={styles.panelFoot}>
-        過去 {graph.hours} 小時比對 {graph.analyzed.toLocaleString()} 篇正文、{graph.citations.toLocaleString()} 筆明示引用 ·{' '}
-        <a href="#method" className={styles.campShareMethod}>
-          本頁的資料來源與計算方式 ⓘ
-        </a>
-      </p>
-    </div>
-  );
-}
-
 async function DeferredJournalists({ data }: { data: ReturnType<typeof loadHomeJournalists> }) {
-  return <JournalistPanel brief={await data} />;
+  const brief = await data;
+  return brief ? <JournalistPanel brief={brief} /> : <JournalistRecovery />;
 }
 
 async function DeferredGraph({ data }: { data: ReturnType<typeof loadHomeGraph> }) {
-  return <GraphPanel graph={await data} />;
+  const graph = await data;
+  return graph ? <GraphPanel graph={graph} /> : <GraphRecovery />;
 }
 
 async function DeferredTopics({ data }: { data: ReturnType<typeof loadHomeTopics> }) {
@@ -290,12 +172,13 @@ export default async function HomePage() {
                 全部記者 <Arrow />
               </Link>
             </div>
-            <div className="min-h-72" data-vital-region="home-journalists">
+            {/* Space is held only while a panel loads: a failed or absent one must not leave a hole. */}
+            <div className="has-[>[role=status]]:min-h-72" data-vital-region="home-journalists">
               <Suspense fallback={<PanelLoading />}>
                 <DeferredJournalists data={journalists} />
               </Suspense>
             </div>
-            <div className="min-h-80" data-vital-region="home-readers">
+            <div className="has-[>[role=status]]:min-h-80" data-vital-region="home-readers">
               <Suspense fallback={<PanelLoading />}>
                 <ReadersPanel />
               </Suspense>
@@ -306,7 +189,7 @@ export default async function HomePage() {
             <div className={styles.sectionHeading}>
               <h2>焦點事件</h2>
               <Link prefetch={false} href="/event/">
-                {data.focus.daily ? '今天' : '本小時'}全部 {data.focus.count || ''} 件 <Arrow />
+                {data.focus.count ? `${data.focus.daily ? '今天' : '本小時'}全部 ${data.focus.count} 件` : '事件表'} <Arrow />
               </Link>
             </div>
             {lead ? (
@@ -375,15 +258,10 @@ export default async function HomePage() {
                   </Link>
                 </div>
               </>
+            ) : data.eventsUnread ? (
+              <EventRecovery />
             ) : (
-              <div className={styles.empty}>
-                <span aria-hidden="true">◎</span>
-                <h2>焦點事件載入中</h2>
-                <EventRecovery />
-                <Link prefetch={false} href="/event/">
-                  前往事件表 <Arrow />
-                </Link>
-              </div>
+              <NoEvents />
             )}
           </section>
 
@@ -394,7 +272,7 @@ export default async function HomePage() {
                 今天全部事件 <Arrow />
               </Link>
             </div>
-            <CampGaps gaps={data.gaps} />
+            {data.gaps ? <CampGaps gaps={data.gaps} daily={data.gapsDaily} /> : <GapsRecovery />}
 
             <div className={`${styles.sectionHeading} ${styles.sectionHeadingLater}`}>
               <h2>同題不同標</h2>
@@ -413,7 +291,7 @@ export default async function HomePage() {
                 看整張圖 <Arrow />
               </Link>
             </div>
-            <div className="min-h-80" data-vital-region="home-graph">
+            <div className="has-[>[role=status]]:min-h-80" data-vital-region="home-graph">
               <Suspense fallback={<PanelLoading />}>
                 <DeferredGraph data={graph} />
               </Suspense>
