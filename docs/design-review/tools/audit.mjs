@@ -49,7 +49,12 @@ export function audit({ mobile, height }) {
       if (n.parentElement.closest('.sr-only, [aria-hidden=true]')) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
-      for (const r of range.getClientRects()) if (r.width > 2) lines.push({ n, r });
+      // Lines cut by a clamp or a clipped box still have rects; nobody sees them.
+      const clips = [];
+      for (let p = n.parentElement; p && p !== box.parentElement; p = p.parentElement)
+        if (getComputedStyle(p).overflowY !== 'visible') clips.push(p.getBoundingClientRect());
+      const seen = (r) => clips.every((c) => (r.top + r.bottom) / 2 < c.bottom && (r.top + r.bottom) / 2 > c.top && r.left < c.right);
+      for (const r of range.getClientRects()) if (r.width > 2 && seen(r)) lines.push({ n, r });
     }
     for (let i = 0; i < lines.length; i++)
       for (let j = i + 1; j < lines.length; j++) {
