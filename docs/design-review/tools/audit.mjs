@@ -56,6 +56,19 @@ export function audit({ mobile, height }) {
       const seen = (r) => clips.every((c) => (r.top + r.bottom) / 2 < c.bottom && (r.top + r.bottom) / 2 > c.top && r.left < c.right);
       for (const r of range.getClientRects()) if (r.width > 2 && seen(r)) lines.push({ n, r });
     }
+    // A coloured label drawn later than a line and reaching into it cuts the letters off.
+    for (const el of box.querySelectorAll('*')) {
+      const paint = getComputedStyle(el).backgroundColor;
+      if (/^(transparent|rgba\(.*, 0\))$/.test(paint) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const c = el.getBoundingClientRect();
+      for (const { n, r } of lines) {
+        if (el.contains(n) || !(n.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        const x = Math.min(r.right, c.right) - Math.max(r.left, c.left);
+        const y = Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top);
+        if (x > 4 && y > 2)
+          overlaps.push({ a: n.textContent.trim().slice(0, 30), b: 'label: ' + el.innerText?.trim().slice(0, 24), y: Math.round(r.top + scrollY) });
+      }
+    }
     for (let i = 0; i < lines.length; i++)
       for (let j = i + 1; j < lines.length; j++) {
         const [a, b] = [lines[i].r, lines[j].r];
