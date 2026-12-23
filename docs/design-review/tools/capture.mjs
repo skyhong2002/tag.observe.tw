@@ -208,7 +208,9 @@ if (mode === 'site') {
           const html = await (await fetch(url, { redirect: 'error' })).text();
           const path = html.match(/property="og:image" content="([^"]+)"/)?.[1];
           if (!path) throw Error('Missing og:image ' + state.id);
-          const response = await fetch(FRONT + new URL(path, FRONT).pathname, { redirect: 'error' });
+          // trailingSlash answers with a redirect; it may only lead back to this gateway.
+          const response = await fetch(FRONT + new URL(path, FRONT).pathname);
+          if (new URL(response.url).hostname !== '127.0.0.1') throw Error('Card left the host ' + response.url);
           log.status = response.status;
           if (!response.headers.get('content-type')?.includes('image/png')) throw Error('Invalid card ' + path);
           writeFileSync(file, Buffer.from(await response.arrayBuffer()));

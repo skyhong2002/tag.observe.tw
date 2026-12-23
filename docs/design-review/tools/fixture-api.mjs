@@ -39,6 +39,15 @@ function fromAlias(key) {
   if (!rule || !index[rule.from]) return null;
   let body = JSON.parse(readFileSync(fileOf(rule.from), 'utf8'));
   if (rule.facetsFrom && index[rule.facetsFrom]) body.facets = JSON.parse(readFileSync(fileOf(rule.facetsFrom), 'utf8')).facets;
+  // The recording covers 72 hours. A month must not report the same totals, so
+  // these made-up totals grow with the window while the camp shares stay.
+  if (rule.scale) {
+    const up = (n) => Math.round(n * rule.scale);
+    const { camps, media } = body.facets;
+    for (const camp of Object.keys(camps)) camps[camp] = up(camps[camp]);
+    body.facets.total = Object.values(camps).reduce((a, b) => a + b, 0);
+    for (const m of media) m.count = up(m.count);
+  }
   // An article search with no match: no rows, no cursor, every facet zero.
   if (rule.empty)
     body = { ...body, count: 0, articles: [], nextCursor: null, facets: { total: 0, camps: { blue: 0, green: 0, other: 0 }, media: [] } };

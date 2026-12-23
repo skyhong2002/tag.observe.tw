@@ -804,13 +804,36 @@ export function publicData(data) {
     }
     if (resource === 'journalists' && !id) return get('journalists?hours=48&limit=3000&threshold=0.65');
     if (resource === 'ranking') {
+      // The growth list was recorded without the columns the page asks for.
+      // Take them from another recorded list of the same tag, else derive them.
+      const known = new Map(
+        [...data]
+          .filter(([k]) => k.startsWith('/api/v1/ranking?archive=1'))
+          .flatMap(([, v]) => v.entries.map((r) => [r.tag, r])),
+      );
+      const detail = (r) => {
+        const like = known.get(r.tag);
+        if (like) return { trend: like.trend, related: like.related, archive: like.archive, drafts: like.drafts, firstCollection: null, charted: null };
+        const model = [...known.values()][r.tag.codePointAt(0) % known.size];
+        const scale = r.count / (model.trend?.at(-1)?.count || r.count);
+        return {
+          trend: model.trend?.map((t) => ({ ...t, count: Math.round(t.count * scale) })) ?? null,
+          related: model.related,
+          archive: model.archive && { ...model.archive, peakCount: Math.max(r.count, Math.round(model.archive.peakCount * scale)) },
+          drafts: null,
+          firstCollection: null,
+          charted: null,
+        };
+      };
       const matches = [...data]
         .filter(([k, v]) => k.startsWith('/api/v1/ranking?') && v.snapshot.category === p.category && v.order === p.order)
         .map(([, v]) => v)
         .sort((a, b) => b.entries.length - a.entries.length);
       if (matches.length) {
         const gate = p.gate ?? 'all';
-        const rows = matches[0].entries.filter((r) => gate === 'all' || r.signals?.[gate]);
+        const rows = matches[0].entries
+          .filter((r) => gate === 'all' || r.signals?.[gate])
+          .map((r) => (p.trend || p.archive ? { ...detail(r), ...r } : r));
         return { ...matches[0], gate, matchedCount: rows.length, entries: rows.slice(0, limit) };
       }
     }

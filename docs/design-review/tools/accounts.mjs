@@ -143,8 +143,9 @@ export function accountData(data, reader, { articles, all, media, outlets, perio
   account.suggestions.reading = {
     tags: account.suggestions.related,
     otherSide: {
-      camp: 'green',
-      share: 0.12,
+      // The server names the camp the reader reads most and lists the other one's reports.
+      camp: 'blue',
+      share: 0,
       articles: all
         .filter((a) => media[a.media]?.camp === 'green')
         .slice(0, 3)
@@ -163,23 +164,33 @@ export function accountData(data, reader, { articles, all, media, outlets, perio
   const days = 30;
   const daily = series(days, (i) => ({ day: date(29 - i), count: 1 + ((i * 7) % 11) }));
   const n = total(daily, 'count');
+  // Blue, green, blue, neutral, green; the first takes what rounding leaves.
+  const shares = [0, 0.09, 0.22, 0.14, 0.06].map((part) => Math.round(n * part));
+  shares[0] = n - total(shares.map((count) => ({ count })), 'count');
   const history = {
     enabled: true,
     days,
     total: n,
-    media: ['udn', 'ltn', 'chinatimes', 'cna', 'setn'].map((key, i) => ({
+    media: ['udn', 'ltn', 'chinatimes', 'technews', 'setn'].map((key, i) => ({
       media: key,
       title: media[key]?.title ?? key,
       camp: media[key]?.camp === 'other' ? null : media[key]?.camp,
-      count: [62, 42, 33, 22, n - 159][i],
+      count: shares[i],
     })),
     countries: [{ country: '台灣', count: n }],
     tags: groups(7)[1].ranking.map((r, i) => ({ tag: r.tag, count: 28 - i * 2 })),
     daily,
-    recent: all.slice(0, 10).map((a, i) => ({ ...a, readAt: ago(i + 1) })),
+    recent: all
+      .filter((a) => ['udn', 'ltn', 'chinatimes', 'technews', 'setn'].includes(a.media))
+      .slice(0, 10)
+      .map((a, i) => ({ ...a, readAt: ago(i + 1) })),
   };
   history.camps = { blue: 0, green: 0, other: 0 };
   for (const row of history.media) history.camps[row.camp ?? 'other'] += row.count;
+  const { blue, green } = history.camps;
+  // OTHER_SIDE_SHARE in app/src/reader/suggestions.ts: below it the server suggests nothing.
+  if (blue / (blue + green) < 0.75) throw Error('The fictional reader must read mostly one camp');
+  account.suggestions.reading.otherSide.share = Math.round((blue / (blue + green)) * 100) / 100;
   let token = { url: 'https://example.com/feed/demo.xml', createdAt: ago(42) };
   return (path, p, method, body) => {
     const write = method !== 'GET';
@@ -265,7 +276,7 @@ export function accountData(data, reader, { articles, all, media, outlets, perio
           const index = keys.findIndex((k) => k.id === Number(part));
           if (index >= 0) keys.splice(index, 1);
         }
-        return { keys, max: 5, key: 'demo_not_a_real_key' };
+        return { keys, max: 3, key: 'demo_not_a_real_key' };
       }
       if (write && id === 'prefs') Object.assign(account.prefs.prefs, body);
       if (write && id === 'saves') {
