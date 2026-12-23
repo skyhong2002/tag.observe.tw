@@ -54,7 +54,13 @@ export function audit({ mobile, height }) {
       for (let p = n.parentElement; p && p !== box.parentElement; p = p.parentElement)
         if (getComputedStyle(p).overflowY !== 'visible') clips.push(p.getBoundingClientRect());
       const seen = (r) => clips.every((c) => (r.top + r.bottom) / 2 < c.bottom && (r.top + r.bottom) / 2 > c.top && r.left < c.right);
-      for (const r of range.getClientRects()) if (r.width > 2 && seen(r)) lines.push({ n, r });
+      for (const r of range.getClientRects()) {
+        if (!seen(r)) continue;
+        // Text cut at the side by an ellipsis ends where its box ends.
+        const right = Math.min(r.right, ...clips.map((c) => c.right));
+        const left = Math.max(r.left, ...clips.map((c) => c.left));
+        if (right - left > 2) lines.push({ n, r: { left, right, top: r.top, bottom: r.bottom, height: r.height } });
+      }
     }
     // A coloured label drawn later than a line and reaching into it cuts the letters off.
     for (const el of box.querySelectorAll('*')) {

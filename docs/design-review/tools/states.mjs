@@ -21,7 +21,8 @@ const actions = {
   'account-menu': [['click', 'button[aria-label^="帳號："]']],
   'media-card': [
     ['hover', card, null, 'desktop'],
-    ['tap', card, null, 'mobile'],
+    // On phones the outlet may be a printed name instead of an icon.
+    ['tap', 'main a[href^="/media/"]:visible', null, 'mobile'],
   ],
   'touch-hint': [
     ['scroll', 'span[title^="這一天出現在"]:visible', 'center'],
