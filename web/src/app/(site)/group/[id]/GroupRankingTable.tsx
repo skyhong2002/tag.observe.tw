@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
 import type { TagGroupRanking } from '@/lib/api';
 import { table } from '@/lib/table-styles';
 
@@ -50,7 +50,7 @@ export default function GroupRankingTable({
     </th>
   );
   return (
-    <TableScroller card label="群組標籤比較，可左右捲動">
+    <TableScroller compact={[2, 1, 3, 4]} card label="群組標籤比較，可左右捲動">
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">
           <tr className="bg-(--table-head-bg)">
@@ -69,10 +69,11 @@ export default function GroupRankingTable({
               <tr key={r.tag} className={`${table.row} whitespace-nowrap`}>
                 <th scope="row" className={`${table.lead} !py-1.5 text-left font-normal`}>
                   <div className={table.leadBox}>
-                    <Link href={tagHref(r.tag)} className={`${table.leadText} block hover:underline`}>
+                    <Link href={tagHref(r.tag)} className={`${table.leadText} block content-center hover:underline`}>
                       {r.tag}
                     </Link>
                   </div>
+                  {withSubgroups && <RowDetails name={r.tag} />}
                 </th>
                 <td className={`${table.num} !py-1.5 text-zinc-600 dark:text-zinc-400`}>{rank.get(r.tag)}</td>
                 <td className={`${table.num} !py-1.5 font-medium`}>{r.recent.toLocaleString('zh-TW')}</td>

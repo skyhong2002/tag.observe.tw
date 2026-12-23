@@ -120,21 +120,12 @@ export function mediaLabelColor(camp: 'blue' | 'green' | undefined, dark: boolea
 }
 const edgeKey = (edge: SimilarityEdge) => `${edge.kind}:${edge.relation ?? ''}:${edge.directed ?? ''}:${edge.source}:${edge.target}`;
 
-/** Union of each outlet's strongest two links. A hub may have more than two
- * visible links because other outlets also select it. No relationship is lost. */
-export function mainGraphEdges(edges: SimilarityEdge[], perMedia = 2) {
-  const ranked = [...edges].sort((a, b) => b.count - a.count || edgeKey(a).localeCompare(edgeKey(b)));
-  const chosen = new Set<string>();
-  const counts = new Map<string, number>();
-  for (const edge of ranked) {
-    for (const id of [edge.source, edge.target]) {
-      const count = counts.get(id) ?? 0;
-      if (count < perMedia) chosen.add(edgeKey(edge));
-      counts.set(id, count + 1);
-    }
-  }
-  return edges.filter((edge) => chosen.has(edgeKey(edge)));
+// Limit the first view to the strongest relationships across the whole graph.
+// The full edge set still determines layout, outlet eligibility and evidence.
+export function mainGraphEdges(edges: SimilarityEdge[]) {
+  return [...edges].sort((a, b) => b.count - a.count || edgeKey(a).localeCompare(edgeKey(b))).slice(0, 14);
 }
+
 export function displayedGraphEdges(edges: SimilarityEdge[], overview: SimilarityEdge[], all: boolean, focused: string | null) {
   if (all) return edges;
   const keys = new Set(overview.map(edgeKey));
@@ -254,12 +245,12 @@ export function mediaGraphPositions(
   // but every logo still gets its complete square footprint plus a clear gap.
   const footprints = visible.map((node) => {
     const size = sizes.get(node.id)!;
-    const font = 12;
+    const font = 13;
     const textWidth = Math.min(
       small ? 88 : 100,
       [...node.name].reduce((sum, char) => sum + (/[^\x00-\xff]/.test(char) ? font : font * 0.65), 0),
     );
-    return { id: node.id, size, width: Math.max(size, textWidth) + 10, height: size + font + 17 };
+    return { id: node.id, size, width: Math.max(size, textWidth) + 16, height: size + font + 25 };
   });
   const roomForLabels = footprints.reduce((sum, box) => sum + box.width * box.height, 0) < width * height * 0.65;
   const boxes = new Map(
@@ -352,7 +343,7 @@ export function mediaGraphPositions(
 export function mediaIconSizes(nodes: SimilarityNode[], width: number): Map<string, number> {
   const small = width < 600;
   const min = small ? 16 : 20,
-    max = small ? 44 : 72;
+    max = nodes.length <= 10 ? (small ? 44 : 72) : small ? 38 : 52;
   const count = (node: SimilarityNode) => (Number.isFinite(node.articles) ? Math.max(0, node.articles) : 0);
   const maximum = Math.max(1, ...nodes.filter((node) => !node.external).map(count));
   return new Map(
@@ -372,7 +363,7 @@ export function mediaVisibleLabels(
   zoom = 1,
 ) {
   const byId = new Map(positions.map((p) => [p.id, p]));
-  const font = 12;
+  const font = 13;
   const logos = positions.map((p) => {
     const half = sizes.get(p.id)! / 2 + 2;
     return { left: p.x * zoom - half, right: p.x * zoom + half, top: p.y * zoom - half, bottom: p.y * zoom + half };
@@ -388,7 +379,7 @@ export function mediaVisibleLabels(
       [...node.name].reduce((sum, char) => sum + (/[^\x00-\xff]/.test(char) ? font : font * 0.65), 0),
     );
     const top = p.y * zoom + sizes.get(node.id)! / 2 + 7;
-    const label = { left: p.x * zoom - labelWidth / 2 - 2, right: p.x * zoom + labelWidth / 2 + 2, top, bottom: top + font + 2 };
+    const label = { left: p.x * zoom - labelWidth / 2 - 5, right: p.x * zoom + labelWidth / 2 + 5, top, bottom: top + font + 6 };
     if (logos.some((logo) => intersects(label, logo)) || placed.some((other) => intersects(label, other))) continue;
     visible.add(node.id);
     placed.push(label);

@@ -59,15 +59,18 @@ function HeadlineRow({
   time = true,
   showOutlet = true,
   compact = false,
+  column = false,
 }: {
   a: TimedArticle;
   showCamp?: boolean;
   time?: boolean;
   showOutlet?: boolean;
   compact?: boolean;
+  column?: boolean;
 }) {
   return (
     <HeadlineRowView
+      column={column}
       a={{
         id: a.id,
         title: a.title,
@@ -92,7 +95,7 @@ export function LeadStories({ items }: { items: TimedArticle[] }) {
     <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {items.map((a, i) => (
         <li key={a.id} className={`${card} flex gap-3 p-3 ${i === 0 ? 'md:col-span-2 md:p-4' : ''}`}>
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="news-row flex-1 space-y-1">
             <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-600 dark:text-zinc-400">
               <CampDot camp={a.outlet.camp} />
               <MediaHoverLink media={a.outlet.media} icon={14} className="hover:underline">
@@ -229,7 +232,7 @@ export function Timeline({ groups, rankAt, span }: { groups: HourGroup[]; rankAt
  *  other outlets ran side by side, so the framing can be read across. */
 export function CampColumns({ groups, rankAt, span }: { groups: HourGroup[]; rankAt: Map<number, ThreadHour>; span: GroupSpan }) {
   const head = (c: Camp, n: number) => (
-    <p className={`mb-1 flex items-center gap-1.5 text-xs font-medium ${CAMP_TEXT[c]}`}>
+    <p className={`mb-1 flex items-center gap-1.5 text-xs font-medium ${c === 'other' ? '' : 'max-md:sr-only'} ${CAMP_TEXT[c]}`}>
       <CampDot camp={c} labelled={false} />
       {CAMP_LONG[c]}
       <span className="font-normal text-zinc-600 dark:text-zinc-400">{n ? `${n} 篇` : '沒有報導'}</span>
@@ -240,19 +243,19 @@ export function CampColumns({ groups, rankAt, span }: { groups: HourGroup[]; ran
       {groups.map((g) => (
         <li key={g.key}>
           <HourHeading g={g} rankAt={rankAt} span={span} />
-          <CampJump prefix={`camp-${g.key}`} camps={CAMP_ORDER} />
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <CampJump prefix={`camp-${g.key}`} counts={CAMP_ORDER.map((camp) => ({ camp, n: g.byCamp[camp].length }))} unit="篇" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {CAMP_ORDER.map((c) => (
               <div
                 key={c}
                 id={`camp-${g.key}-${c}`}
-                className={`${card} scroll-mt-32 px-3 py-2 ${g.byCamp[c].length === 0 ? 'border-dashed bg-transparent dark:bg-transparent' : ''}`}
+                className={`${card} min-w-0 scroll-mt-32 py-2 max-md:rounded-none max-md:border-0 max-md:bg-transparent md:px-3 ${c === 'other' ? 'max-md:order-last max-md:col-span-2' : ''} ${g.byCamp[c].length === 0 ? 'border-dashed bg-transparent dark:bg-transparent' : ''}`}
               >
                 {head(c, g.byCamp[c].length)}
                 {g.byCamp[c].length > 0 && (
                   <CampRows label="篇" className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
                     {g.byCamp[c].map((a) => (
-                      <HeadlineRow key={a.id} a={a} showCamp={false} time={false} />
+                      <HeadlineRow key={a.id} a={a} showCamp={false} time={false} column={c !== 'other'} />
                     ))}
                   </CampRows>
                 )}

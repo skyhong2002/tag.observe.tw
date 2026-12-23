@@ -99,7 +99,7 @@ export function Coverage({ c }: { c: TopicCoverage }) {
           <Link
             key={tag}
             href={`/tag/${encodeURIComponent(tag)}`}
-            className="rounded bg-brand-50 px-1.5 py-0.5 text-brand-700 hover:bg-brand-100 dark:bg-brand-950 dark:text-brand-300"
+            className="inline-flex items-center rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-800 hover:underline dark:bg-zinc-800 dark:text-zinc-200"
           >
             {tag}
           </Link>
@@ -111,12 +111,9 @@ export function Coverage({ c }: { c: TopicCoverage }) {
       </div>
       <ul className="space-y-0.5">
         {c.latest.slice(0, 2).map((a) => (
-          <li key={a.url} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5">
-            <Link
-              href={articleHref(a)}
-              className="line-clamp-1 flex-1 max-sm:line-clamp-2 max-sm:min-h-11 pointer-coarse:min-h-11 text-zinc-700 hover:underline dark:text-zinc-400"
-            >
-              {a.title}
+          <li key={a.url} className="news-row grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-1.5 py-1">
+            <Link href={articleHref(a)} className="news-headline text-zinc-700 hover:underline dark:text-zinc-300">
+              <span className="line-clamp-1 max-sm:line-clamp-2">{a.title}</span>
             </Link>
             <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{a.mediaTitle}</span>
             <SourceLink url={a.url} showUrl className="col-span-full justify-self-start" />

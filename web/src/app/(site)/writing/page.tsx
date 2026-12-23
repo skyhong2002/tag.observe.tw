@@ -46,9 +46,9 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-8">
       <header className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">轉述社群貼文</h1>
         <SectionTabs here="/writing/" query={daysQuery(days)} />
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">轉述社群貼文</h1>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
             內文開頭寫明「某人在臉書、Threads、X
             或節目上發文／表示」的報導，以及發言者的角色或背景標籤。這是描述寫法，不評斷報導好壞：轉述官員發文本來就是常見的新聞來源。

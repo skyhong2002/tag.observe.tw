@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { CAMP_FILL, CAMP_LABEL, CampBadge, CampLine, FullBar } from '@/components/CampBar';
+import { CampBadge, CampLine, FullBar } from '@/components/CampBar';
+import CampPair from '@/components/CampPair';
 import FitRow from '@/components/FitRow';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import Phrases from '@/components/Phrases';
@@ -9,7 +10,6 @@ import SourceLink from '@/components/SourceLink';
 import Sparkline from '@/components/Sparkline';
 import type { MediaInfo } from '@/lib/api';
 import { cleanEventHeadline, clipHeadline, selectEventCover, selectEventLead } from '@/lib/event-presentation.mts';
-import { headlineDiff } from '@/lib/headline-compare.mts';
 import { isAllowedImage } from '@/lib/images';
 import type { Camp, EventCoverage, EventItem, EventNews } from '@/lib/pages';
 import { articleHref } from '@/lib/reading.mts';
@@ -106,7 +106,7 @@ export function ScoreBar({
   const pct = max > 0 ? Math.max(4, Math.round((score / max) * 100)) : 0;
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400" title={`${label} ${score.toFixed(1)}`}>
-      <span className="sr-only">{label}</span>
+      <span>{label}</span>
       <span className={`${width} h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800`} aria-hidden>
         <span className="block h-full rounded-full bg-brand-600 dark:bg-brand-500" style={{ width: `${pct}%` }} />
       </span>
@@ -161,7 +161,7 @@ function Tags({ e, limit, size = 'text-xs' }: { e: EventItem; limit: number; siz
           prefetch={false}
           key={t}
           href={`/tag/${encodeURIComponent(t)}`}
-          className="rounded-full bg-brand-700 px-2 py-0.5 font-medium text-white"
+          className="rounded-full bg-brand-50 px-2.5 py-0.5 font-medium text-brand-800 hover:underline dark:bg-brand-950 dark:text-brand-300"
         >
           {t}
         </Link>
@@ -171,7 +171,7 @@ function Tags({ e, limit, size = 'text-xs' }: { e: EventItem; limit: number; siz
           prefetch={false}
           key={t.tag}
           href={`/tag/${encodeURIComponent(t.tag)}`}
-          className="rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+          className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-zinc-700 hover:underline dark:bg-zinc-800 dark:text-zinc-300"
         >
           {t.tag}
         </Link>
@@ -196,74 +196,43 @@ function Headlines({
   const list = e.news.filter((n) => !skip.includes(n)).slice(0, limit);
   if (list.length === 0) return null;
   return (
-    <ul className="space-y-1 text-sm">
+    <ul className="space-y-3 text-sm">
       {list.map((n, i) => (
-        <li key={n.url + String(i)} className="flex items-start gap-1.5">
-          {n.camp && <CampDot camp={n.camp} />}
-          <MediaHoverLink media={n.media} icon={14} className="mt-0.5 shrink-0">
-            <span className="sr-only">{media[n.media]?.title ?? n.media}</span>
-          </MediaHoverLink>
-          <div className="min-w-0 flex-1">
-            <Link
-              prefetch={false}
-              href={articleHref(n)}
-              className="line-clamp-1 max-lg:line-clamp-2 max-lg:min-h-11 pointer-coarse:min-h-11 hover:underline"
-            >
+        <li key={n.url + String(i)} className="news-row">
+          <p className="flex min-h-5 flex-wrap items-center gap-x-1.5 text-xs text-zinc-600 dark:text-zinc-400">
+            {n.camp && <CampDot camp={n.camp} />}
+            <MediaHoverLink media={n.media} icon={14} className="max-lg:-my-3 pointer-coarse:-my-3 hover:underline">
+              {media[n.media]?.title ?? n.media}
+            </MediaHoverLink>
+          </p>
+          {/* The tap area grows on the paragraph, not on the clamped link: a taller clamp shows half of the next line. */}
+          <p className="py-0.5">
+            <Link prefetch={false} href={articleHref(n)} className="line-clamp-2 leading-6 hover:underline lg:line-clamp-1">
               {n.title}
             </Link>
-            <SourceLink url={n.url} showUrl />
-          </div>
+          </p>
+          <SourceLink url={n.url} showUrl />
         </li>
       ))}
     </ul>
   );
 }
 
-/** Same story, one headline from each camp, differing words underlined: the
- *  home page's 同題不同標 inside the lead card. */
-/** The headline pair for CampHeadlines: first report from each camp, if both exist. */
-function campPair(e: EventItem): { blue: EventNews; green: EventNews } | null {
-  const pick = (camp: Camp) => e.news.find((n) => n.camp === camp);
-  const blue = pick('blue'),
-    green = pick('green');
-  return blue && green ? { blue, green } : null;
-}
-
-function CampHeadlines({ pair: { blue, green }, media }: { pair: { blue: EventNews; green: EventNews }; media: MediaInfo }) {
-  const [b, g] = headlineDiff(blue.title, green.title);
-  const side = (n: EventNews, parts: typeof b, camp: Camp) => (
-    <div className="min-w-0 space-y-0.5">
-      <p className="flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400">
-        <span className={`h-1.5 w-1.5 rounded-full ${CAMP_FILL[camp]}`} aria-hidden />
-        {CAMP_LABEL[camp]}
-        <MediaHoverLink media={n.media} icon={12} className="hover:underline">
-          {media[n.media]?.title ?? n.media}
-        </MediaHoverLink>
-      </p>
-      <Link prefetch={false} href={articleHref(n)} className="block text-sm leading-snug hover:underline">
-        {parts.map((part, i) => (
-          <span key={String(i)} className={part.different ? 'underline decoration-zinc-400 decoration-1 underline-offset-4' : undefined}>
-            {part.text}
-          </span>
-        ))}
-      </Link>
-      <SourceLink url={n.url} showUrl />
-    </div>
-  );
-  return (
-    <div className="grid grid-cols-1 gap-3 rounded-lg bg-zinc-50 p-3 sm:grid-cols-2 dark:bg-zinc-800/60">
-      {side(green, g, 'green')}
-      {side(blue, b, 'blue')}
-    </div>
-  );
+/** The first report from each camp, for the CampPair of a lead card; null where the event's picks have none. */
+export function campPair(e: EventItem): { blue: EventNews | null; green: EventNews | null } {
+  const pick = (camp: Camp) => e.news.find((n) => n.camp === camp) ?? null;
+  return { blue: pick('blue'), green: pick('green') };
 }
 
 function Compare({ e, className = '' }: { e: EventItem; className?: string }) {
   const href = eventHref(e);
   if (!href) return null;
   return (
-    <a href={`${href}headlines/`} className={`text-xs text-brand-700 hover:underline dark:text-brand-400 ${className}`}>
-      各媒體標題對照 →
+    <a
+      href={`${href}headlines/`}
+      className={`inline-flex min-h-8 items-center text-sm text-brand-700 hover:underline dark:text-brand-400 ${className}`}
+    >
+      {e.coverage?.outlets.length ? `比較 ${e.coverage.outlets.length} 家標題` : '比較各家標題'} →
     </a>
   );
 }
@@ -309,6 +278,7 @@ export default function EventCard({
 }) {
   const img = cover(e);
   const pair = tier === 'hero' ? campPair(e) : null;
+  const named = (n: EventNews | null) => n && { ...n, name: media[n.media]?.title ?? n.media };
   const rank = <span className="text-lg font-semibold tabular-nums text-zinc-600 dark:text-zinc-400">{e.rank}</span>;
   if (tier === 'row') {
     return (
@@ -369,7 +339,11 @@ export default function EventCard({
               </div>
             </div>
           )}
-          {pair && <CampHeadlines pair={pair} media={media} />}
+          {pair && (pair.green || pair.blue) && (
+            <div className="py-1">
+              <CampPair green={named(pair.green)} blue={named(pair.blue)} />
+            </div>
+          )}
           <Headlines e={e} media={media} limit={2} skip={[img, pair?.blue, pair?.green]} />
           {footer}
           <Compare e={e} className="self-end" />

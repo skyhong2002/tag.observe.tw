@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CAMP_LABEL, FullBar } from '@/components/CampBar';
+import { CAMP_LABEL, CampBadge, FullBar } from '@/components/CampBar';
+import CampPair, { type PairSide } from '@/components/CampPair';
 import EventChart, { type EventSeriesPoint } from '@/components/EventChart';
 import EventEvidence from '@/components/EventEvidence';
 import EventTagCloud from '@/components/EventTagCloud';
@@ -16,8 +17,10 @@ import SafeImage from '@/components/SafeImage';
 import { TabRow } from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
 import StructuredData from '@/components/StructuredData';
+import { primaryAction } from '@/lib/action-styles';
 import { taipei, taipeiHour } from '@/lib/api';
 import { eventContinuations } from '@/lib/event-continuations.mts';
+import { eventHeadlinePicks } from '@/lib/event-headline-picks.mts';
 import { eventThreadCover, eventThreadHeadline, eventThreadLead } from '@/lib/event-presentation.mts';
 import {
   bestRank,
@@ -225,6 +228,34 @@ export default async function EventThreadPage({
   // The headline's own report already sits at the top of the page.
   const leads = leadStories(core.map((o) => ({ ...o, articles: o.articles.filter((a) => a.id !== lead?.id) })));
   const breaking = firstReports(core).sort((a, b) => CAMP_ORDER.indexOf(a.camp) - CAMP_ORDER.indexOf(b.camp));
+  // The first thing to compare: up to three headlines a side, close to the event's own wording and unlike each other.
+  const picks = eventHeadlinePicks(
+    core.flatMap((o) =>
+      o.articles
+        .filter((a) => a.title.trim())
+        .map((a) => ({
+          id: a.id,
+          title: a.title,
+          url: a.url,
+          publishedAt: a.publishedAt,
+          media: o.media,
+          mediaTitle: o.title,
+          camp: o.camp,
+        })),
+    ),
+    headline,
+  );
+  const sides = (camp: Camp): PairSide[] =>
+    (picks.find((c) => c.camp === camp)?.picks ?? []).map(({ article: a }) => ({
+      id: a.id,
+      media: a.media,
+      name: a.mediaTitle,
+      title: a.title,
+      url: a.url,
+      time: taipei(a.publishedAt),
+    }));
+  const greens = sides('green'),
+    blues = sides('blue');
   const campCount = (camp: Camp, by: 'outlets' | 'articles') => cov?.camps.find((c) => c.camp === camp)?.[by] ?? 0;
   const blindspotText =
     cov && cov.blindspot.length > 0 ? `${cov.blindspot.map((c) => `${CAMP_LABEL[c]}傾向媒體`).join('與')}在這段期間沒有相關報導` : null;
@@ -260,30 +291,21 @@ export default async function EventThreadPage({
         news.push(n);
       }
   const jump = [
-    ['evidence', '新聞與影片'],
+    ...(cov ? ([['compare', '藍綠對照']] as const) : []),
     ...(leads.length > 0 ? ([['leads', '重點報導']] as const) : []),
+    ['evidence', '新聞與影片'],
     ['trend', '時間變化'],
     ['tags', '標籤'],
     ['outlets', '各媒體報導量'],
     // The full list is long, so it closes the page and the jump links reach it.
-    ['headlines', '標題對照'],
+    ['headlines', '全部標題'],
   ] as const;
 
   return (
     <div className="space-y-8">
       <StructuredData data={pageSchema(`/eve/${t.id}/`, headline, [['/event/', '事件表']])} />
       <header className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(240px,320px)] md:items-start">
-        {cover && (
-          <Link
-            href={articleHref(cover)}
-            tabIndex={-1}
-            aria-hidden="true"
-            className="relative block aspect-video overflow-hidden rounded-xl bg-zinc-100 md:order-last dark:bg-zinc-800"
-          >
-            <SafeImage src={cover.image} alt="" fill sizes="(max-width: 768px) 100vw, 320px" className="object-cover" priority />
-          </Link>
-        )}
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2.5">
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             <Link href="/event/" className="hover:underline">
               事件表
@@ -292,11 +314,7 @@ export default async function EventThreadPage({
             {t.majorTags.slice(0, 3).join('、') || `事件 #${t.id}`}
             {t.majorTags.length > 0 && <span className="ml-2 text-xs">#{t.id}</span>}
           </p>
-          <div className="flex flex-wrap gap-2">
-            <FollowButton kind="event" target={String(t.id)} />
-            <SaveButton kind="event" id={t.id} />
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold leading-snug tracking-tight md:text-[1.75rem]">
             {lead ? (
               <Link href={articleHref(lead)} className="hover:underline">
                 <Phrases text={headline} />
@@ -306,13 +324,16 @@ export default async function EventThreadPage({
             )}
           </h1>
           {lead && (
-            <div className="space-y-1">
+            <div className="news-row">
               {leadReport?.description && (
-                <p className="line-clamp-3 leading-relaxed text-zinc-700 dark:text-zinc-300">{leadReport.description}</p>
+                <p className="mb-1 line-clamp-2 max-w-[46rem] leading-relaxed text-zinc-700 md:line-clamp-3 dark:text-zinc-300">
+                  {leadReport.description}
+                </p>
               )}
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+              <p className="flex min-h-6 flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
+                標題與摘要來自
                 {leadReport && <CampDot camp={leadReport.outlet.camp} />}
-                <MediaHoverLink media={lead.media} icon={14} className="hover:underline">
+                <MediaHoverLink media={lead.media} icon={14} className="max-lg:-my-2.5 pointer-coarse:-my-2.5 hover:underline">
                   {leadReport?.outlet.title ?? mediaNames[lead.media]?.name ?? lead.media}
                 </MediaHoverLink>
                 {leadReport && <span className="tabular-nums">{taipei(leadReport.publishedAt)}</span>}
@@ -321,30 +342,6 @@ export default async function EventThreadPage({
               <SourceLink url={lead.url} label="原站全文" showUrl />
             </div>
           )}
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <span className="text-zinc-600 dark:text-zinc-400">主要標籤</span>
-            {t.majorTags.map((tag) => (
-              <Link
-                key={tag}
-                href={`/tag/${encodeURIComponent(tag)}/`}
-                className="rounded-full bg-brand-700 px-2 py-0.5 text-xs font-medium text-white"
-              >
-                {tag}
-              </Link>
-            ))}
-            {stats
-              .filter((s) => !s.major)
-              .slice(0, 6)
-              .map((s) => (
-                <Link
-                  key={s.tag}
-                  href={`/tag/${encodeURIComponent(s.tag)}/`}
-                  className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                >
-                  {s.tag}
-                </Link>
-              ))}
-          </p>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {mdDay(t.firstTime)}
             {daySpan > 1 && ` 至 ${mdDay(t.lastTime)}`} · 上榜 {daySpan} 天（共 {t.hours} 小時）
@@ -355,21 +352,93 @@ export default async function EventThreadPage({
               </a>
             )}
           </p>
-          <nav className="flex flex-wrap gap-1 text-xs" aria-label="頁內段落">
-            {jump.map(([anchor, label]) => (
-              <a
-                key={anchor}
-                href={`#${anchor}`}
-                className="rounded-md bg-zinc-100 px-2.5 py-1 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+          {/* Phones show the major tags only; every tag is in the 標籤 section. */}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span className="text-zinc-600 max-sm:sr-only dark:text-zinc-400">主要標籤</span>
+            {t.majorTags.map((tag) => (
+              <Link
+                key={tag}
+                href={`/tag/${encodeURIComponent(tag)}/`}
+                className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-800 hover:underline dark:bg-brand-950 dark:text-brand-300"
               >
-                {label}
-              </a>
+                {tag}
+              </Link>
             ))}
-          </nav>
+            {stats
+              .filter((s) => !s.major)
+              .slice(0, 6)
+              .map((s) => (
+                <span key={s.tag} className="max-sm:hidden">
+                  <Link
+                    href={`/tag/${encodeURIComponent(s.tag)}/`}
+                    className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs text-zinc-700 hover:underline dark:bg-zinc-800 dark:text-zinc-300"
+                  >
+                    {s.tag}
+                  </Link>
+                </span>
+              ))}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <FollowButton kind="event" target={String(t.id)} />
+            <SaveButton kind="event" id={t.id} />
+          </div>
         </div>
+        {cover && (
+          <Link
+            href={articleHref(cover)}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="relative block aspect-video overflow-hidden rounded-xl bg-zinc-100 max-md:hidden dark:bg-zinc-800"
+          >
+            <SafeImage src={cover.image} alt="" fill sizes="(max-width: 768px) 100vw, 320px" className="object-cover" priority />
+          </Link>
+        )}
       </header>
 
-      <EventEvidence key={t.id} threadId={t.id} />
+      <nav
+        className="-mx-4 flex gap-1 overflow-x-auto border-y border-zinc-200 px-4 py-1 text-sm [scrollbar-width:none] dark:border-zinc-800"
+        aria-label="頁內段落"
+      >
+        {jump.map(([anchor, label]) => (
+          <a
+            key={anchor}
+            href={`#${anchor}`}
+            className="inline-flex min-h-9 shrink-0 items-center rounded-md px-2.5 text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+
+      {cov && cov.articles > 0 && (
+        <section className="space-y-4">
+          <SectionTitle id="compare" note="偏綠與偏藍媒體各挑幾則，從最貼近這件事、彼此又不重複的標題選起；底線是只有一邊用的詞。">
+            同一件事，偏綠與偏藍怎麼下標
+          </SectionTitle>
+          <div className="space-y-5 rounded-xl border border-zinc-300 bg-white p-4 md:p-5 dark:border-zinc-800 dark:bg-zinc-900">
+            <FullBar c={asEventCoverage(cov, 'outlets')} />
+            {blindspotText && (
+              <p className="text-sm">
+                <CampBadge c={asEventCoverage(cov, 'outlets')} />
+              </p>
+            )}
+            {(greens.length > 0 || blues.length > 0) && (
+              <ol className="space-y-5 [&>li+li]:border-t [&>li+li]:border-zinc-200 [&>li+li]:pt-5 dark:[&>li+li]:border-zinc-800">
+                {Array.from({ length: Math.max(greens.length, blues.length) }, (_, i) => (
+                  <li key={greens[i]?.id ?? blues[i]?.id}>
+                    <CampPair green={greens[i] ?? null} blue={blues[i] ?? null} />
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p>
+              <Link prefetch={false} href={`/eve/${t.id}/headlines/`} className={primaryAction}>
+                比較全部 {cov.outlets} 家媒體的標題 →
+              </Link>
+            </p>
+          </div>
+        </section>
+      )}
 
       {leads.length > 0 && (
         <section className="space-y-3">
@@ -379,7 +448,7 @@ export default async function EventThreadPage({
               <>
                 帶到最多事件主要標籤的報導，每家媒體一則；點標題看本站節錄，全文請到原站。
                 <a href="#headlines" className="ml-1 text-brand-700 hover:underline dark:text-brand-400">
-                  全部 {coreCount} 篇標題對照在頁尾 ↓
+                  全部 {coreCount} 篇標題在頁尾 ↓
                 </a>
               </>
             }
@@ -390,15 +459,17 @@ export default async function EventThreadPage({
         </section>
       )}
 
+      <EventEvidence key={t.id} threadId={t.id} />
+
       <StatTiles
         tiles={[
           {
-            label: '事件表名次',
+            label: '事件表名次（每小時）',
             value: best ? `最高第 ${best.rank} 名` : '—',
             note: best ? `${bestDays} 天登上第 ${best.rank} 名 · 共上榜 ${daySpan} 天` : undefined,
           },
           {
-            label: '最高分',
+            label: '最高分（標籤爆發力）',
             value: (peakHour ? Math.max(peakHour.score, t.maxScore) : t.maxScore).toFixed(1),
             note: peakHour
               ? `${mdDay(peakHour.hourStart)}，由「${peakHour.tags[0]?.[0] ?? t.maxTag ?? '—'}」帶動`
@@ -410,18 +481,18 @@ export default async function EventThreadPage({
             note: cov ? `${cov.outlets} 家媒體 · ${mdDay(cov.from)} 起` : '報導分布暫時無法取得',
           },
           {
-            label: '藍綠家數',
+            label: '報導媒體家數',
             value: cov ? (
-              <span className="flex items-baseline gap-2 text-base">
-                <span className={CAMP_TEXT.blue}>藍 {campCount('blue', 'outlets')}</span>
-                <span className={CAMP_TEXT.green}>綠 {campCount('green', 'outlets')}</span>
+              <span className="flex flex-wrap items-baseline gap-x-2 text-base">
+                <span className={CAMP_TEXT.green}>偏綠 {campCount('green', 'outlets')}</span>
                 <span className={CAMP_TEXT.other}>其他 {campCount('other', 'outlets')}</span>
+                <span className={CAMP_TEXT.blue}>偏藍 {campCount('blue', 'outlets')}</span>
               </span>
             ) : (
               '—'
             ),
             note: cov
-              ? `篇數 藍 ${campCount('blue', 'articles')} · 綠 ${campCount('green', 'articles')} · 其他 ${campCount('other', 'articles')}`
+              ? `篇數 偏綠 ${campCount('green', 'articles')} · 其他 ${campCount('other', 'articles')} · 偏藍 ${campCount('blue', 'articles')}`
               : undefined,
           },
         ]}
@@ -535,7 +606,7 @@ export default async function EventThreadPage({
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <SectionTitle id="headlines" note={loose.length > 0 ? `另有 ${loose.length} 篇只帶到一個主要標籤，收在列表最後。` : undefined}>
-            標題對照{coreCount > 0 ? `（${coreCount} 篇）` : news.length ? `（${news.length} 篇）` : ''}
+            全部標題{coreCount > 0 ? `（${coreCount} 篇）` : news.length ? `（${news.length} 篇）` : ''}
           </SectionTitle>
           {coreCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">

@@ -14,7 +14,7 @@ export default function WritingList({ articles, evidence = true }: { articles: W
       {articles.map((a) => {
         const headline = readingTitle(a.title);
         return (
-          <li key={a.id} className="py-2.5">
+          <li key={a.id} className="news-row py-2.5">
             <h3 className="text-[15px] font-medium leading-6">
               <Link href={`/article/${a.id}/`} className="hover:text-brand-700 dark:hover:text-brand-400">
                 {clipHeadline(headline.title)}

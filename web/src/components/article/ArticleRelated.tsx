@@ -15,9 +15,12 @@ const SHOWN = 5;
 function RelatedList({ id, title, items }: { id: string; title: string; items: RelatedArticle[] }) {
   if (!items.length) return null;
   const row = (item: RelatedArticle) => (
-    <li key={item.id} className="py-3">
+    <li key={item.id} className="news-row py-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-zinc-600 dark:text-zinc-400">
-        <MediaHoverLink media={item.media} className={`${linkStyle} font-medium`}>
+        <MediaHoverLink
+          media={item.media}
+          className="font-medium text-zinc-700 hover:underline max-lg:-my-3 pointer-coarse:-my-3 dark:text-zinc-300"
+        >
           {item.mediaTitle}
         </MediaHoverLink>
         <time dateTime={item.publishedAt}>{taipei(item.publishedAt)}</time>
@@ -51,19 +54,21 @@ function RelatedList({ id, title, items }: { id: string; title: string; items: R
   );
 }
 
-/**
- * 延伸閱讀: events, body matches (passed in as `similar`), other coverage of the
- * subject at other outlets and at this outlet.
- */
-export default function ArticleRelated({
-  data,
-  mediaTitle,
-  similar,
-}: {
-  data: Related | null;
-  mediaTitle: string;
-  similar: React.ReactNode;
-}) {
+/** 其他媒體怎麼報: body matches (passed in as `similar`) and other outlets' reports on the subject, under the article itself. */
+export function OtherCoverage({ data, similar }: { data: Related | null; similar: React.ReactNode }) {
+  return (
+    <section aria-labelledby="other-coverage" className="space-y-6">
+      <h2 id="other-coverage" className="scroll-mt-20 text-lg font-semibold">
+        其他媒體怎麼報
+      </h2>
+      <RelatedList id="related-other" title="相關報導" items={data?.otherMedia ?? []} />
+      {similar}
+    </section>
+  );
+}
+
+/** Beside the article: the events it belongs to and this outlet's other reports on the subject. */
+export default function ArticleRelated({ data, mediaTitle }: { data: Related | null; mediaTitle: string }) {
   const days = data?.windowDays ?? 3;
   const nothingRelated = data && !data.events.length && !data.otherMedia.length && !data.sameMedia.length;
   return (
@@ -94,8 +99,6 @@ export default function ArticleRelated({
           </ul>
         </section>
       )}
-      {similar}
-      <RelatedList id="related-other" title="其他媒體的相關報導" items={data?.otherMedia ?? []} />
       <RelatedList id="related-same" title={`${mediaTitle}的其他相關報導`} items={data?.sameMedia ?? []} />
       {!data && <LoadFailure title="延伸閱讀暫時無法載入" detail="文章本身不受影響。" />}
       {nothingRelated && (

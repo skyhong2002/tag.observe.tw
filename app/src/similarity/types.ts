@@ -130,6 +130,8 @@ export interface StoryGroupData {
 }
 /** What a later version changed from an earlier one. */
 export interface VersionDiff {
+  /** Earlier article's wording of the matching passage, when both public bodies still match. */
+  originalPassage?: string;
   /** Whole title with changes marked; null if too different to align. */
   title: DiffSegment[] | null;
   /** Changed spots of the body; null when either body is unavailable, outside the public window, or rewritten beyond alignment. */

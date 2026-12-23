@@ -2,15 +2,13 @@
 
 import type { ReactNode } from 'react';
 import { sessionProblem } from '@/components/reader/SignInCard';
-import { primaryAction } from '@/lib/action-styles';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { loginHref, useSession } from '@/lib/session';
 
 export const note = 'mt-4 text-sm text-zinc-600 dark:text-zinc-400';
 export const card = 'rounded-lg border border-zinc-200 bg-white text-sm dark:border-zinc-800 dark:bg-zinc-900';
-const focus =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-50 pointer-coarse:min-h-11';
-export const button = `inline-flex min-h-9 items-center rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 dark:border-zinc-700 ${focus}`;
-export const primary = `inline-flex min-h-9 items-center rounded-full bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800 ${focus}`;
+export const button = secondaryAction;
+export const primary = primaryAction;
 export const field =
   'rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900 pointer-coarse:min-h-11';
 

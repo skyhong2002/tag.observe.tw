@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import ErrorState from '@/components/ErrorState';
+import { primaryAction } from '@/lib/action-styles';
 import { localPath, loginHref, reloadSession, useSession } from '@/lib/session';
 
 export default function LoginPanel({ next }: { next?: string }) {
@@ -35,10 +36,7 @@ export default function LoginPanel({ next }: { next?: string }) {
       </p>
     );
   return (
-    <a
-      href={loginHref(next ?? '/')}
-      className="mt-6 inline-flex items-center gap-2 pointer-coarse:min-h-11 rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
-    >
+    <a href={loginHref(next ?? '/')} className={`${primaryAction} mt-6`}>
       <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
         <path
           fill="#FFC107"

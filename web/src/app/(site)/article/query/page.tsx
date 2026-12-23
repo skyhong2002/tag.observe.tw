@@ -4,8 +4,10 @@ import FormSuggestInput from '@/components/FormSuggestInput';
 import LoadFailure from '@/components/LoadFailure';
 import { FormOutletPicker } from '@/components/OutletPicker';
 import SectionTabs from '@/components/SectionTabs';
-import { fetchMedia } from '@/lib/api';
+import { primaryAction, quietAction } from '@/lib/action-styles';
+import { fetchMedia, type MediaInfo } from '@/lib/api';
 import { QUERY_DAYS, queryArticles, validCursor } from '@/lib/article-search';
+import { resolveSource } from '@/lib/article-source';
 
 export const metadata = { title: '進階文章查詢', robots: { index: false, follow: true } };
 export const revalidate = 60;
@@ -44,10 +46,14 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
       }
     }
   }
-  const [media, result] = await Promise.all([
-    fetchMedia().catch(() => ({})),
-    error ? null : queryArticles({ ...filters, limit: '30', facets: '1', ...(cursor ? { cursor } : {}) }),
-  ]);
+  const media = await fetchMedia().catch((): MediaInfo => ({}));
+  // Readers type an outlet's name; the API and old links use its code.
+  const source = filters.source ? resolveSource(filters.source, media) : null;
+  const sourceError = filters.source && !source ? `找不到「${filters.source}」這家來源，請從建議清單選一家。` : '';
+  if (source) filters.source = source.media;
+  const result = await (error || sourceError
+    ? null
+    : queryArticles({ ...filters, limit: '30', facets: '1', ...(cursor ? { cursor } : {}) }));
   const href = (nextCursor?: string) =>
     `/article/query/?${new URLSearchParams(Object.entries({ ...sp, cursor: nextCursor }).filter((entry): entry is [string, string] => !!entry[1]))}`;
   return (
@@ -98,17 +104,24 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
           />
         </label>
         <label htmlFor="query-source" className="text-xs text-zinc-600 dark:text-zinc-400">
-          明示來源／引用
+          文中寫明的來源
           <FormSuggestInput
             id="query-source"
             source={{ kind: 'sources' }}
             submitOnPick={false}
             showOnEmpty
             name="source"
-            defaultValue={sp.source}
-            placeholder="來源代碼，如 cna"
-            className={input}
+            defaultValue={source?.name ?? sp.source}
+            placeholder="媒體名稱，例如：中央社"
+            aria-invalid={!!sourceError}
+            aria-describedby={sourceError ? 'source-error' : undefined}
+            className={`${input} aria-invalid:ring-2 aria-invalid:ring-red-600`}
           />
+          {sourceError && (
+            <span id="source-error" role="alert" className="mt-1 block text-sm font-medium text-red-700 dark:text-red-400">
+              {sourceError}
+            </span>
+          )}
         </label>
         <label htmlFor="query-tag" className="text-xs text-zinc-600 dark:text-zinc-400">
           完整標籤
@@ -168,17 +181,17 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 col-span-2 lg:col-span-3">
-          <button type="submit" className="min-h-10 shrink-0 whitespace-nowrap rounded-lg bg-brand-700 px-5 text-sm font-medium text-white">
+          <button type="submit" className={`${primaryAction} shrink-0 whitespace-nowrap`}>
             查詢文章
           </button>
-          <Link href="/article/query/" className="shrink-0 whitespace-nowrap text-sm text-brand-700 hover:underline dark:text-brand-400">
+          <Link href="/article/query/" className={`${quietAction} shrink-0 whitespace-nowrap`}>
             清除條件
           </Link>
         </div>
       </form>
-      {error ? null : result === 'invalid' ? (
+      {error || sourceError ? null : result === 'invalid' ? (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          查詢條件有誤，請確認來源代碼、媒體與日期範圍後再查一次。
+          查詢條件有誤，請確認來源、媒體與日期範圍後再查一次。
         </p>
       ) : !result ? (
         <LoadFailure title="查詢結果暫時無法載入" detail="資料來源沒有回應，不代表沒有符合的文章。條件都還在，可以重試一次。" />

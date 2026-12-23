@@ -36,7 +36,7 @@ export default function NewKeywordCloud({ keywords, now }: { keywords: NewKeywor
           count: k.articleCount,
           href: `/tag/${encodeURIComponent(k.tag)}`,
           ariaLabel: `${k.tag}，首次出現 ${taipeiDate(k.firstAt)}，${k.articleCount} 篇${outlets}`,
-          tone: live(k) ? ('brand' as const) : ('strong' as const),
+          tone: live(k) ? ('strong' as const) : ('muted' as const),
           card: { rows },
         };
       })}

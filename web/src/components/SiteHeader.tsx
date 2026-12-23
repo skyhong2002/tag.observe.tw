@@ -60,9 +60,9 @@ export default function SiteHeader({ mastheadId }: { mastheadId?: string } = {})
     observer.observe(mark);
     return () => observer.disconnect();
   }, [mastheadId]);
-  // At the top of home and on search results, put the field on its own
-  // line on phones. Keep the mark and navigation visible while searching.
-  const fullSearch = isSearchPage(usePathname()) || !revealed;
+  // On search results, put the field on its own line on phones. Elsewhere, home
+  // included, it opens from the icon, so the page's own content comes first.
+  const fullSearch = isSearchPage(usePathname());
   const autoSearch = fullSearch && !searchOpen;
   const searchToggle = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);

@@ -28,7 +28,7 @@ function HighlightedText({ article }: { article: Compared }) {
 
 function HeadlineRow({ article, highlight, children }: { article: Compared; highlight: boolean; children?: ReactNode }) {
   return (
-    <li>
+    <li className="news-row">
       <div className={styles.articleMeta}>
         <strong className={styles.mediaName}>
           <MediaIcon media={article.media} title={article.mediaTitle} size={18} />
@@ -68,8 +68,8 @@ export default function HeadlineComparison({
           標出用詞差異
         </label>
       </div>
-      <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">比較這起事件中各家媒體的標題，標出其他媒體少用的短語，每則最多兩處。</p>
-      {!partial && <CampJump prefix="camp" camps={columns.map((c) => c.camp)} />}
+      <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">每家一則最貼近這件事的標題；黃底是其他媒體少用的詞，每則最多兩處。</p>
+      {!partial && <CampJump prefix="camp" counts={columns.map((c) => ({ camp: c.camp, n: c.media.length }))} unit="家" />}
       <div className={styles.columns} style={partial ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
         {columns.map(({ camp, media }) => (
           <section key={camp} className={styles.column} data-camp={camp} aria-labelledby={`camp-${camp}`}>
@@ -84,7 +84,7 @@ export default function HeadlineComparison({
                 <HeadlineRow key={id} article={lead} highlight={highlight}>
                   {remaining.length > 0 && (
                     <details className={styles.additional}>
-                      <summary>這家媒體的其他 {remaining.length} 則標題</summary>
+                      <summary>同一家另 {remaining.length} 則</summary>
                       <ul className={styles.headlines}>
                         {remaining.map((article) => (
                           <HeadlineRow key={article.id} article={article} highlight={highlight} />

@@ -36,9 +36,9 @@ export default async function WritingTitlesPage({ searchParams }: { searchParams
   return (
     <div className="space-y-8">
       <header className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">標題用詞</h1>
         <SectionTabs here="/writing/titles/" query={daysQuery(days)} />
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">標題用詞</h1>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
             標題裡固定的幾類用詞：不說重點的懸念詞、強調情緒反應的詞、攻擊性動詞。依詞表比對，一篇可以同時屬於幾類；不判斷內容是否誇大。
           </p>

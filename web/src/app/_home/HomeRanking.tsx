@@ -40,9 +40,9 @@ export default function HomeRanking({ initialRows }: { initialRows: HomeRankingR
               </small>
             </span>
             <span className={styles.rankTrend}>
-              {e.trend.length > 1 && <Sparkline values={e.trend} className="h-6 w-14" />}
-              <span className={styles.burst} title="分數">
-                {e.normalized.toFixed(1)}
+              {e.trend.length > 1 && <Sparkline values={e.trend} color="currentColor" className="h-6 w-14" />}
+              <span className={styles.burst}>
+                <span className={styles.scoreLabel}>分數</span> {e.normalized.toFixed(1)}
               </span>
             </span>
           </Link>

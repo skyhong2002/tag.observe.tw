@@ -35,6 +35,7 @@ export default function HeadlineRowView({
   time = true,
   showOutlet = true,
   compact = false,
+  column = false,
 }: {
   a: HeadlineArticle;
   showCamp?: boolean;
@@ -42,23 +43,33 @@ export default function HeadlineRowView({
   showOutlet?: boolean;
   /** Title and outlet only, for the folded list of loosely related reports. */
   compact?: boolean;
+  /** One of two side-by-side camp columns on a phone: outlet, headline and address only. */
+  column?: boolean;
 }) {
   return (
-    <li className={`flex gap-2 ${showOutlet && !compact ? 'py-2' : 'py-1.5'}`}>
+    <li className={`news-row flex gap-2 ${showOutlet && !compact ? 'py-2' : 'py-1.5'}`}>
       {time && <span className="w-11 flex-none pt-0.5 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">{clock(a.publishedAt)}</span>}
-      {!compact && <Thumb a={a} />}
+      {!compact && (
+        <span className={`flex-none ${column ? 'max-md:hidden' : ''}`}>
+          <Thumb a={a} />
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         <Link href={articleHref(a)} className={`leading-snug hover:underline ${compact ? '' : 'font-medium'}`}>
           {a.title}
         </Link>
         {!compact && a.description && (
-          <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">{a.description}</p>
+          <p
+            className={`mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400 ${column ? 'max-md:hidden' : ''}`}
+          >
+            {a.description}
+          </p>
         )}
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-zinc-600 dark:text-zinc-400">
           {showOutlet && (
             <span className="flex items-center gap-1.5">
               {showCamp && <CampDot camp={a.outlet.camp} />}
-              <MediaHoverLink media={a.outlet.media} icon={12} className="hover:underline">
+              <MediaHoverLink media={a.outlet.media} icon={12} className="max-lg:-my-2 pointer-coarse:-my-2 hover:underline">
                 {a.outlet.title}
               </MediaHoverLink>
               {!time && <span className="tabular-nums">{clock(a.publishedAt)}</span>}

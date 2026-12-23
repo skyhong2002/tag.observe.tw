@@ -41,8 +41,9 @@ async function get<T>(path: string): Promise<T | null> {
   }
 }
 export async function loadMediaProfile(media: string) {
-  const data = await get<{ media: MediaProfile[] }>('/api/v1/media-stats');
-  return data?.media.find((item) => item.media === media) ?? null;
+  const data = await get<{ generatedAt: string; media: MediaProfile[] }>('/api/v1/media-stats');
+  const profile = data?.media.find((item) => item.media === media);
+  return profile ? { ...profile, generatedAt: data?.generatedAt } : null;
 }
 export const loadMediaKeywords = (media: string, hours: number) =>
   get<MediaKeywords>(`/api/v1/media/${encodeURIComponent(media)}/keywords?hours=${hours}`);

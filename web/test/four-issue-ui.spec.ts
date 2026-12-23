@@ -32,7 +32,13 @@ function component(path: string, imports: Record<string, unknown> = {}, states?:
         useMemo: (fn: () => unknown) => fn(),
       }
     : React;
-  const allowed = { react: hooks, 'react/jsx-runtime': requireWeb('react/jsx-runtime'), 'next/link': { default: link }, ...imports };
+  const allowed = {
+    react: hooks,
+    'react/jsx-runtime': requireWeb('react/jsx-runtime'),
+    'next/link': { default: link },
+    '@/lib/action-styles': new Proxy({}, { get: (_, name) => String(name) }),
+    ...imports,
+  };
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
   const code = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
@@ -62,7 +68,7 @@ const table = component('../src/components/MediaCrawlersTable.tsx', {
   '@/lib/table-styles': { table: {} },
   './MediaHoverLink': { default: link },
   './SortIndicator': { default: noop },
-  './TableScroller': { default: component('../src/components/TableScroller.tsx') },
+  './TableScroller': { default: component('../src/components/TableScroller.tsx'), RowDetails: noop },
 });
 type Session = { enabled: boolean; user?: { role: string; email?: string } | null } | null;
 

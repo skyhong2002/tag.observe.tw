@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { taipei } from '@/lib/api';
 import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
@@ -46,7 +47,7 @@ function Browser({ tag }: { tag: string }) {
           placeholder="例如 台積電、沈政男"
           className="min-h-9 rounded border border-zinc-300 px-3 dark:border-zinc-700 dark:bg-zinc-900"
         />
-        <button className="min-h-9 rounded-full border border-zinc-300 px-3 dark:border-zinc-700" type="submit">
+        <button className={primaryAction} type="submit">
           查詢
         </button>
       </form>
@@ -85,7 +86,7 @@ function Browser({ tag }: { tag: string }) {
         ))}
       </ol>
       {data?.next && (
-        <button type="button" onClick={() => setBefore(data.next)} className="mt-3 min-h-9 rounded-full border px-3 text-sm">
+        <button type="button" onClick={() => setBefore(data.next)} className={`${secondaryAction} mt-3`}>
           更早的文章
         </button>
       )}

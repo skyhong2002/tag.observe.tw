@@ -60,7 +60,7 @@ export default function ErrorState({
       {known && error.status === 401 ? (
         <LoginLink className={primaryAction}>重新登入</LoginLink>
       ) : (
-        <button type="button" className={inline ? secondaryAction : primaryAction} disabled={pending} onClick={again}>
+        <button type="button" className={primaryAction} disabled={pending} onClick={again}>
           {pending ? '重新載入中…' : '重新載入'}
         </button>
       )}

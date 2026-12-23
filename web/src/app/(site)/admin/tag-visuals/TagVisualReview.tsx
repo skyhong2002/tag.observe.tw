@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { VisualPicture } from '@/components/TagVisual';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import type { TagVisual } from '@/lib/api';
 import { asRequestError, type RequestError } from '@/lib/request';
 import AdminGate, { adminFetch, note } from '../AdminGate';
@@ -70,7 +71,7 @@ const KINDS: [Kind | 'none' | null, string][] = [
 const KIND_LABEL: Record<Kind, string> = { place: '地方', flag: '國旗', logo: '標誌', emoji: 'emoji' };
 const pill = (on: boolean) =>
   `min-h-9 rounded-full px-3 ${on ? 'border-brand-700 bg-brand-700 text-white' : 'border border-zinc-300 dark:border-zinc-700'}`;
-const button = 'min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 dark:border-zinc-700';
+const button = secondaryAction;
 const input = 'min-h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 
 export default function TagVisualReview() {
@@ -158,7 +159,7 @@ function Review() {
           }}
         >
           <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="查一個標籤" className={input} aria-label="標籤" />
-          <button type="submit" className={button}>
+          <button type="submit" className={primaryAction}>
             查詢
           </button>
         </form>
@@ -365,7 +366,7 @@ function OwnPicture({
             className={`${input} w-20`}
             aria-label="emoji"
           />
-          <button type="submit" className={button}>
+          <button type="submit" className={primaryAction}>
             改用
           </button>
         </form>

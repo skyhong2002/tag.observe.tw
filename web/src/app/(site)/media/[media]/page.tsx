@@ -14,12 +14,14 @@ import MediaTrafficProfile from '@/components/MediaTrafficProfile';
 import MediaWordCloud from '@/components/MediaWordCloud';
 import MediaWritingCard from '@/components/MediaWritingCard';
 import MethodLink from '@/components/MethodLink';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import FollowButton from '@/components/reader/FollowButton';
 import { TabRow } from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
 import SourceProfile from '@/components/SourceProfile';
 import StructuredData from '@/components/StructuredData';
 import TrafficSparkline from '@/components/TrafficSparkline';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { API_ORIGIN, taipei } from '@/lib/api';
 import type { MediaContent } from '@/lib/article-content';
 import { mediaNames } from '@/lib/media-names.mts';
@@ -192,6 +194,12 @@ export default async function MediaPage({
               {discovery && <MethodLink className="text-xs font-normal" />}
             </h2>
             <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-y-2.5 leading-5">
+              {profile?.generatedAt && (
+                <>
+                  <dt className="text-zinc-600 dark:text-zinc-400">統計更新</dt>
+                  <dd>{taipei(profile.generatedAt)}</dd>
+                </>
+              )}
               <dt className="text-zinc-600 dark:text-zinc-400">{discovery ? '發現來源' : '刊登媒體'}</dt>
               <dd>{discovery ? data.title : data.publisher?.name}</dd>
               {data.publisher && (
@@ -225,7 +233,7 @@ export default async function MediaPage({
                           : `https://${reference.domain}`
                       }
                       label={reference.domain}
-                      className="!min-h-0"
+                      className="truncate"
                     />
                   </dd>
                 </>
@@ -264,7 +272,7 @@ export default async function MediaPage({
                   <dd>{profile?.lastArticle ? taipeiDayLabel(profile.lastArticle) : '暫無資料'}</dd>
                 </>
               )}
-              <dt className="text-zinc-600 dark:text-zinc-400">最近更新</dt>
+              <dt className="text-zinc-600 dark:text-zinc-400">上次抓取</dt>
               <dd>
                 <Link href={`/crawlers/?${new URLSearchParams({ q: data.media })}`} className="hover:underline">
                   {profile?.lastCrawlOk ? taipei(profile.lastCrawlOk) : '暫無資料'}
@@ -301,7 +309,11 @@ export default async function MediaPage({
           )}
         </MediaSidebar>
         <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
-          {!discovery && <MediaWordCloud data={keywords} media={media} hours={cloudHours} layout="wide" />}
+          {!discovery && (
+            <PhoneDisclosure label="報導關鍵字">
+              <MediaWordCloud data={keywords} media={media} hours={cloudHours} layout="wide" />
+            </PhoneDisclosure>
+          )}
           <section aria-label="文章列表" className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
               <h2 className="text-sm font-semibold">{cursor ? '較早收錄' : '最新收錄'}</h2>
@@ -328,10 +340,7 @@ export default async function MediaPage({
                 wrapperClassName="min-w-0 flex-1"
                 className="w-full rounded border border-zinc-200 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-brand-600 dark:border-zinc-700"
               />
-              <button
-                type="submit"
-                className="rounded border border-zinc-200 px-3 py-1.5 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-              >
+              <button type="submit" className={primaryAction}>
                 搜尋
               </button>
             </form>
@@ -343,6 +352,9 @@ export default async function MediaPage({
                 </Link>
               </p>
             )}
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              <MethodLink /> · 列表更新 {data.generatedAt ? taipei(data.generatedAt) : '時間未提供'}
+            </p>
             <CompactArticleList count={data.count}>
               {!data.articles.length && (
                 <div className="space-y-3 py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">
@@ -370,7 +382,8 @@ export default async function MediaPage({
                     key={article.id}
                     article={article}
                     href={withReadingQuery(`/article/${article.id}/`, query)}
-                    showMedia={discovery}
+                    showMedia
+                    camp={discovery ? undefined : profile?.camp}
                   />
                 ))}
               </ul>
@@ -380,17 +393,14 @@ export default async function MediaPage({
               className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-3 text-xs dark:border-zinc-800"
             >
               {cursor ? (
-                <Link href={withReadingQuery(base, firstQuery)} className="py-2 hover:underline">
+                <Link href={withReadingQuery(base, firstQuery)} className={secondaryAction}>
                   ← 回到最新收錄
                 </Link>
               ) : (
                 <span className="text-zinc-600 dark:text-zinc-400">每頁最多 60 篇</span>
               )}
               {data.nextCursor && (
-                <Link
-                  href={withReadingQuery(base, nextQuery)}
-                  className="rounded border border-zinc-300 px-4 py-2 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
-                >
+                <Link href={withReadingQuery(base, nextQuery)} className={secondaryAction}>
                   更早的文章 →
                 </Link>
               )}

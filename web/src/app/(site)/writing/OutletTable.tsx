@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { table } from '@/lib/table-styles';
 
 export interface OutletRow {
@@ -81,7 +81,7 @@ export default function OutletTable({
     </th>
   );
   return (
-    <TableScroller label={`${caption}，可左右捲動`}>
+    <TableScroller compact={[1, 2, 3]} label={`${caption}，可左右捲動`}>
       <table className="w-full min-w-[40rem] border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">
@@ -100,6 +100,7 @@ export default function OutletTable({
                     <span className={table.leadText}>{row.name}</span>
                   </MediaHoverLink>
                 </div>
+                <RowDetails name={row.name} />
               </th>
               <td className={table.num}>{row.articles.toLocaleString('zh-TW')}</td>
               {columns.map((c) => {

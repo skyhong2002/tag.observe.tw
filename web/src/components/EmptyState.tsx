@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { primaryAction, secondaryAction } from '@/lib/action-styles';
+import { primaryAction, quietAction, secondaryAction } from '@/lib/action-styles';
 
 /**
  * The site's one way to say a read worked and there is nothing to list: what
@@ -25,7 +25,7 @@ export default function EmptyState({
       {actions.length > 0 && (
         <div className="mt-5 flex flex-wrap gap-2">
           {actions.map((action, i) => (
-            <Link key={action.href} href={action.href} className={i === 0 ? primaryAction : secondaryAction}>
+            <Link key={action.href} href={action.href} className={i === 0 ? primaryAction : i === 1 ? secondaryAction : quietAction}>
               {action.label}
             </Link>
           ))}

@@ -1029,6 +1029,7 @@ curl -s 'https://tag.observe.tw/api/v1/similarity/evidence?hours=48&node=cna&mod
 | `items[].directPair.kind` | "identical" \| "high" |  |
 | `items[].directPair.evidence` | string | 最多 100 字的連續相同片段 |
 | `items[].diff` | object | origin 且有 directPair：本篇相對 sourceId 的修改 |
+| `items[].diff.originalPassage` | string | 共同片段在 sourceId 文章中的原文，保留標點。限兩篇正文均在公開期內且仍符合比對結果時提供 |
 | `items[].diff.title` | object[][] \| null | 完整標題，標出修改 |
 | `items[].diff.body` | object \| null |  |
 | `items[].diff.body.identical` | boolean | 正文除了站方固定字樣外一字未改 |
@@ -3795,6 +3796,7 @@ curl -s 'https://tag.observe.tw/api/v1/media/cna/content'
 | --- | --- | --- |
 | `media` | string |  |
 | `title` | string |  |
+| `generatedAt` | string (ISO 時間) | 這份文章列表的產生時間 |
 | `sourceKind` | "discovery" \| "publisher" | discovery 為文章發現來源；publisher 為刊登媒體 |
 | `publisher` | object \| null |  |
 | `publisher.media` | string |  |

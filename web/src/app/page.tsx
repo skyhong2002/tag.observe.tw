@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { CampBadge, FullBar, SplitBar } from '@/components/CampBar';
-import { Movement, OutletStrip, RankTrail } from '@/components/EventCard';
+import CampPair from '@/components/CampPair';
+import { campPair, Movement, OutletStrip, RankTrail } from '@/components/EventCard';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import { EventMethod, HomeMethod, MediaCardMethod } from '@/components/MethodNotes';
 import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
-import { taipei } from '@/lib/api';
-import { DEMO_CAMPS, type DemoStory, loadDemo, loadHomeGraph, loadHomeJournalists, loadHomeTopics } from '@/lib/demo';
+import { type MediaInfo, taipei } from '@/lib/api';
+import { type DemoStory, loadDemo, loadHomeGraph, loadHomeJournalists, loadHomeTopics } from '@/lib/demo';
 import { homeRankingRows, rankingReady } from '@/lib/home-ranking.mts';
 import type { EventCoverage } from '@/lib/pages';
 import { pageMetadata } from '@/lib/seo.mts';
@@ -17,6 +18,7 @@ import CampShareSummary from './_home/CampShareSummary';
 import EventRecovery, { NoEvents } from './_home/EventRecovery';
 import GraphPanel from './_home/GraphPanel';
 import HeadlineSidebar from './_home/HeadlineSidebar';
+import HomeIntro from './_home/HomeIntro';
 import HomeRanking from './_home/HomeRanking';
 import HomeTopicsRecovery from './_home/HomeTopicsRecovery';
 import styles from './_home/home.module.css';
@@ -25,6 +27,7 @@ import MastheadCloud from './_home/MastheadCloud';
 import NewsImage from './_home/NewsImage';
 import { GapsRecovery, GraphRecovery, JournalistRecovery } from './_home/PanelRecovery';
 import ReadersPanel from './_home/ReadersPanel';
+import SectionHead from './_home/SectionHead';
 import TopicPanel from './_home/TopicPanel';
 
 export const revalidate = 120;
@@ -69,6 +72,47 @@ function StoryMeta({ story, trail = 'h-5 w-16' }: { story: DemoStory; trail?: st
       <Movement e={story.event} />
       <RankTrail e={story.event} className={trail} />
     </p>
+  );
+}
+
+/** The day's lead: what happened, how the outlets split, then one headline from each side. */
+function LeadStory({ story, media }: { story: DemoStory; media: MediaInfo }) {
+  const pair = campPair(story.event);
+  const side = (n: ReturnType<typeof campPair>['green']) => n && { ...n, name: media[n.media]?.title ?? n.media };
+  const outlets = story.coverage?.outlets.length ?? 0;
+  return (
+    <article className={styles.hero} data-vital-region="home-hero">
+      <div className={styles.heroHead}>
+        <span className={styles.heroBadge}>焦點 01 {story.tags.length > 0 && <span>／ {story.tags.slice(0, 2).join(' · ')}</span>}</span>
+        <h3>
+          <Link prefetch={false} href={story.href} className={styles.heroLink}>
+            {story.title}
+          </Link>
+        </h3>
+        <StoryMeta story={story} trail="h-6 w-20" />
+      </div>
+      <Link prefetch={false} href={story.href} className={styles.heroImage} tabIndex={-1} aria-hidden="true">
+        <NewsImage src={story.image} />
+      </Link>
+      <div className={styles.heroSplit}>
+        <Distribution coverage={story.coverage} />
+      </div>
+      <div className={styles.heroPair}>
+        <CampPair green={side(pair.green)} blue={side(pair.blue)} />
+      </div>
+      <div className={styles.heroFoot}>
+        {story.coverage && (
+          <div className={styles.heroCamp}>
+            <CampBadge c={story.coverage} />
+            <OutletStrip c={story.coverage} media={media} />
+          </div>
+        )}
+        {!story.coverage && <span>{`精選報導來自 ${story.sampleOutlets} 家媒體`}</span>}
+        <Link prefetch={false} href={story.event.relatedEventPk ? `${story.href}headlines/` : story.href} className={styles.heroCompare}>
+          {outlets ? `比較 ${outlets} 家標題` : '比較各家標題'} <Arrow />
+        </Link>
+      </div>
+    </article>
   );
 }
 
@@ -129,7 +173,7 @@ export default async function HomePage() {
   const [lead, ...rest] = data.stories;
   const ranking = data.ranking;
   const updated = data.events?.builtAt ?? ranking?.snapshot.computedAt;
-  // Short enough to sit under the masthead inside the cloud: 10/10（六）23:34 更新.
+  // When the events below were put together: 事件整理於 10/10（六）23:34.
   const edition = updated
     ? (() => {
         const parts = new Intl.DateTimeFormat('zh-TW', {
@@ -142,7 +186,7 @@ export default async function HomePage() {
           minute: '2-digit',
         }).formatToParts(new Date(updated));
         const at = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
-        return `${at('month')}/${at('day')}（${at('weekday')}）${at('hour')}:${at('minute')} 更新`;
+        return `事件整理於 ${at('month')}/${at('day')}（${at('weekday')}）${at('hour')}:${at('minute')}`;
       })()
     : '等待資料更新';
   return (
@@ -152,86 +196,27 @@ export default async function HomePage() {
       </a>
       <SiteHeader mastheadId="masthead" />
       <main id="news-main" className={styles.main}>
-        <MastheadCloud edition={edition} />
+        <HomeIntro edition={edition} />
 
         {data.events?.stale && <p className={styles.notice}>事件分群更新延遲，目前顯示最近一次的結果。</p>}
 
+        {/* In reading order for phones: the day's comparisons first, then the cloud and the rankings.
+            Wide screens place the cloud on top and the rankings on the left (home.module.css). */}
         <div className={styles.columns}>
-          <aside className={styles.left} aria-label="關鍵字排行、記者與讀者關注">
-            <div className={styles.sectionHeading}>
-              <h2>熱門關鍵字</h2>
-              <Link prefetch={false} href="/ranking/?category=news">
-                完整排行 <Arrow />
-              </Link>
-            </div>
-            <HomeRanking initialRows={rankingReady(ranking) ? homeRankingRows(ranking) : null} />
-
-            <div className={`${styles.sectionHeading} ${styles.sectionHeadingLater}`}>
-              <h2>記者動態</h2>
-              <Link prefetch={false} href="/journalist/">
-                全部記者 <Arrow />
-              </Link>
-            </div>
-            {/* Space is held only while a panel loads: a failed or absent one must not leave a hole. */}
-            <div className="has-[>[role=status]]:min-h-72" data-vital-region="home-journalists">
-              <Suspense fallback={<PanelLoading />}>
-                <DeferredJournalists data={journalists} />
-              </Suspense>
-            </div>
-            <div className="has-[>[role=status]]:min-h-80" data-vital-region="home-readers">
-              <Suspense fallback={<PanelLoading />}>
-                <ReadersPanel />
-              </Suspense>
-            </div>
-          </aside>
-
           <section className={styles.center} aria-label="焦點事件">
-            <div className={styles.sectionHeading}>
-              <h2>焦點事件</h2>
-              <Link prefetch={false} href="/event/">
-                {data.focus.count ? `${data.focus.daily ? '今天' : '本小時'}全部 ${data.focus.count} 件` : '事件表'} <Arrow />
-              </Link>
-            </div>
+            <SectionHead
+              title="焦點事件"
+              note={data.focus.daily || !data.focus.count ? '今天最多媒體持續報導的事件，依全天熱度排序' : '這個小時最多媒體報導的事件'}
+              href="/event/"
+              link={data.focus.count ? `${data.focus.daily ? '今天' : '本小時'}全部 ${data.focus.count} 件` : '事件表'}
+            />
             {lead ? (
               <>
-                <article className={styles.hero} data-vital-region="home-hero">
-                  <Link prefetch={false} href={lead.href} className={styles.heroImage} tabIndex={-1} aria-hidden="true">
-                    <NewsImage src={lead.image} priority />
-                  </Link>
-                  <div className={styles.heroContent}>
-                    <span className={styles.heroBadge}>
-                      焦點 01 {lead.tags.length > 0 && <span>／ {lead.tags.slice(0, 2).join(' · ')}</span>}
-                    </span>
-                    <h3>
-                      <Link prefetch={false} href={lead.href} className={styles.heroLink}>
-                        {lead.title}
-                      </Link>
-                    </h3>
-                    <StoryMeta story={lead} trail="h-6 w-20" />
-                    <Distribution coverage={lead.coverage} />
-                    {lead.coverage && (
-                      <div className={styles.heroCamp}>
-                        <CampBadge c={lead.coverage} />
-                        <OutletStrip c={lead.coverage} media={data.media} />
-                      </div>
-                    )}
-                    <div className={styles.heroFoot}>
-                      <span>{!lead.coverage && `精選報導來自 ${lead.sampleOutlets} 家媒體`}</span>
-                      <Link prefetch={false} href={lead.href}>
-                        比較各家標題 <Arrow />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-                <div className={styles.legend}>
-                  {DEMO_CAMPS.map((c) => (
-                    <span key={c.key}>
-                      <i className={styles[c.key]} />
-                      {c.label}
-                    </span>
-                  ))}
+                <LeadStory story={lead} media={data.media} />
+                <p className={styles.legend}>
+                  <span>占比算的是報導這件事的媒體家數，不是篇數；綠、藍指媒體傾向，不是單篇立場。</span>
                   <a href="#method">本頁的資料來源與計算方式 ⓘ</a>
-                </div>
+                </p>
                 <div className={styles.storyList}>
                   {rest.map((s, i) => (
                     <article key={s.key} className={styles.story}>
@@ -265,32 +250,50 @@ export default async function HomePage() {
             )}
           </section>
 
-          <aside className={styles.right} aria-label="藍綠溫差與標題對照">
-            <div className={styles.sectionHeading}>
-              <h2>藍綠溫差</h2>
-              <Link prefetch={false} href="/event/">
-                今天全部事件 <Arrow />
-              </Link>
-            </div>
-            {data.gaps ? <CampGaps gaps={data.gaps} daily={data.gapsDaily} /> : <GapsRecovery />}
-
-            <div className={`${styles.sectionHeading} ${styles.sectionHeadingLater}`}>
-              <h2>同題不同標</h2>
-            </div>
+          <aside className={styles.right} aria-label="標題對照與藍綠溫差">
+            <SectionHead title="同題不同標" note="同一件事，偏綠與偏藍媒體的標題；底線是只有一邊用的詞" />
             <Suspense fallback={<p className={styles.notice}>正在整理標題對照…</p>}>
               <HeadlineSidebar query="" />
             </Suspense>
+            <SectionHead later title="藍綠溫差" note="一邊媒體報得多、另一邊報得少的事件" href="/event/" link="今天全部事件" />
+            {data.gaps ? <CampGaps gaps={data.gaps} daily={data.gapsDaily} /> : <GapsRecovery />}
+          </aside>
+
+          <MastheadCloud />
+
+          <aside className={styles.left} aria-label="關鍵字排行、記者與讀者關注">
+            <SectionHead
+              title="熱門關鍵字"
+              note={`${ranking?.snapshot.basis.media.length ? `「新聞媒體」${ranking.snapshot.basis.media.length} 家` : '「新聞媒體」類別'}過去 24 小時，依分數排序`}
+              href="/ranking/?category=news"
+              link="完整排行"
+            />
+            <HomeRanking initialRows={rankingReady(ranking) ? homeRankingRows(ranking) : null} />
+
+            <SectionHead
+              later
+              title="記者動態"
+              note="過去 48 小時署名報導最多的記者；「相近」是內文和別家相似的篇數"
+              href="/journalist/"
+              link="全部記者"
+            />
+            {/* Space is held only while a panel loads: a failed or absent one must not leave a hole. */}
+            <div className="has-[>[role=status]]:min-h-72" data-vital-region="home-journalists">
+              <Suspense fallback={<PanelLoading />}>
+                <DeferredJournalists data={journalists} />
+              </Suspense>
+            </div>
+            <div className="has-[>[role=status]]:min-h-80" data-vital-region="home-readers">
+              <Suspense fallback={<PanelLoading />}>
+                <ReadersPanel />
+              </Suspense>
+            </div>
           </aside>
         </div>
 
         <div className={styles.band}>
           <section className={styles.panel} aria-label="媒體關係圖摘要">
-            <div className={styles.sectionHeading}>
-              <h2>媒體關係圖</h2>
-              <Link prefetch={false} href="/similarity/">
-                看整張圖 <Arrow />
-              </Link>
-            </div>
+            <SectionHead title="媒體關係圖" note="過去 24 小時，誰的內文和別家相近、誰寫明引用誰" href="/similarity/" link="看整張圖" />
             <div className="has-[>[role=status]]:min-h-80" data-vital-region="home-graph">
               <Suspense fallback={<PanelLoading />}>
                 <DeferredGraph data={graph} />
@@ -298,12 +301,7 @@ export default async function HomePage() {
             </div>
           </section>
           <section className={styles.panel} aria-label="最近更新的議題">
-            <div className={styles.sectionHeading}>
-              <h2>最近更新的議題</h2>
-              <Link prefetch={false} href="/topic/">
-                議題表 <Arrow />
-              </Link>
-            </div>
+            <SectionHead title="最近更新的議題" note="媒體自己整理、持續加入新報導的專頁" href="/topic/" link="議題表" />
             <div className={styles.topicPanel} data-vital-region="home-topics">
               <Suspense fallback={<PanelLoading />}>
                 <DeferredTopics data={topics} />

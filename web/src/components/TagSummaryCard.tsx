@@ -39,9 +39,9 @@ export default function TagSummaryCard({
           {r ? (
             <>
               <Link href={`/ranking/?category=${r.category}`} className="text-brand-700 hover:underline dark:text-brand-400">
-                新聞媒體排行
+                新聞媒體 {r.basisMediaCount} 家的排行
               </Link>
-              第 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{r.position}</strong> 名
+              依爆發力第 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{r.position}</strong> 名
               {r.new && <span className="ml-1 text-brand-700 dark:text-brand-400">新上榜</span>}
             </>
           ) : (

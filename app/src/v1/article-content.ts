@@ -53,6 +53,7 @@ export interface ArticleContentResponse {
 export interface MediaContentResponse {
   media: string;
   title: string;
+  generatedAt: string;
   sourceKind: 'discovery' | 'publisher';
   publisher: OutletIdentity | null;
   limit: number;
@@ -266,6 +267,7 @@ export async function loadMediaContent(
   return {
     media,
     title: titles[media]?.title ?? media,
+    generatedAt: now.toISOString(),
     sourceKind: discovery ? 'discovery' : 'publisher',
     publisher: discovery ? null : outletIdentity(media),
     limit: query.limit,

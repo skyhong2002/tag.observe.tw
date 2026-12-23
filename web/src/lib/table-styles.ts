@@ -1,8 +1,10 @@
 /**
  * Shared classes for data tables so every table behaves the same on phones.
  *
- * Two layouts:
- *  - Wide tables (many numeric columns): wrap in <TableScroller>, keep the first
+ * Three layouts:
+ *  - Comparisons: TableScroller compact={[...]} promotes the sorted measure
+ *    on phones. Add RowDetails inside the lead cell for more than four fields.
+ *  - Wide tables (time axes): wrap in <TableScroller>, keep the first
  *    column sticky with `lead` + `leadBox`, and let the rest scroll sideways.
  *    On phones the lead column is capped at 8rem, and names can wrap so the outlet stays
  *    readable even when the reader scrolls to a different measure.

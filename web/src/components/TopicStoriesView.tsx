@@ -37,7 +37,7 @@ export default async function TopicStoriesView({ media, id, kind }: { media: str
         {kind === 'topic' && <SourceLink url={data.url} label={`原站${noun}`} showUrl />}
       </div>
       {kind === 'feature' && (
-        <section aria-label="專題內容" className="mx-auto max-w-[44rem] space-y-5">
+        <section aria-label="專題內容" className="max-w-[46rem] space-y-5">
           <ArticleImage src={content?.article.image ?? data.image} title={data.title} mediaTitle={data.mediaTitle} />
           {content?.content.body ? (
             <ArticleBody body={content.content.body} sourceUrl={data.url} />

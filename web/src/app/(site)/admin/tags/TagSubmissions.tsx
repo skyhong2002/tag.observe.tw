@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import ErrorState from '@/components/ErrorState';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { taipeiTime } from '@/lib/taipei-time';
 import AdminGate, { adminFetch } from '../AdminGate';
 
@@ -31,8 +32,7 @@ const TABS: Record<Kind, Status[]> = {
   picture: ['approved', 'revoked', 'rejected'],
 };
 const TYPES = { 'is-a': '上位分類', related: '相關詞', alias: '同義或別名' };
-const button =
-  'inline-flex min-h-11 items-center rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 disabled:opacity-50 dark:border-zinc-700';
+const button = secondaryAction;
 
 export default function TagSubmissions({ kind, next }: { kind: Kind; next: string }) {
   return (
@@ -89,7 +89,7 @@ function Queue({ kind }: { kind: Kind }) {
               setStatus(value);
               setBefore(null);
             }}
-            className={`${button} ${value === status ? 'border-brand-700 bg-brand-700 text-white' : ''}`}
+            className={value === status ? primaryAction : secondaryAction}
           >
             {labels[value]}
           </button>

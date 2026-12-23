@@ -194,13 +194,30 @@ function asServed(path, json) {
     return { ...json, content: json.content?.map(name), pages: json.pages?.map(name) };
   }
   // The daily job files people by these rules and drops what no longer applies.
-  const facts = /^\/api\/v1\/tags\/[^/]+\/groups$/.test(path) && data.get(path.replace(/groups$/, 'person'))?.person?.facts;
-  if (facts && personGroups && json.groups?.some((g) => g.source === 'person')) {
-    const filed = personGroups(facts).map((pick) => {
-      const { id, label, kind } = SEED_GROUPS.find((g) => g.id === pick.groupId);
-      return { id, label, kind, parentId: null, source: 'person' };
-    });
-    return { ...json, groups: [...filed, ...json.groups.filter((g) => g.source !== 'person')] };
+  const facts = /^\/api\/v1\/tags\/[^/]+\/(groups|relations)$/.test(path) && data.get(path.replace(/[^/]+$/, 'person'))?.person?.facts;
+  if (facts && personGroups) {
+    const filed = personGroups(facts).map((pick) => SEED_GROUPS.find((g) => g.id === pick.groupId));
+    if (json.groups?.some((g) => g.source === 'person'))
+      return {
+        ...json,
+        groups: [
+          ...filed.map(({ id, label, kind }) => ({ id, label, kind, parentId: null, source: 'person' })),
+          ...json.groups.filter((g) => g.source !== 'person'),
+        ],
+      };
+    const rule = json.relations?.find((r) => r.source === 'rule' && r.sourceDetail === 'person');
+    if (rule)
+      return {
+        ...json,
+        relations: [
+          ...filed.map(({ id, label }) => ({
+            ...rule,
+            id: rule.id.replace(/\d+$/, id),
+            target: { id: `group:${id}`, label, href: `/group/${id}/` },
+          })),
+          ...json.relations.filter((r) => r.sourceDetail !== 'person'),
+        ],
+      };
   }
   if (/\/articles\/\d+\/related$/.test(path)) {
     const link = (a) => ({ url: links.get(a.id) ?? `https://example.com/news/${a.id}`, ...a });

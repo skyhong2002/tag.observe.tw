@@ -84,10 +84,10 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
       ) : (
         <>
           <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
-            符合 {data.total.toLocaleString('zh-TW')} 個署名 · 本期 {data.credited.toLocaleString('zh-TW')} 篇可辨識署名文章 · 更新於{' '}
-            {taipei(data.generatedAt)} · 點欄名排序本頁署名 · <MethodLink />
+            符合 {data.total.toLocaleString('zh-TW')} 個署名 · 本期 {data.credited.toLocaleString('zh-TW')} 篇可辨識署名文章 ·
+            排序只適用於本頁 · <MethodLink /> · 統計更新 {taipei(data.generatedAt)}
           </p>
-          <TableScroller card label="署名表格，可左右捲動">
+          <TableScroller compact={[1, 2]} card label="署名表格，可左右捲動">
             <table className="w-full whitespace-nowrap text-left text-sm">
               <thead className="text-xs text-zinc-600 dark:text-zinc-400">
                 <tr className="border-b border-zinc-200 dark:border-zinc-800">
@@ -117,7 +117,7 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
                         <Link
                           href={bylineHref(entry.key, hours)}
                           title={entry.name}
-                          className="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-400"
+                          className="flex items-center truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-400"
                         >
                           {entry.name}
                           {entry.kind === 'desk' && entry.outlets.length === 1 && (

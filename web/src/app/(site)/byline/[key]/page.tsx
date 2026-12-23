@@ -3,8 +3,9 @@ import { notFound } from 'next/navigation';
 import AuthorCredits from '@/components/AuthorCredits';
 import Breadcrumb from '@/components/Breadcrumb';
 import FilterChips from '@/components/FilterChips';
+import { campChip } from '@/components/MediaTagChips';
 import SourceLink from '@/components/SourceLink';
-import { taipei } from '@/lib/api';
+import { fetchMedia, taipei } from '@/lib/api';
 import { authorCreditParts } from '@/lib/author-display.mts';
 import { BYLINE_HOURS, type BylineDetail, bylineHours, bylineHref, CREDIT_LABELS, fetchBylines, periodLabel } from '@/lib/bylines';
 import { PageDataError } from '@/lib/pages';
@@ -21,7 +22,10 @@ export default async function BylinePage({ params, searchParams }: Props) {
   const key = decodeRouteParam((await params).key),
     sp = await searchParams,
     hours = bylineHours(sp.hours);
-  const data = await fetchBylines<BylineDetail>(`/${encodeURIComponent(key)}`, { hours: String(hours), page: sp.page, media: sp.media });
+  const [data, outlets] = await Promise.all([
+    fetchBylines<BylineDetail>(`/${encodeURIComponent(key)}`, { hours: String(hours), page: sp.page, media: sp.media }),
+    fetchMedia().catch(() => null),
+  ]);
   if (data === 'missing') notFound();
   if (!data) throw new PageDataError('The byline');
   const { byline } = data;
@@ -96,11 +100,12 @@ export default async function BylinePage({ params, searchParams }: Props) {
       <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {data.articles.map((article) => {
           const parts = authorCreditParts(article.credits, { media: article.media });
+          const camp = outlets?.[article.media]?.camp;
           const raw = article.credits.join('、');
           return (
-            <li key={article.id} className="grid gap-2 py-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6">
+            <li key={article.id} className="news-row grid gap-0 py-2.5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6">
               <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap gap-3 text-xs text-zinc-600 dark:text-zinc-400">
+                <div className="news-meta flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                   <Link
                     href={`/media/${article.media}/?hours=${Math.min(hours, 168)}`}
                     className="text-brand-700 hover:underline dark:text-brand-400"
@@ -108,15 +113,16 @@ export default async function BylinePage({ params, searchParams }: Props) {
                     {article.mediaTitle}
                   </Link>
                   <time dateTime={article.publishedAt}>{taipei(article.publishedAt)}</time>
+                  {camp && camp !== 'other' && <span className={campChip[camp]}>{camp === 'blue' ? '偏藍' : '偏綠'}</span>}
                 </div>
-                <h2 className="text-base font-medium leading-7">
-                  <Link href={`/article/${article.id}/`} className="hover:text-brand-700 dark:hover:text-brand-400">
+                <h2 className="text-base font-medium leading-6">
+                  <Link href={`/article/${article.id}/`} className="news-headline block hover:text-brand-700 dark:hover:text-brand-400">
                     {article.title}
                   </Link>
                 </h2>
                 <SourceLink url={article.url} showUrl />
               </div>
-              <div className="min-w-0 space-y-1 break-words text-sm">
+              <div className="news-credits min-w-0 space-y-1 break-words text-sm">
                 {parts.map((p) => p.text).join('、') !== raw && <p className="text-xs text-zinc-600 dark:text-zinc-400">原文署名：{raw}</p>}
                 {parts[0].text !== '未署名' && (
                   <div className="text-xs">

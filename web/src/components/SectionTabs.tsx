@@ -10,7 +10,7 @@ import { sectionOf } from '@/lib/site-nav';
 export const tabRowClass =
   'inline-flex max-w-full gap-1 overflow-x-auto rounded-lg bg-zinc-100 p-1 text-sm [scrollbar-width:none] sm:flex-wrap dark:bg-zinc-900';
 export const tabClass = (current: boolean) =>
-  `flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-md px-2 sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${current ? 'bg-white font-medium text-zinc-950 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-zinc-600 hover:bg-white/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'}`;
+  `flex min-h-11 min-w-11 justify-center shrink-0 items-center whitespace-nowrap rounded-md px-2 sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${current ? 'bg-white font-medium text-zinc-950 shadow-sm dark:bg-zinc-700 dark:text-white' : 'text-zinc-600 hover:bg-white/60 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'}`;
 
 /** A row of tabs. In-page switches pass `scroll={false}` to keep the reader's place. */
 export function TabRow({
@@ -41,7 +41,7 @@ export function TabRow({
   );
 }
 
-/** The tabs of the section `here` belongs to, from site-nav; sits above the page's h1.
+/** The tabs of the section `here` belongs to, from site-nav; follows the page heading.
  *  `query` carries what the sibling pages share (period, threshold) across. */
 export default function SectionTabs({ here, query = '', className }: { here: string; query?: string; className?: string }) {
   const section = sectionOf(here);

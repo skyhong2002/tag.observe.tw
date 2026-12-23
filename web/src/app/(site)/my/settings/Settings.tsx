@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import CopyButton from '@/components/CopyButton';
 import ErrorState from '@/components/ErrorState';
+import { primaryAction, quietAction } from '@/lib/action-styles';
 import { attempt, notify } from '@/lib/notice';
 import { prefs, readerFetch, setHiddenMedia, when } from '@/lib/reader';
 import { asRequestError, type RequestError } from '@/lib/request';
@@ -141,7 +142,7 @@ function HiddenMedia() {
               {names[m] ?? m}
               <button
                 type="button"
-                className="min-h-7 rounded-full px-2 text-xs text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60 pointer-coarse:min-h-11 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                className={quietAction}
                 disabled={busy !== ''}
                 aria-label={`取消隱藏${names[m] ?? m}`}
                 onClick={() => unhide(m)}
@@ -264,7 +265,7 @@ function ApiKeys() {
             aria-label="金鑰名稱"
             className={`${field} w-full max-w-xs`}
           />
-          <button type="submit" className={button} disabled={busy || !label.trim()}>
+          <button type="submit" className={primaryAction} disabled={busy || !label.trim()}>
             {busy ? '處理中…' : '建立金鑰'}
           </button>
         </form>

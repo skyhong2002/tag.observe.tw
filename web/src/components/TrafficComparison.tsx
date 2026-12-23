@@ -4,13 +4,15 @@ import { useEffect, useState } from 'react';
 import FilterSuggestInput from '@/components/FilterSuggestInput';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
+import MethodLink from '@/components/MethodLink';
 import SortIndicator from '@/components/SortIndicator';
 import TabButtons from '@/components/TabButtons';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
 import TaiwanShareEditor from '@/components/TaiwanShareEditor';
 import TrafficSparkline from '@/components/TrafficSparkline';
+import { taipei } from '@/lib/api';
 import { mediaNames } from '@/lib/media-names.mts';
-import { trafficGrowth, trafficNumber } from '@/lib/media-traffic.mts';
+import { trafficNumber } from '@/lib/media-traffic.mts';
 import { useSession } from '@/lib/session';
 import { table } from '@/lib/table-styles';
 import {
@@ -35,7 +37,7 @@ import {
   withPerArticle,
 } from '@/lib/traffic-comparison.mts';
 
-const control = 'min-h-9 rounded-md border border-zinc-300 bg-transparent px-2 text-sm dark:border-zinc-700';
+const control = 'min-h-11 rounded-lg border border-zinc-300 bg-transparent px-2 text-sm dark:border-zinc-700';
 type Sort = 'traffic' | 'taiwan' | 'readers' | 'perArticle' | 'twRank' | 'radar' | 'articles' | 'week' | 'name';
 type View = 'value' | 'change';
 
@@ -49,7 +51,7 @@ function monthChange(points: TrafficPoint[] | undefined, months: string[], month
   const before = months[months.indexOf(month) - 1];
   const now = points?.find((p) => p.month === month)?.traffic;
   const then = before ? points?.find((p) => p.month === before)?.traffic : null;
-  return now != null && then ? (now - then) / then : null;
+  return now != null && then ? { change: (now - then) / then, small: then < 100000 } : null;
 }
 function Change({ value }: { value: number | null }) {
   return (
@@ -64,7 +66,9 @@ function Change({ value }: { value: number | null }) {
               : ''
       }
     >
-      {trafficGrowth(value)}
+      {value == null
+        ? '—'
+        : new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(value)}
     </span>
   );
 }
@@ -96,8 +100,8 @@ export default function TrafficComparison({
   // Corrections saved on this page since it loaded; null means cleared.
   const [edits, setEdits] = useState<Record<string, TaiwanShareOverride | null>>({});
   const taiwanOf = (o: ComparisonOutlet) => taiwanShare(o.trafficProfile, o.media && o.media in edits ? edits[o.media] : o.taiwanOverride);
-  // Month-on-month change first; the raw visit counts are one click away.
-  const [view, setView] = useState<View>(initial.view === 'value' ? 'value' : 'change');
+  // Default to the largest audiences. Preserve explicit links to changes.
+  const [view, setView] = useState<View>(initial.view === 'change' ? 'change' : 'value');
   const [ascending, setAscending] = useState(initial.dir === 'asc');
   const recentTrafficMonths = data.trafficMonths.filter((month) => month <= trafficMonth).slice(-3);
   const trafficAt = (outlet: ComparisonOutlet) => outlet.traffic.find((p) => p.month === trafficMonth);
@@ -123,7 +127,7 @@ export default function TrafficComparison({
     if (sort === 'twRank') return taiwanRank(o) == null ? null : -(taiwanRank(o) as number);
     // Smaller Radar positions are more popular, so negate them: descending lists the most popular first.
     if (sort === 'radar') return radarPosition(o) == null ? null : -(radarPosition(o) as number);
-    return view === 'change' ? monthChange(o.traffic, data.trafficMonths, trafficMonth) : (trafficAt(o)?.traffic ?? null);
+    return view === 'change' ? (monthChange(o.traffic, data.trafficMonths, trafficMonth)?.change ?? null) : (trafficAt(o)?.traffic ?? null);
   };
   filtered.sort((a, b) => {
     const x = metric(a),
@@ -135,7 +139,7 @@ export default function TrafficComparison({
     const params = new URLSearchParams({ sort, dir: ascending ? 'asc' : 'desc' });
     if (trafficMonth && trafficMonth !== data.trafficMonths.at(-1)) params.set('month', trafficMonth);
     if (query) params.set('q', query);
-    if (view === 'value') params.set('view', view);
+    params.set('view', view);
     window.history.replaceState(null, '', `/media/traffic/?${params}`);
   }, [trafficMonth, sort, ascending, query, view, data.trafficMonths]);
   const chooseSort = (value: Sort) => {
@@ -193,8 +197,8 @@ export default function TrafficComparison({
         <TabButtons
           label="流量顯示方式"
           options={[
+            ['value', '月造訪'],
             ['change', '月變化'],
-            ['value', '數值'],
           ]}
           value={view}
           onChange={setView}
@@ -219,9 +223,14 @@ export default function TrafficComparison({
           </select>
         </label>
       </div>
-      <TableScroller card label="媒體流量表格，可左右捲動">
+      <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+        月造訪為全網域估算值。「人工校訂」指管理員修正了台灣占比。
+        {view === 'change' && '上月造訪未滿 10 萬次標為「基數小」，少量增減就可能造成很大的百分比變化。'} <MethodLink />{' '}
+        {data.generatedAt && <> · 統計更新 {taipei(data.generatedAt)}</>}
+      </p>
+      <TableScroller compact={[3, 5, 4]} card label="媒體流量表格，可左右捲動">
         <table className="w-full min-w-[40rem] text-sm tabular-nums">
-          <thead className="text-xs text-zinc-600 dark:text-zinc-400">
+          <thead className="text-sm text-zinc-600 dark:text-zinc-400">
             <tr>
               {columns.map(({ key, label, sub }) => (
                 <th
@@ -245,6 +254,7 @@ export default function TrafficComparison({
           <tbody>
             {filtered.map((outlet) => {
               const shared = outlet.sharedWith && `與${outlet.sharedWith}共用 ${outlet.domain}；整個網域的數字只列在${outlet.sharedWith}`;
+              const growth = monthChange(outlet.traffic, data.trafficMonths, trafficMonth);
               const point = trafficAt(outlet),
                 count = articlesAt(outlet);
               const profile = outlet.trafficProfile;
@@ -277,7 +287,7 @@ export default function TrafficComparison({
                   )}
                   <span className="flex min-w-0 items-baseline sm:gap-2 whitespace-nowrap max-sm:flex-col">
                     <span className={`${table.leadText} font-medium`}>{outlet.name}</span>
-                    <span className={`${table.leadExtra} ${table.leadText} shrink-[3] text-xs text-zinc-600 dark:text-zinc-400`}>
+                    <span className={`domain ${table.leadExtra} ${table.leadText} shrink-[3] text-sm text-zinc-600 dark:text-zinc-400`}>
                       {outlet.domain ??
                         (outlet.media && mediaNames[outlet.media]?.status === 'historical' ? '歷史來源・原網域已停用' : '網域待確認')}
                       {outlet.sourceKind === 'discovery' && ' · 文章發現來源'}
@@ -304,6 +314,7 @@ export default function TrafficComparison({
                         </div>
                       )}
                     </div>
+                    <RowDetails name={outlet.name} />
                   </td>
                   <td className={`${table.num} py-1.5`}>{count == null ? '—' : count.toLocaleString('zh-TW')}</td>
                   <td
@@ -325,7 +336,10 @@ export default function TrafficComparison({
                       <TrafficSparkline traffic={outlet.traffic} months={recentTrafficMonths} label="Similarweb 估算月造訪量" />
                       <span className="min-w-16">
                         {view === 'change' ? (
-                          <Change value={monthChange(outlet.traffic, data.trafficMonths, trafficMonth)} />
+                          <>
+                            <Change value={growth?.change ?? null} />
+                            {growth?.small && <span className="block text-xs font-normal text-zinc-600 dark:text-zinc-400">基數小</span>}
+                          </>
                         ) : (
                           trafficNumber(point?.traffic ?? null)
                         )}
@@ -335,7 +349,7 @@ export default function TrafficComparison({
                   <td className={`${table.num} py-1.5 whitespace-nowrap`} title={shared ?? taiwanTitle}>
                     {tw && 'override' in tw && tw.override && (
                       <span className="mr-1 rounded bg-amber-100 px-1 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                        人工
+                        人工校訂
                       </span>
                     )}
                     {tw == null ? '—' : 'share' in tw ? percent(tw.share) : `< ${percent(tw.below)}`}

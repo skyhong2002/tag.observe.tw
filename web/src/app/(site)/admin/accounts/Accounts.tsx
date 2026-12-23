@@ -3,7 +3,8 @@
 import { Fragment, useState } from 'react';
 import Avatar from '@/components/Avatar';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
+import { secondaryAction } from '@/lib/action-styles';
 import { asRequestError } from '@/lib/request';
 import { useSession } from '@/lib/session';
 import { table } from '@/lib/table-styles';
@@ -148,7 +149,7 @@ export default function Accounts() {
       )}
       {list.error && <AdminLoad what="最新的帳號清單" error={list.error} retry={list.reload} />}
       {!activity && used.error && <AdminLoad what="活動紀錄（互動、貢獻與最近活動）" error={used.error} retry={used.reload} />}
-      <TableScroller card label="帳號與活動，可左右捲動">
+      <TableScroller compact={[2, 1, 3]} card label="帳號與活動，可左右捲動">
         <table className="w-full text-sm">
           <thead className={head}>
             <tr className="bg-(--table-head-bg)">
@@ -216,6 +217,7 @@ export default function Accounts() {
                       {r.admin > 0 && <p>管理修改 · {adminTitle(r)}</p>}
                     </div>
                   </details>
+                  <RowDetails name={r.name ?? r.email} />
                 </th>
                 <td
                   className={`${table.cell} !py-1.5 text-xs text-zinc-600 dark:text-zinc-400`}
@@ -242,7 +244,7 @@ export default function Accounts() {
                       type="button"
                       disabled={busy !== null}
                       onClick={() => setRole(r, r.role === 'admin' ? 'reader' : 'admin')}
-                      className="min-h-7 rounded-full border border-zinc-300 px-3 text-xs hover:border-brand-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:border-zinc-700"
+                      className={secondaryAction}
                     >
                       {busy === r.id ? '處理中…' : r.role === 'admin' ? '取消管理員' : '設為管理員'}
                     </button>

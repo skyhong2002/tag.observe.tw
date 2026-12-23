@@ -164,7 +164,7 @@ function Board({ tag }: { tag: string }) {
   const vote = (rank: number | null) => act(() => call(`${path}/vote`, { method: 'PUT', body: { rank } }));
   const lock = (rank: number | null) => act(() => call(`${path}/lock`, { method: 'PUT', body: { rank } }));
   return (
-    <div aria-busy={busy} className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
+    <div aria-busy={busy} className="lg:grid lg:grid-cols-[fit-content(46rem)_24rem] lg:items-start lg:gap-8">
       <div>
         <p className={note}>
           {state.hidden

@@ -46,7 +46,7 @@ async function suggestionsFor(source: SuggestSource, typed: string): Promise<Sug
     return data.nodes
       .filter((n) => n.incoming > 0 && (includes(n.name, typed) || includes(n.id, typed)))
       .sort((a, b) => b.incoming - a.incoming || a.name.localeCompare(b.name, 'zh-Hant'))
-      .map((n) => ({ value: n.id, label: n.name, hint: n.id }));
+      .map((n) => ({ value: n.name, media: n.id, hint: `被 ${n.incoming.toLocaleString('zh-TW')} 篇寫明` }));
   }
   if (source.kind === 'list')
     return source.items.filter((item) => includes(item.value, typed) || (item.label !== undefined && includes(item.label, typed)));
@@ -113,6 +113,8 @@ export default function FormSuggestInput({
   className?: string;
   wrapperClassName?: string;
   'aria-label'?: string;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
 }) {
   const router = useRouter();
   const [text, setText] = useState(defaultValue);

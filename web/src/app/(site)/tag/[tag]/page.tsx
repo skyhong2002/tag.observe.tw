@@ -13,8 +13,10 @@ import TagChart from '@/components/TagChart';
 import TagGroupChips from '@/components/TagGroupChips';
 import TagKeywordHistory from '@/components/TagKeywordHistory';
 import TagPerson from '@/components/TagPerson';
+import TagScopes from '@/components/TagScopes';
 import TagStatusPanel from '@/components/TagStatusPanel';
 import TagVisual from '@/components/TagVisual';
+import { secondaryAction } from '@/lib/action-styles';
 import {
   fetchMedia,
   fetchTagArticles,
@@ -33,6 +35,8 @@ import { decodeRouteParam, pageMetadata, pageSchema } from '@/lib/seo.mts';
 import { tagHours } from '@/lib/tag-query';
 
 export const revalidate = 60;
+/** Reports above the figures; the rest of the page's thirty follow the charts. */
+const NEWEST = 5;
 /** Whole Taipei days in the daily keyword flow, before today. */
 const FLOW_DAYS = 13;
 /** Hours since Taipei midnight, counting the current one, so the flow's days start at midnight. */
@@ -127,6 +131,103 @@ export default async function TagPage({ params, searchParams }: { params: Promis
     !series.points.some((p) => p.count || p.hourlyCount)
   )
     notFound();
+  // An older page of the list is a list; the first page opens with the newest few and keeps the rest below the figures.
+  const older = cursor !== null;
+  const newest = page && !older ? page.articles.slice(0, NEWEST) : (page?.articles ?? []);
+  const rest = page && !older ? page.articles.slice(NEWEST) : [];
+  const ranges = (
+    <div className={filterRowClass}>
+      {[24, 72, 168].map((h) => (
+        <Link
+          key={h}
+          href={link({ hours: String(h), cursor: null })}
+          aria-current={h === hours ? 'page' : undefined}
+          className={filterChipClass(h === hours)}
+        >
+          {h === 24 ? '24 小時' : `${h / 24} 天`}
+        </Link>
+      ))}
+    </div>
+  );
+  const reports = !page ? (
+    <LoadFailure title="報導列表暫時無法載入" detail="資料來源沒有回應，不代表沒有報導；這一頁的走勢仍可參考。" />
+  ) : (
+    <section id="reports" className="min-w-0 scroll-mt-20 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="text-lg font-semibold tracking-tight">
+          {older ? '更早的報導' : '最新報導'}
+          {facets && (
+            <span className="ml-2 text-sm font-normal tabular-nums text-zinc-600 dark:text-zinc-400">
+              {span} {(camp ? facets.camps[camp] : facets.total).toLocaleString('zh-TW')} 篇
+            </span>
+          )}
+        </h2>
+        {ranges}
+      </div>
+      <ArticleList
+        page={{ ...page, articles: newest }}
+        byHour={hours <= 24}
+        empty={`${span}沒有標成 #${tag} 的報導${camp ? '（目前只看單一傾向）' : ''}。`}
+      />
+      {rest.length > 0 && (
+        <a href="#more-reports" className={secondaryAction}>
+          看其他報導 ↓
+        </a>
+      )}
+      {older && <ArticlePager page={page} cursor={cursor} link={link} />}
+      {untagged > 0 && (
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          另有 {untagged.toLocaleString()} 篇標題或摘要提到「{tag}」，但沒有這個標籤。
+          <Link href={searchHref} className="text-brand-700 hover:underline dark:text-brand-400">
+            看所有提到「{tag}」的文章 →
+          </Link>
+        </p>
+      )}
+    </section>
+  );
+  const outside =
+    'inline-flex min-h-8 items-center whitespace-nowrap rounded-full border border-zinc-300 px-3 text-sm text-zinc-700 hover:border-brand-700 dark:border-zinc-700 dark:text-zinc-300';
+  const side = (
+    <>
+      {facets && <ArticleFacets facets={facets} subject={`#${tag} `} span={span} camp={camp} link={link} media={media} />}
+      {status && status.threads.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">相關事件</h2>
+          <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-300 bg-white text-sm dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+            {status.threads.map((t) => (
+              <li key={t.id} className="px-3 py-2">
+                <Link href={`/eve/${t.id}/`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
+                  {t.maxTag ?? t.majorTags[0] ?? `事件 ${t.id}`}
+                </Link>
+                <p className="mt-0.5 line-clamp-1 text-xs text-zinc-600 dark:text-zinc-400">
+                  {t.majorTags
+                    .filter((x) => x !== t.maxTag)
+                    .slice(0, 4)
+                    .join('、')}
+                </p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  {taipei(t.firstTime)} 起 · 在榜 {t.hours} 小時
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="flex flex-wrap gap-2">
+        <a
+          href={`https://www.google.com/search?tbm=nws&q=${encodeURIComponent(tag)}`}
+          className={outside}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          Google 新聞 ↗
+        </a>
+        <a href={`/feeds/tag/${encodeURIComponent(tag)}.xml`} className={outside} title="用 RSS 閱讀器訂閱">
+          RSS 訂閱
+        </a>
+      </p>
+    </>
+  );
   return (
     <div className="space-y-6">
       <StructuredData
@@ -137,69 +238,49 @@ export default async function TagPage({ params, searchParams }: { params: Promis
           (page?.articles ?? []).slice(0, 10).map((a) => ({ name: a.title, path: `/article/${a.id}/` })),
         )}
       />
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="text-2xl font-semibold tracking-tight">
             <span className="text-zinc-600 dark:text-zinc-400">#</span>
             {tag}
           </h1>
           <FollowButton kind="tag" target={tag} />
-          {/* The picture and its 換圖 stay on one line; the text beside a sketch wraps instead. */}
-          <div className="flex min-w-0 items-center gap-3">
-            {/* A sketch first; a place or logo before a namesake's bare line (「高雄」 is also an actor). */}
-            {person?.avatar ? (
-              <TagPerson person={person} />
-            ) : visual ? (
-              <TagVisual visual={visual} />
-            ) : (
-              person && <TagPerson person={person} />
-            )}
-            <PictureLink tag={tag} has={!!(person?.avatar ?? visual)} />
-          </div>
           <TagGroupChips
             groups={groups}
             relations={relations?.relations}
             after={<RelationLink tag={tag} voting={relations?.voting ?? 0} />}
           />
         </div>
-        <div className={filterRowClass}>
-          {[24, 72, 168].map((h) => (
-            <Link
-              key={h}
-              href={link({ hours: String(h), cursor: null })}
-              aria-current={h === hours ? 'page' : undefined}
-              className={filterChipClass(h === hours)}
-            >
-              {h === 24 ? '24 小時' : `${h / 24} 天`}
-            </Link>
-          ))}
-          <span className="flex gap-1.5 max-sm:basis-full sm:ml-2">
-            <a
-              href={`https://www.google.com/search?tbm=nws&q=${encodeURIComponent(tag)}`}
-              className="whitespace-nowrap rounded-full border border-zinc-300 px-3 py-1 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              Google 新聞 ↗
-            </a>
-            <a
-              href={`/feeds/tag/${encodeURIComponent(tag)}.xml`}
-              className="whitespace-nowrap rounded-full border border-zinc-300 px-3 py-1 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              title="用 RSS 閱讀器訂閱"
-            >
-              RSS 訂閱
-            </a>
-          </span>
+        {/* The picture and its 換圖 stay on one line; the text beside a sketch wraps instead. */}
+        <div className="flex min-w-0 items-center gap-3 empty:hidden">
+          {/* A sketch first; a place or logo before a namesake's bare line (「高雄」 is also an actor). */}
+          {person?.avatar ? (
+            <TagPerson person={person} />
+          ) : visual ? (
+            <TagVisual visual={visual} />
+          ) : (
+            person && <TagPerson person={person} />
+          )}
+          <PictureLink tag={tag} has={!!(person?.avatar ?? visual)} />
         </div>
+      </header>
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-4">{reports}</div>
+        <aside className="min-w-0 space-y-4">
+          <TagScopes status={status} series={series} />
+          {side}
+        </aside>
       </div>
-      {status && <TagStatusPanel status={status} />}
       <section
         id="report-trend"
         className="scroll-mt-20 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
       >
-        <h2 className="mb-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">全部媒體的報導趨勢</h2>
+        <h2 className="mb-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">
+          報導趨勢（所有媒體 {series.basis.media.length} 家，{span}）
+        </h2>
         <TagChart key={`${tag}:${hours}`} initial={series} />
       </section>
+      {status && <TagStatusPanel status={status} />}
       {flowData && (
         <section id="keyword-flow" className="scroll-mt-20 space-y-2">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -218,51 +299,11 @@ export default async function TagPage({ params, searchParams }: { params: Promis
           <TagKeywordHistory key={`${tag}:${flowSpan}:${hours}`} initial={flowData} />
         </section>
       )}
-      {!page ? (
-        <LoadFailure title="報導列表暫時無法載入" detail="資料來源沒有回應，不代表沒有報導；上面的走勢仍可參考。" />
-      ) : (
-        <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <aside className="space-y-4 lg:order-2">
-            {facets && <ArticleFacets facets={facets} subject={`#${tag} `} span={span} camp={camp} link={link} media={media} />}
-            {status && status.threads.length > 0 && (
-              <div className="space-y-2">
-                <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">相關事件</h2>
-                <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-300 bg-white text-sm dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
-                  {status.threads.map((t) => (
-                    <li key={t.id} className="px-3 py-2">
-                      <Link href={`/eve/${t.id}/`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
-                        {t.maxTag ?? t.majorTags[0] ?? `事件 ${t.id}`}
-                      </Link>
-                      <p className="mt-0.5 line-clamp-1 text-xs text-zinc-600 dark:text-zinc-400">
-                        {t.majorTags
-                          .filter((x) => x !== t.maxTag)
-                          .slice(0, 4)
-                          .join('、')}
-                      </p>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        {taipei(t.firstTime)} 起 · 在榜 {t.hours} 小時
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </aside>
-          <div className="min-w-0 space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold tracking-tight">{cursor ? '更早的報導' : `${span}標成 #${tag} 的報導`}</h2>
-              {untagged > 0 && (
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                  另有 {untagged.toLocaleString()} 篇標題或摘要提到「{tag}」，但沒有這個標籤。
-                  <Link href={searchHref} className="text-brand-700 hover:underline dark:text-brand-400">
-                    看所有提到「{tag}」的文章 →
-                  </Link>
-                </p>
-              )}
-            </div>
-            <ArticleList page={page} byHour={hours <= 24} empty={`${span}沒有標成 #${tag} 的報導${camp ? '（目前只看單一傾向）' : ''}。`} />
-            <ArticlePager page={page} cursor={cursor} link={link} />
-          </div>
+      {page && rest.length > 0 && (
+        <section id="more-reports" className="scroll-mt-20 space-y-4">
+          <h2 className="text-lg font-semibold tracking-tight">其他報導</h2>
+          <ArticleList page={{ ...page, articles: rest }} byHour={hours <= 24} empty="" />
+          <ArticlePager page={page} cursor={cursor} link={link} />
         </section>
       )}
     </div>

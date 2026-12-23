@@ -48,6 +48,7 @@ export default function SimilarityGraph({
   selection,
   fullscreen,
   onToggleFullscreen,
+  onVisibleCount,
 }: {
   nodes: SimilarityNode[];
   edges: SimilarityEdge[];
@@ -60,6 +61,7 @@ export default function SimilarityGraph({
   selection: GraphSelection;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
+  onVisibleCount?: (count: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -156,8 +158,13 @@ export default function SimilarityGraph({
     };
     const element = ref.current;
     element.addEventListener('pointermove', resumeTooltip, true);
-    const nodeData = () => {
+    const scaledSizes = () => {
       const sizes = mediaIconSizes(nodes, chart.getWidth());
+      if (zoom < 1) for (const [id, size] of sizes) sizes.set(id, size * zoom);
+      return sizes;
+    };
+    const nodeData = () => {
+      const sizes = scaledSizes();
       const labels = mediaVisibleLabels(labelled, positions, sizes, chart.getWidth(), zoom);
       return nodes.map((n, i) => ({
         ...positions[i],
@@ -169,10 +176,7 @@ export default function SimilarityGraph({
         itemStyle: { opacity: !focused || neighbors.has(n.id) ? 1 : 0.12 },
         label: {
           distance: 7 - (graphBoundaryDiameter(sizes.get(n.id)!) - sizes.get(n.id)!) / 2,
-          show:
-            (!!focused && ('node' in focused ? focused.node === n.id : focused.edge.source === n.id || focused.edge.target === n.id)) ||
-            nodes.length <= 10 ||
-            labels.has(n.id),
+          show: labels.has(n.id),
           fontWeight: focused && 'node' in focused && focused.node === n.id ? 'bold' : 'normal',
           backgroundColor:
             focused && 'node' in focused && focused.node === n.id ? (dark ? '#431407' : '#ffedd5') : dark ? '#111113' : '#fefefe',
@@ -183,46 +187,46 @@ export default function SimilarityGraph({
       }));
     };
     const linkData = () => {
-      const sizes = mediaIconSizes(nodes, chart.getWidth());
+      const sizes = scaledSizes();
       const points = new Map(nodes.map((node, i) => [node.id, positions[i]]));
-      return (
-        visibleEdges
-          .filter((edge) => {
-            const a = points.get(edge.source)!,
-              b = points.get(edge.target)!;
-            return graphEdgeHasRoom(Math.hypot(a.x - b.x, a.y - b.y), zoom, sizes.get(edge.source)!, sizes.get(edge.target)!, 14);
-          })
-          .map((e) => ({
-            e,
-            opacity: focused ? (highlightedRelationship(e, focused) ? 0.95 : 0.035) : 0.5,
-            width: edgeWeightWidth(e.count, maxWeight),
-          }))
-          // Opaque edges occlude each other: faded ones first, thin over thick.
-          .sort((a, b) => a.opacity - b.opacity || b.width - a.width)
-          .map(({ e, opacity, width }) => ({
-            source: e.source,
-            target: e.target,
-            relationship: e,
-            // Edges run from the later or citing outlet to its source; the head
-            // sits on the source end so arrows follow the text's flow, source
-            // to follower. ECharts points a start symbol away from the line.
-            // ECharts puts the built-in arrow's tip on the line end, so a thick
-            // line's square end pokes out beside the tip. A path symbol is
-            // centred on the line end instead: the line stops halfway into
-            // the head, where the head is at least as wide as the line.
-            symbol: edgeHasArrow(e) ? ['path://M5 0L10 10L5 8L0 10Z', 'circle'] : ['none', 'none'],
-            symbolSize: [[Math.max(12, 2 * width + 6), 14], 0],
-            lineStyle: {
-              width,
-              // ECharts draws the line and its arrowhead as two shapes sharing one
-              // opacity; translucency would darken where they overlap.
-              color: flatten(edgeColor(e, dark), opacity),
-              type: 'solid',
-              opacity: 1,
-              curveness: e.kind === 'citation' || e.relation === 'attributed' ? 0.15 : e.relation === 'same-byline' ? -0.15 : 0.04,
-            },
-          }))
-      );
+      const links = visibleEdges
+        .filter((edge) => {
+          const a = points.get(edge.source)!,
+            b = points.get(edge.target)!;
+          return graphEdgeHasRoom(Math.hypot(a.x - b.x, a.y - b.y), zoom, sizes.get(edge.source)!, sizes.get(edge.target)!, 14);
+        })
+        .map((e) => ({
+          e,
+          opacity: focused ? (highlightedRelationship(e, focused) ? 0.95 : 0.035) : 0.72,
+          width: edgeWeightWidth(e.count, maxWeight),
+        }))
+        // Opaque edges occlude each other: faded ones first, thin over thick.
+        .sort((a, b) => a.opacity - b.opacity || b.width - a.width)
+        .map(({ e, opacity, width }) => ({
+          source: e.source,
+          target: e.target,
+          relationship: e,
+          // Edges run from the later or citing outlet to its source; the head
+          // sits on the source end so arrows follow the text's flow, source
+          // to follower. ECharts points a start symbol away from the line.
+          // ECharts puts the built-in arrow's tip on the line end, so a thick
+          // line's square end pokes out beside the tip. A path symbol is
+          // centred on the line end instead: the line stops halfway into
+          // the head, where the head is at least as wide as the line.
+          symbol: edgeHasArrow(e) ? ['path://M5 0L10 10L5 8L0 10Z', 'circle'] : ['none', 'none'],
+          symbolSize: [[Math.max(12, 2 * width + 6), 14], 0],
+          lineStyle: {
+            width,
+            // ECharts draws the line and its arrowhead as two shapes sharing one
+            // opacity; translucency would darken where they overlap.
+            color: flatten(edgeColor(e, dark), opacity),
+            type: e.relation === 'same-byline' ? 'dashed' : 'solid',
+            opacity: 1,
+            curveness: e.kind === 'citation' || e.relation === 'attributed' ? 0.15 : e.relation === 'same-byline' ? -0.15 : 0.04,
+          },
+        }));
+      onVisibleCount?.(links.length);
+      return links;
     };
     const updateFocus = (value: GraphSelection, force = false) => {
       if (disposed || (!force && sameGraphSelection(focused, value))) return;
@@ -300,7 +304,7 @@ export default function SimilarityGraph({
               color: ink,
               position: 'bottom',
               distance: 7,
-              fontSize: 12,
+              fontSize: 13,
               formatter: '{b}',
               width: small ? 88 : 100,
               overflow: 'truncate',
@@ -320,12 +324,12 @@ export default function SimilarityGraph({
       scale: (next, origin) => {
         chart.dispatchAction({ type: 'graphRoam', seriesId: 'media-network', zoom: next / zoom, originX: origin.x, originY: origin.y });
         zoom = next;
-        chart.setOption({ series: [{ id: 'media-network', links: linkData() }] });
+        chart.setOption({ series: [{ id: 'media-network', data: nodeData(), links: linkData() }] });
       },
       pan: (dx, dy) => chart.dispatchAction({ type: 'graphRoam', seriesId: 'media-network', dx, dy }),
       reset: () => {
         zoom = 1;
-        chart.setOption({ series: [{ id: 'media-network', zoom: 1, center: null, links: linkData() }] });
+        chart.setOption({ series: [{ id: 'media-network', zoom: 1, center: null, data: nodeData(), links: linkData() }] });
       },
       moving: (value) => {
         if (value && !navigating) {
@@ -410,7 +414,7 @@ export default function SimilarityGraph({
                 center,
                 data: nodeData(),
                 links: linkData(),
-                label: { fontSize: 12, width: width < 600 ? 88 : 100 },
+                label: { fontSize: 13, width: width < 600 ? 88 : 100 },
               },
             ],
           });
@@ -431,7 +435,7 @@ export default function SimilarityGraph({
       observer.disconnect();
       chart.dispose();
     };
-  }, [nodes, layoutEdges, camps, data, dark]);
+  }, [nodes, layoutEdges, camps, data, dark, onVisibleCount]);
   return (
     <div className="relative flex h-full w-full flex-col" aria-busy={nodes.length > 0 && !ready}>
       {nodes.length ? (

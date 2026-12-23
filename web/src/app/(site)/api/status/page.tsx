@@ -36,9 +36,9 @@ export default async function ApiStatusPage() {
   const data = await loadStatus();
   return (
     <div className="space-y-6">
+      <h1 className="text-2xl font-semibold tracking-tight">API 狀態</h1>
       <SectionTabs here="/api/status/" />
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">API 狀態</h1>
         <p className="text-zinc-700 dark:text-zinc-300">
           {data?.description.replaceAll(/nearline/gi, '封存資料查詢與取回服務') ?? '查看公開 API 和封存資料服務的可用狀態及各端點用途。'}
         </p>

@@ -85,13 +85,14 @@ export default function TrafficCollectionTable({ rows }: { rows: CollectionRow[]
         placeholder="搜尋媒體或網域"
         className="min-h-9 w-44 max-w-full rounded-md border border-zinc-300 bg-transparent px-2 text-sm dark:border-zinc-700"
       />
-      <TableScroller card label="流量資料抓取狀態表格，可左右捲動">
+      <TableScroller compact={[1, 2]} card label="流量資料抓取狀態表格，可左右捲動">
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="text-xs text-zinc-600 dark:text-zinc-400">
             <tr>
               {columns.map((column) => (
                 <th
                   key={column.key}
+                  data-label={column.label}
                   scope="col"
                   aria-sort={sort === column.key ? (descending ? 'descending' : 'ascending') : 'none'}
                   className={column.key === 'name' ? `${table.leadHead} text-left` : `${table.cell} text-left`}
@@ -111,7 +112,7 @@ export default function TrafficCollectionTable({ rows }: { rows: CollectionRow[]
                   {row.media && <MediaIcon media={row.media} title={row.name} size={20} />}
                   <span className="min-w-0">
                     <span className={`${table.leadText} block font-medium`}>{row.name}</span>
-                    <span className={`${table.leadExtra} ${table.leadText} block text-xs text-zinc-600 dark:text-zinc-400`}>
+                    <span className={`domain ${table.leadExtra} ${table.leadText} block text-xs text-zinc-600 dark:text-zinc-400`}>
                       {row.domain}
                     </span>
                   </span>

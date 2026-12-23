@@ -47,7 +47,7 @@ function DayRun({ e, t, day }: { e: EventItem; t: ArchivedThread; day: string })
         prefetch={false}
         href={hourHref(hourOf(day, bestAt))}
         className={
-          best === 1 ? 'rounded bg-brand-700 px-1 py-px text-white hover:underline' : 'text-zinc-600 hover:underline dark:text-zinc-400'
+          best === 1 ? 'font-medium text-zinc-900 hover:underline dark:text-zinc-100' : 'text-zinc-600 hover:underline dark:text-zinc-400'
         }
         title={`${pad(bestAt)}:00 的事件表`}
       >
@@ -149,7 +149,7 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
           </div>
           <a
             href="/feeds/events.xml"
-            className="rounded-md bg-zinc-100 px-3 py-1 text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+            className="inline-flex min-h-8 items-center rounded-full border border-zinc-300 px-3 text-sm text-zinc-700 hover:border-brand-700 dark:border-zinc-700 dark:text-zinc-300"
             title="新事件出現時，用 RSS 閱讀器收到通知"
           >
             RSS 訂閱
@@ -168,7 +168,7 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
         {/* The camp baseline only describes the day's events; with none it would contradict the empty table. */}
         {data.baseline && events.length > 0 && (
           <div className="mt-2">
-            <BaselineBar b={data.baseline} label={`${today ? '過去 24 小時' : '當天'}整體`} />
+            <BaselineBar b={data.baseline} label={today ? '過去 24 小時' : '當天'} />
           </div>
         )}
       </div>

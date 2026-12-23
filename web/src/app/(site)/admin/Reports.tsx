@@ -5,6 +5,7 @@ import { useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import FilterButtons from '@/components/FilterButtons';
 import SourceLink from '@/components/SourceLink';
+import { secondaryAction } from '@/lib/action-styles';
 import { taipeiTime } from '@/lib/taipei-time';
 import { useLoad } from '@/lib/use-load';
 import { adminFetch } from './AdminGate';
@@ -30,8 +31,7 @@ type Report = {
 const KIND: Record<Report['kind'], string> = { tags: '標籤', byline: '署名', media: '媒體歸屬', other: '其他' };
 const STATUS: Record<Status, string> = { open: '待處理', accepted: '已採納', rejected: '未採納' };
 const when = (iso: string) => taipeiTime(iso, true);
-const button =
-  'min-h-8 rounded-full border border-zinc-300 px-3 text-xs hover:border-brand-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:border-zinc-700';
+const button = secondaryAction;
 
 export default function Reports() {
   const [status, setStatus] = useState<Status>('open');

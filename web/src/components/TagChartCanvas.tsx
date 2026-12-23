@@ -1,12 +1,16 @@
 'use client';
 import { BarChart, LineChart } from 'echarts/charts';
-import { DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
+import { DataZoomComponent, GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { prependTagSeries, type TagSeries, trendRange } from '@/lib/tag-series-history.mts';
 
-echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, DataZoomComponent, CanvasRenderer]);
+echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent, DataZoomComponent, CanvasRenderer]);
+
+/** Top and height of the three panels: articles, rank, score. */
+const TOPS = [48, 212, 312];
+const HEIGHTS = [130, 62, 62];
 
 export default function TagChart({ initial }: { initial: TagSeries }) {
   const [data, setData] = useState(initial);
@@ -100,11 +104,7 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
     const chart = chartRef.current;
     if (!chart) return;
     const points = data.points;
-    const hasRank = points.some((p) => p.rank !== null);
-    const selected = (chart.getOption()?.legend as Array<{ selected: Record<string, boolean> }> | undefined)?.[0]?.selected ?? {
-      '24 小時加權分數': false,
-      名次: hasRank,
-    };
+    const scope = `所有媒體 ${data.basis.media.length} 家`;
     const labels = points.map((p) => {
       const d = new Date(Date.parse(p.t) + 8 * 3600e3);
       return `${d.getUTCMonth() + 1}/${d.getUTCDate()}\n${String(d.getUTCHours()).padStart(2, '0')}:00`;
@@ -112,20 +112,22 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
     chart.setOption({
       animation: false,
       tooltip: { trigger: 'axis' },
-      legend: {
-        type: 'scroll',
+      title: ['篇數（篇／小時）', `名次（${scope}；第 1 名在上）`, `24 小時分數（${scope}）`].map((text, i) => ({
+        text,
         left: 0,
-        right: 0,
-        data: ['每小時篇數', '24 小時移動平均', '名次', '24 小時加權分數'],
-        selected,
-        top: 0,
-      },
-      grid: { left: 40, right: hasRank ? 44 : 36, top: 55, bottom: 78 },
-      xAxis: { type: 'category', data: labels, axisLabel: { hideOverlap: true } },
+        top: TOPS[i] - 24,
+        padding: 0,
+        textStyle: { fontSize: 13, fontWeight: 500 },
+      })),
+      legend: { data: ['每小時篇數', '24 小時移動平均'], left: 0, top: 0, padding: 0, itemWidth: 18 },
+      // One scale per panel: rank and score never share an axis with the article counts.
+      grid: TOPS.map((top, i) => ({ left: 40, right: 12, top, height: HEIGHTS[i] })),
+      xAxis: TOPS.map((_, i) => ({ type: 'category', gridIndex: i, data: labels, axisLabel: { show: i === 2, hideOverlap: true } })),
+      axisPointer: { link: [{ xAxisIndex: 'all' }] },
       dataZoom: [
         {
           type: 'inside',
-          xAxisIndex: 0,
+          xAxisIndex: [0, 1, 2],
           startValue: view.current.start,
           endValue: view.current.end,
           rangeMode: ['value', 'value'],
@@ -136,7 +138,7 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
         },
         {
           type: 'slider',
-          xAxisIndex: 0,
+          xAxisIndex: [0, 1, 2],
           startValue: view.current.start,
           endValue: view.current.end,
           rangeMode: ['value', 'value'],
@@ -151,25 +153,24 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
           backgroundColor: 'rgba(113,113,122,0.08)',
           fillerColor: 'rgba(113,113,122,0.24)',
           left: 40,
-          right: 44,
+          right: 12,
           handleSize: 0,
           moveHandleSize: 0,
         },
       ],
       yAxis: [
-        { type: 'value', name: '篇／小時', min: 0 },
-        { type: 'value', min: 0, show: false },
-        // Rank reads top-down: #1 sits at the top of the chart.
+        { type: 'value', gridIndex: 0, min: 0, splitNumber: 3 },
+        // Rank reads top-down: #1 sits at the top of its panel.
         {
           type: 'value',
-          name: hasRank ? '名次' : undefined,
-          nameLocation: 'start',
+          gridIndex: 1,
           inverse: true,
           min: 1,
+          max: Math.max(3, ...points.map((p) => p.rank ?? 1)),
           minInterval: 1,
-          show: hasRank,
-          splitLine: { show: false },
+          splitNumber: 2,
         },
+        { type: 'value', gridIndex: 2, min: 0, splitNumber: 2 },
       ],
       series: [
         {
@@ -186,22 +187,25 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
         {
           name: '名次',
           type: 'line',
-          yAxisIndex: 2,
+          xAxisIndex: 1,
+          yAxisIndex: 1,
           symbol: 'circle',
           symbolSize: 4,
           connectNulls: false,
           data: points.map((p) => p.rank),
-          lineStyle: { color: '#6d28d9', width: 1.5 },
-          itemStyle: { color: '#6d28d9' },
-          tooltip: { valueFormatter: (v: unknown) => (v == null ? '未入榜' : `#${v}`) },
+          lineStyle: { color: '#71717a', width: 1.5 },
+          itemStyle: { color: '#71717a' },
+          tooltip: { valueFormatter: (v: unknown) => (v == null ? '未入榜' : `第 ${v} 名`) },
         },
         {
           name: '24 小時加權分數',
           type: 'line',
-          yAxisIndex: 1,
+          xAxisIndex: 2,
+          yAxisIndex: 2,
           symbol: 'none',
           data: points.map((p) => (p.score === null ? null : Number(p.score.toFixed(2)))),
-          lineStyle: { color: '#7c3aed', width: 1 },
+          lineStyle: { color: '#71717a', width: 1.5 },
+          itemStyle: { color: '#71717a' },
         },
       ],
     });
@@ -209,8 +213,9 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
       if (!ref.current) return;
       const color = getComputedStyle(ref.current).color;
       chart.setOption({
+        title: [0, 1, 2].map(() => ({ textStyle: { color } })),
         legend: { textStyle: { color }, inactiveColor: color, pageTextStyle: { color } },
-        xAxis: { axisLabel: { color }, nameTextStyle: { color } },
+        xAxis: [0, 1, 2].map(() => ({ axisLabel: { color }, nameTextStyle: { color } })),
         yAxis: [0, 1, 2].map(() => ({ axisLabel: { color }, nameTextStyle: { color } })),
       });
     };
@@ -264,9 +269,10 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
         </div>
         <button
           type="button"
-          disabled={!ready || atLatest}
           onClick={() => pan(data.points.length - initial.hours)}
-          className="min-h-9 text-zinc-600 hover:text-brand-700 disabled:text-zinc-400 dark:text-zinc-300 dark:hover:text-brand-400"
+          // Already there: nothing to go back to, so no button rather than a grey one.
+          hidden={!ready || atLatest}
+          className="min-h-9 rounded-lg border border-zinc-300 px-3 font-medium text-zinc-700 hover:border-brand-700 hover:text-brand-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-brand-400"
         >
           回到最新
         </button>
@@ -276,7 +282,12 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
           歷史資料載入失敗，請點「重試載入」。
         </p>
       )}
-      <div ref={ref} className="tag-trend-chart h-80 w-full" role="img" aria-label="每小時新聞篇數與 24 小時移動平均" />
+      <div
+        ref={ref}
+        className="tag-trend-chart h-[27rem] w-full"
+        role="img"
+        aria-label="每小時新聞篇數與 24 小時移動平均、名次、24 小時分數"
+      />
     </section>
   );
 }

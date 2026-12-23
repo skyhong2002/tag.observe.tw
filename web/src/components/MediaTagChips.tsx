@@ -11,6 +11,7 @@ export const campChip = {
   blue: `${chip} bg-blue-50 text-blue-800 ring-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-800`,
   green: `${chip} bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800`,
 };
+export const externalTag = (label: string) => (/^(泛藍|泛綠)$/.test(label) ? `${label}（網站雷達）` : label);
 const CAMP_LABELS = { blue: '偏藍', green: '偏綠' };
 const linkHover = 'hover:ring-zinc-400 dark:hover:ring-zinc-500';
 
@@ -30,13 +31,13 @@ export default function MediaTagChips({
     <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
       <span className="text-xs text-zinc-600 dark:text-zinc-400">標籤</span>
       {camp !== 'other' && (
-        <Link href={`/media/?camp=${camp}`} className={`${campChip[camp]} ${linkHover}`}>
+        <Link href={`/media/?camp=${camp}`} className={`inline-flex items-center ${campChip[camp]} ${linkHover}`}>
           {CAMP_LABELS[camp]}
         </Link>
       )}
       {labels.map((l) => (
-        <Link key={l.key} href={`/media/?tag=${encodeURIComponent(l.key)}`} className={`${tagChip} ${linkHover}`}>
-          {l.label}
+        <Link key={l.key} href={`/media/?tag=${encodeURIComponent(l.key)}`} className={`inline-flex items-center ${tagChip} ${linkHover}`}>
+          {externalTag(l.label)}
         </Link>
       ))}
       {camp === 'other' && !labels.length && <span className="text-xs text-zinc-600 dark:text-zinc-400">尚無標籤</span>}

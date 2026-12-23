@@ -135,6 +135,7 @@ describe('stored article content', () => {
     const old = { ...row, id: 5, publishedAt: new Date('2026-09-01T00:00:00Z') };
     const { db } = fakeDb([{ ...row, id: 6 }, old]);
     const result = await loadMediaContent(db, 'cna', { cursor: null, limit: 40 }, new Date('2026-10-05T00:00:00Z'));
+    expect(result.generatedAt).toBe('2026-10-05T00:00:00.000Z');
     expect(result.articles.map((a) => [a.id, a.bodyStatus, a.bodyChars])).toEqual([
       [6, 'ok', 33],
       [5, 'expired', 0],

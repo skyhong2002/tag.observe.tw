@@ -10,10 +10,10 @@ export const metadata: Metadata = { title: '資料庫 · 管理後台', robots: 
 export default function AdminDatabasePage() {
   return (
     <div className="space-y-5">
+      <h1 className="text-2xl font-semibold tracking-tight">資料庫</h1>
       <SectionTabs here="/admin/database/" />
       <div className="task-panel space-y-5">
         <header>
-          <h1 className="text-2xl font-semibold tracking-tight">資料庫</h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
             開啟 Adminer 後，系統會以你的資料庫帳號登入。只有具備資料庫帳號的管理員能查詢或修改資料。
           </p>

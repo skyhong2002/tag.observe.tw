@@ -29,9 +29,9 @@ export default async function CrawlersPage({ searchParams }: { searchParams: Pro
   const withSummary = observed.filter((row) => (row.summary?.withSummary ?? 0) > 0).length;
   return (
     <div className="space-y-5">
+      <h1 className="text-2xl font-semibold tracking-tight">新聞爬蟲</h1>
       <SectionTabs here="/crawlers/" />
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">新聞爬蟲</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
           直接下載網頁（Undici、curl）或用瀏覽器載入動態內容（Playwright、Chromium）。 <MethodLink />
         </p>

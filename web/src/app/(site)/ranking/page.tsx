@@ -187,9 +187,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           <h1 className="text-2xl font-semibold tracking-tight">{emerging ? '正在發酵的新聞關鍵字' : '新聞關鍵字排行榜'}</h1>
           {ranking && (
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              {taipeiHour(ranking.snapshot.hourStart)} 時段 · {current?.label} ·
-              {ranking.snapshot.mediaCount ? `${ranking.snapshot.mediaCount} 家 · ` : ''}
-              {ranking.snapshot.articleCount !== null ? `${ranking.snapshot.articleCount.toLocaleString()} 篇 · ` : ''}更新於{' '}
+              {taipeiHour(ranking.snapshot.hourStart)} 時段 · 只比較{current?.label}
+              {ranking.snapshot.mediaCount ? ` ${ranking.snapshot.mediaCount} 家` : ''} ·{' '}
+              {ranking.snapshot.articleCount !== null ? `24 小時 ${ranking.snapshot.articleCount.toLocaleString()} 篇 · ` : ''}更新於{' '}
               {taipei(ranking.snapshot.computedAt)}
             </p>
           )}
@@ -266,7 +266,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             ) : (
               <div className="flex gap-1">
                 <dt className="font-medium text-zinc-800 dark:text-zinc-200">爆發力</dt>
-                <dd>分數加上近 48 小時的升幅；橘字表示正在升溫</dd>
+                <dd>分數加上近 48 小時的升幅</dd>
               </div>
             )}
             <div className="flex gap-1">
@@ -276,6 +276,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             <div className="flex gap-1">
               <dt className="font-medium text-zinc-800 dark:text-zinc-200">變動</dt>
               <dd>名次和 24 小時前相比</dd>
+            </div>
+            <div className="flex items-center gap-1">
+              <dt className="font-medium text-brand-700 dark:text-brand-400">橘色</dt>
+              <dd>正在升溫：數字、走勢、▲ 與文字雲裡的字</dd>
             </div>
           </dl>
         </div>
@@ -330,7 +334,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
               {rows.map((e) => {
-                const trend = e.trend ?? [];
                 const delta = e.rank24h === null ? null : e.rank24h - e.rank;
                 const related = (e.related ?? []).slice(0, RELATED_SHOWN);
                 return (
@@ -344,7 +347,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                           </span>
                           <Link
                             href={`/tag/${encodeURIComponent(e.tag)}`}
-                            className={`${table.leadText} font-medium text-brand-700 hover:underline dark:text-brand-400`}
+                            className={`${table.leadText} font-medium text-zinc-900 hover:underline dark:text-zinc-100`}
                           >
                             {e.tag}
                           </Link>
@@ -359,7 +362,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                       </div>
                     </td>
                     <td
-                      className={`${table.num} ${e.burst !== null && e.burst > e.normalized ? 'font-medium text-brand-700 dark:text-brand-400' : 'text-zinc-600 dark:text-zinc-400'}`}
+                      className={`${table.num} ${isRising(e) ? 'font-medium text-brand-700 dark:text-brand-400' : 'text-zinc-600 dark:text-zinc-400'}`}
                     >
                       {emerging ? `+${e.signals?.growth?.toFixed(1) ?? '—'}` : (e.burst?.toFixed(1) ?? '—')}
                     </td>
@@ -372,7 +375,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                     <td className={table.num}>{e.normalized.toFixed(1)}</td>
                     <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{e.count}</td>
                     <td className="px-2 py-1 sm:px-3">
-                      <Sparkline values={trend.map((p) => p.average24h)} />
+                      <TrendLine entry={e} />
                     </td>
                     <ArchiveCells entry={e} />
                     <td
@@ -446,11 +449,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   );
 }
 
+/** 爆發力 above 分數: the keyword is rising, the one thing the brand orange means on this page. */
+const isRising = (e: RankingEntry) => e.burst !== null && e.burst > e.normalized;
+
+function TrendLine({ entry: e, className }: { entry: RankingEntry; className?: string }) {
+  return (
+    <span className={`inline-flex shrink-0 ${isRising(e) ? 'text-brand-700 dark:text-brand-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
+      <Sparkline values={(e.trend ?? []).map((p) => p.average24h)} color="currentColor" className={className} />
+    </span>
+  );
+}
+
 /** ▲ / ▼ / ＝ against the full list 24 hours earlier. */
 function RankChange({ entry: e }: { entry: RankingEntry }) {
   const delta = e.rank24h === null ? null : e.rank24h - e.rank;
   if (delta === null) return <span className="text-zinc-600 dark:text-zinc-400">—</span>;
-  if (delta > 0) return <span className="text-rose-700 dark:text-rose-300">▲{delta}</span>;
+  if (delta > 0) return <span className="text-brand-700 dark:text-brand-400">▲{delta}</span>;
   if (delta < 0) return <span className="text-zinc-600 dark:text-zinc-400">▼{-delta}</span>;
   return <span className="text-zinc-600 dark:text-zinc-400">＝</span>;
 }
@@ -480,7 +494,7 @@ function RankingCards({
       <ol className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {rows.map((e) => {
           const figure = emerging ? `+${e.signals?.growth?.toFixed(1) ?? '—'}` : (e.burst?.toFixed(1) ?? '—');
-          const hot = e.burst !== null && e.burst > e.normalized;
+          const hot = isRising(e);
           return (
             <li key={e.tag} className="flex items-center gap-3 px-3 py-2.5">
               <span className="w-6 shrink-0 text-right text-sm tabular-nums text-zinc-600 dark:text-zinc-400">{e.position}</span>
@@ -488,7 +502,7 @@ function RankingCards({
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <Link
                     href={`/tag/${encodeURIComponent(e.tag)}`}
-                    className="min-w-0 truncate text-base font-medium text-brand-700 hover:underline dark:text-brand-400"
+                    className="min-w-0 truncate text-base font-medium text-zinc-900 hover:underline dark:text-zinc-100"
                   >
                     {e.tag}
                   </Link>
@@ -498,7 +512,7 @@ function RankingCards({
                   分數 {e.normalized.toFixed(1)}・{e.count} 篇・{Object.keys(e.media).length} 家
                 </p>
               </div>
-              <Sparkline values={(e.trend ?? []).map((p) => p.average24h)} className="h-7 w-14 shrink-0" />
+              <TrendLine entry={e} className="h-7 w-14" />
               <div className="w-14 shrink-0 text-right tabular-nums">
                 <p className={`text-base ${hot ? 'font-semibold text-brand-700 dark:text-brand-400' : 'text-zinc-700 dark:text-zinc-300'}`}>
                   {figure}

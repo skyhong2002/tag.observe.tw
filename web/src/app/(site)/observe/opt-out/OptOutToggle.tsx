@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { type AnalyticsBlock, analyticsBlock, OPT_OUT_EVENT, readOptOut, writeOptOut } from '@/lib/analytics-consent.mts';
 import { rememberAnalyticsChoice } from '@/lib/analytics-preference.mts';
 import { savePrefs } from '@/lib/reader';
@@ -76,19 +77,11 @@ export default function OptOutToggle() {
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{status.note}</p>
       <div className="mt-4">
         {state.optedOut ? (
-          <button
-            type="button"
-            onClick={() => set(false)}
-            className="rounded-full bg-zinc-100 px-4 py-2 text-sm font-medium hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"
-          >
+          <button type="button" onClick={() => set(false)} className={secondaryAction}>
             恢復計入統計
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={() => set(true)}
-            className="rounded-full bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
-          >
+          <button type="button" onClick={() => set(true)} className={primaryAction}>
             關閉這個瀏覽器的統計
           </button>
         )}

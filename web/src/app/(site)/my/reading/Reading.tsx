@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { CAMP_FILL, CAMP_LABEL } from '@/components/CampBar';
 import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
+import SourceLink from '@/components/SourceLink';
 import { readerFetch, savePrefs, when } from '@/lib/reader';
 import { asRequestError } from '@/lib/request';
 import { useLoad } from '@/lib/use-load';
@@ -57,7 +58,8 @@ export default function Reading() {
     return error.status === 401 ? null : <ErrorState inline title="閱讀報告暫時無法載入" error={error} retry={reload} />;
   if (!report) return <Loading />;
   const on = report.enabled;
-  const top = report.media[0]?.count ?? 1;
+  const outlets = report.media.toSorted((a, b) => b.count - a.count);
+  const top = outlets[0]?.count || 1;
   return (
     <div className="space-y-8">
       <section className={`${card} p-4`}>
@@ -139,11 +141,19 @@ export default function Reading() {
             <section>
               <h2 className="text-lg font-semibold">媒體</h2>
               <ul className="mt-3 space-y-1.5 text-sm">
-                {report.media.slice(0, 15).map((m) => (
-                  <li key={m.media} className="grid grid-cols-[8rem_1fr_3rem] items-center gap-2" title={`${m.title} ${m.count} 篇`}>
-                    <Link href={`/media/${encodeURIComponent(m.media)}/`} className="truncate hover:underline">
+                {outlets.slice(0, 15).map((m) => (
+                  <li
+                    key={m.media}
+                    className="grid grid-cols-[minmax(0,8rem)_3rem_1fr_3rem] items-center gap-2"
+                    title={`${m.title} ${m.count} 篇`}
+                  >
+                    <Link href={`/media/${encodeURIComponent(m.media)}/`} className="content-center min-h-11 truncate hover:underline">
                       {m.title}
                     </Link>
+                    <span className="flex items-center gap-1 text-xs">
+                      <span aria-hidden="true" className={`size-2 rounded-sm ${CAMP_FILL[m.camp ?? 'other']}`} />
+                      {CAMP_LABEL[m.camp ?? 'other']}
+                    </span>
                     <span
                       className="h-2 rounded-r bg-brand-600 dark:bg-brand-500"
                       style={{ width: `${Math.max(4, (m.count / top) * 100)}%` }}
@@ -179,13 +189,14 @@ export default function Reading() {
             <h2 className="text-lg font-semibold">最近讀過</h2>
             <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
               {report.recent.map((r) => (
-                <li key={r.id} className="px-3 py-2">
+                <li key={r.id} className="news-row px-3 py-2">
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">
                     {r.mediaTitle} · {when(r.readAt)} 讀
                   </p>
-                  <Link href={`/article/${r.id}/`} className="font-medium hover:underline">
+                  <Link href={`/article/${r.id}/`} className="block font-medium hover:underline">
                     {r.title}
                   </Link>
+                  <SourceLink url={r.url} showUrl />
                 </li>
               ))}
             </ul>

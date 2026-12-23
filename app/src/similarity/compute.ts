@@ -30,6 +30,30 @@ export function normalizeBody(value: string) {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, '');
 }
+/** Align a stored normalized match with the original body for display only.
+ * Keep offsets in UTF-16 units, as sharedPassage slices by those offsets.
+ * A changed body, partial compatibility expansion or contextual case mapping
+ * must never turn into an approximate quote. */
+export function originalPassage(body: string, evidence: string): string | undefined {
+  if (!evidence || evidence.length > 100) return;
+  const start = normalizeBody(body).indexOf(evidence);
+  if (start < 0) return;
+  let normalized = 0;
+  let offset = 0;
+  let from = -1;
+  for (const character of body) {
+    const length = normalizeBody(character).length;
+    if (length && normalized === start) from = offset;
+    offset += character.length;
+    normalized += length;
+    if (normalized < start + evidence.length) continue;
+    if (from < 0 || offset - from > 200) return;
+    const quote = body.slice(from, offset);
+    return normalizeBody(quote) === evidence ? quote : undefined;
+  }
+  return;
+}
+
 function shingles(text: string) {
   const result = new Set<string>();
   for (let i = 0; i <= text.length - 5; i++) result.add(text.slice(i, i + 5));

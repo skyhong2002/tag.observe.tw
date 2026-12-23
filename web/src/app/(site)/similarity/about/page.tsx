@@ -5,7 +5,7 @@ import MediaIcon from '@/components/MediaIcon';
 import MethodLink from '@/components/MethodLink';
 import SectionTabs from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { relationshipQuery } from '@/lib/relationship-query.mts';
 import { pageMetadata } from '@/lib/seo.mts';
 import { fetchSimilarity, periodQuery, type SimilarityData } from '@/lib/similarity';
@@ -32,12 +32,12 @@ export default async function SimilarityAboutPage({
   return (
     <div className="space-y-6">
       <header className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">擷取狀態</h1>
         <SectionTabs here="/similarity/about/" query={params} />
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">擷取狀態</h1>
           {data ? (
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              {periodLabel(data)} · 更新於 {taipei(data.generatedAt)}（台北） · <MethodLink />
+              {periodLabel(data)} · <MethodLink /> · 統計更新 {taipei(data.generatedAt)}（台北）
             </p>
           ) : (
             <div className="mt-3">
@@ -107,9 +107,9 @@ function CoverageTable({ rows, params, sort: rawSort, dir: rawDir }: { rows: Cov
         <h2 id="coverage-title" className="scroll-mt-20 text-base font-semibold">
           各媒體擷取狀態
         </h2>
-        <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">點欄名可排序。</p>
+        <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">可按文章篇數、內文擷取狀態或可比較比例排序。</p>
       </div>
-      <TableScroller card label="各媒體擷取狀態表格，可左右捲動">
+      <TableScroller compact={[1, 2, 3]} card label="各媒體擷取狀態表格，可左右捲動">
         <table className="w-full min-w-[48rem] text-sm">
           <thead className="bg-zinc-50 text-left text-xs text-zinc-600 dark:text-zinc-400 dark:bg-zinc-950">
             <tr>
@@ -147,6 +147,7 @@ function CoverageTable({ rows, params, sort: rawSort, dir: rawDir }: { rows: Cov
                         </span>
                       )}
                     </MediaHoverLink>
+                    <RowDetails name={row.name} />
                   </td>
                   <td className={cell}>{count(row.total)}</td>
                   <td className={cell}>{count(row.usable)}</td>

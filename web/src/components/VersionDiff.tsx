@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { DiffSegment, TextDiff } from '../../../app/src/similarity/text-diff.ts';
+import SourceLink from './SourceLink';
 
 // Changes between two versions of a story: text only in the first struck
 // through in red, text only in the second on green. Used by the comparison
@@ -111,11 +112,12 @@ const cell = 'min-w-0 break-words';
  * Two versions side by side on wide screens: the first with its removals in red
  * on the left, the second with its additions in green on the right. Each title
  * and changed spot is one grid row, so both sides always line up. Narrow screens
- * get one merged column.
+ * keep both titles and combine body changes in one column.
  */
 export function VersionCompare({
   heads,
   links,
+  originals,
   title,
   body,
   label = '內文改了',
@@ -123,6 +125,7 @@ export function VersionCompare({
   added = '增',
 }: {
   heads: [ReactNode, ReactNode];
+  originals?: [string, string];
   /** Each side's article page and plain title. */
   links: [{ href: string; title: string }, { href: string; title: string }];
   title: DiffSegment[] | null | undefined;
@@ -144,20 +147,25 @@ export function VersionCompare({
       <div className={`${cell} text-xs max-sm:order-3`}>{heads[1]}</div>
       {retitled ? (
         <>
-          <p className={`${cell} hidden text-[15px] font-medium leading-7 sm:block`}>
+          <p className={`${cell} text-[15px] font-medium leading-6 max-sm:order-2`}>
             {linked(0, <DiffText segments={keep(title!, -1)} />)}
           </p>
-          <p className={`${cell} hidden text-[15px] font-medium leading-7 sm:block`}>
-            {linked(1, <DiffText segments={keep(title!, 1)} />)}
-          </p>
-          <p className={`${cell} text-[15px] font-medium leading-7 max-sm:order-4 sm:hidden`}>
-            {linked(1, <DiffText segments={title!} />)}
-          </p>
+          <p className={`${cell} text-[15px] font-medium leading-6 max-sm:order-4`}>{linked(1, <DiffText segments={keep(title!, 1)} />)}</p>
         </>
       ) : (
         <>
           <p className={`${cell} text-[15px] font-medium leading-7 max-sm:order-2`}>{linked(0, links[0].title)}</p>
           <p className={`${cell} text-[15px] font-medium leading-7 max-sm:order-4`}>{linked(1, links[1].title)}</p>
+        </>
+      )}
+      {originals && (
+        <>
+          <div className="min-w-0 max-sm:order-2">
+            <SourceLink url={originals[0]} label="第一篇原文" showUrl />
+          </div>
+          <div className="min-w-0 max-sm:order-4">
+            <SourceLink url={originals[1]} label="第二篇原文" showUrl />
+          </div>
         </>
       )}
       {changed && (

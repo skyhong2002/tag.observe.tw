@@ -3,6 +3,7 @@ import ArticleThumbnail from '@/components/ArticleThumbnail';
 import AuthorCredits from '@/components/AuthorCredits';
 import DiscoverySources from '@/components/DiscoverySources';
 import MediaHoverLink from '@/components/MediaHoverLink';
+import { campChip } from '@/components/MediaTagChips';
 import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { taipei } from '@/lib/api';
@@ -31,10 +32,12 @@ export default function ArticleListItem({
   article,
   href,
   showMedia = false,
+  camp,
 }: {
   article: ListArticle;
   href: string | null;
   showMedia?: boolean;
+  camp?: 'blue' | 'green' | 'other';
 }) {
   const headline = readingTitle(article.title);
   const title = (
@@ -44,15 +47,29 @@ export default function ArticleListItem({
     </>
   );
   return (
-    <li id={article.id ? `article-${article.id}` : undefined} className="scroll-mt-32 py-2.5">
+    <li id={article.id ? `article-${article.id}` : undefined} className="news-row scroll-mt-32 py-2.5">
       <article className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] font-medium leading-6">
+          <div className="news-meta flex items-center gap-x-2 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+            {showMedia && article.media && (
+              <MediaHoverLink media={article.media} className="min-w-0 font-medium text-brand-700 hover:underline dark:text-brand-400">
+                <span className="truncate">{article.mediaTitle ?? article.media}</span>
+              </MediaHoverLink>
+            )}
+            {article.publishedAt ? (
+              <time dateTime={article.publishedDate ?? article.publishedAt}>{article.publishedDate ?? taipei(article.publishedAt)}</time>
+            ) : (
+              <span>報導日期不明</span>
+            )}
+            {camp && camp !== 'other' && <span className={campChip[camp]}>{camp === 'blue' ? '偏藍' : '偏綠'}</span>}
+            <AuthorCredits credits={article.authors} media={article.media} className="min-w-0 max-w-40 truncate" />
+          </div>
+          <h3 className="text-base font-medium leading-6">
             {href ? (
               <Link
                 prefetch={false}
                 href={href}
-                className="block content-center hover:text-brand-700 pointer-coarse:min-h-11 dark:hover:text-brand-400"
+                className="news-headline block content-center hover:text-brand-700 dark:hover:text-brand-400"
               >
                 {title}
               </Link>
@@ -65,22 +82,9 @@ export default function ArticleListItem({
               {leftoverEntities(article.description)}
             </p>
           )}
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-            {showMedia && article.media && (
-              <MediaHoverLink media={article.media} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
-                {article.mediaTitle}
-              </MediaHoverLink>
-            )}
-            {article.publishedAt ? (
-              <time dateTime={article.publishedDate ?? article.publishedAt}>{article.publishedDate ?? taipei(article.publishedAt)}</time>
-            ) : (
-              <span>報導日期不明</span>
-            )}
-            <AuthorCredits credits={article.authors} media={article.media} className="max-w-40 truncate" />
-            <SourceLink url={article.url} showUrl />
-          </div>
+          <SourceLink url={article.url} showUrl />
           {article.tags.length > 0 && (
-            <ul aria-label="關鍵字" className="mt-0.5 flex flex-wrap gap-x-2 text-xs leading-5">
+            <ul aria-label="關鍵字" className="news-tags flex flex-wrap gap-x-2 text-xs leading-5">
               {article.tags.slice(0, 6).map((tag) => (
                 <li key={tag}>
                   <Link

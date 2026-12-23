@@ -7,6 +7,7 @@ import PendingLabel from '@/components/PendingLabel';
 import { threadHeadline, threadHref } from '@/components/PeriodEvents';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SourceLink from '@/components/SourceLink';
+import { secondaryAction } from '@/lib/action-styles';
 import { type MediaInfo, taipei } from '@/lib/api';
 import { matchThread, sectionByTime, taipeiClock } from '@/lib/article-listing.mts';
 import { CAMPS, type Camp, type Facets, type Hit, RANGES, type SearchResult } from '@/lib/article-search';
@@ -175,11 +176,11 @@ function ArticleRow({ a, q, thread }: { a: Hit; q: string; thread: PeriodThread 
   const badge = CAMPS.find((c) => c.key === a.camp);
   const href = articleHref(a);
   return (
-    <li className="flex items-start gap-3 py-3">
+    <li className="news-row flex items-start gap-3 py-2.5">
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-600 dark:text-zinc-400">
-          <MediaHoverLink media={a.media} className="font-medium hover:underline">
-            {a.mediaTitle}
+        <p className="news-meta flex items-center gap-x-1.5 text-xs text-zinc-600 dark:text-zinc-400">
+          <MediaHoverLink media={a.media} className="min-w-0 font-medium hover:underline">
+            <span className="truncate">{a.mediaTitle}</span>
           </MediaHoverLink>
           {badge?.badge && (
             <span className={`rounded px-1 text-xs font-medium ring-1 ring-inset ${badge.badge}`}>
@@ -192,19 +193,21 @@ function ArticleRow({ a, q, thread }: { a: Hit; q: string; thread: PeriodThread 
           </time>
           {a.datePending && <span title="原站沒有標示刊登時間，這是本站第一次收到這篇的時間">首見</span>}
         </p>
-        <h3 className="mt-1 text-[15px] font-medium leading-6">
-          <Link href={href} className="line-clamp-2 hover:text-brand-700 dark:hover:text-brand-400">
-            <Highlight text={clipHeadline(a.title)} q={q} />
+        <h3 className="text-base font-medium leading-6">
+          <Link href={href} className="news-headline block hover:text-brand-700 dark:hover:text-brand-400">
+            <span className="line-clamp-2">
+              <Highlight text={clipHeadline(a.title)} q={q} />
+            </span>
           </Link>
         </h3>
         {a.description && (
-          <p className="mt-0.5 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-0.5 line-clamp-1 sm:line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">
             <Highlight text={leftoverEntities(a.description)} q={q} />
           </p>
         )}
         <SourceLink url={a.url} showUrl />
         {(thread || a.tags.length > 0) && (
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+          <p className="news-tags flex flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
             {thread && (
               <Link
                 href={threadHref(thread)}
@@ -278,14 +281,14 @@ export function ArticlePager({ page, cursor, link }: { page: SearchResult; curso
   return (
     <div className="flex justify-between text-sm">
       {cursor ? (
-        <Link href={link({ cursor: null })} scroll={false} className="text-brand-700 hover:underline dark:text-brand-400">
+        <Link href={link({ cursor: null })} scroll={false} className={secondaryAction}>
           ← 回到最新
         </Link>
       ) : (
         <span />
       )}
       {page.nextCursor && (
-        <Link href={link({ cursor: page.nextCursor })} scroll={false} className="text-brand-700 hover:underline dark:text-brand-400">
+        <Link href={link({ cursor: page.nextCursor })} scroll={false} className={secondaryAction}>
           <PendingLabel>更早的文章 →</PendingLabel>
         </Link>
       )}

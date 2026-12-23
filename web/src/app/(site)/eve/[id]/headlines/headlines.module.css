@@ -1,4 +1,4 @@
-.page { max-width: 1120px; margin: 0 auto; --line: #e4e4e7; --muted: #52525b; --surface: #fff; --soft: #fafafa; --accent: #96621b; }
+.page { --line: #e4e4e7; --muted: #52525b; --surface: #fff; --soft: #fafafa; --accent: #96621b; }
 .breadcrumb { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: var(--muted); }
 .breadcrumb a:hover, .headline a:hover { text-decoration: underline; }
 .header { padding: 22px 0 18px; }
@@ -30,7 +30,15 @@
 :global([data-theme="dark"]) .page { --line: #3f3f46; --muted: #a1a1aa; --surface: #18181b; --soft: #27272a; --accent: #e2b56f; }
 :global([data-theme="dark"]) .page mark { background: #854d0e; color: #fef3c7; }
 @media (max-width: 767px) {
-  .columns { grid-template-columns: 1fr; }
+  /* Two camps side by side, so both headlines are read without scrolling between them; 其他 follows. */
+  .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  .column { border: 0; border-top: 3px solid #71717a; border-radius: 0; background: none; }
+  .column[data-camp="other"] { grid-column: 1 / -1; order: 1; }
+  .column:not([data-camp="other"]) .campHeading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .campHeading { padding-inline: 0; }
+  .picks { padding: 0; }
+  .headline { font-size: 15px; }
+  .articleMeta { gap: 2px 6px; margin-bottom: 4px; }
   .header { padding: 18px 0 14px; }
 }
 

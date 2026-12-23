@@ -6,6 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
 import MediaIcon from '@/components/MediaIcon';
 import SuggestInput, { type Suggestion } from '@/components/SuggestInput';
+import { primaryAction } from '@/lib/action-styles';
 import { attempt } from '@/lib/notice';
 import { FOLLOW_NOUN, type Follow, type FollowKind, followHref, follows, setFollow } from '@/lib/reader';
 import { suggestJson, typingPause } from '@/lib/suggest-request';
@@ -160,7 +161,7 @@ export default function Following() {
           aria-label="搜尋要追蹤的標籤、媒體、記者或事件"
           className={`${field} w-full`}
         />
-        <button type="submit" className={button} disabled={!text.trim()}>
+        <button type="submit" className={primaryAction} disabled={!text.trim()}>
           追蹤為標籤
         </button>
       </form>

@@ -3,11 +3,13 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Fragment, useEffect, useState } from 'react';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { taipeiTime } from '@/lib/taipei-time';
 import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
 import {
+  categoryName,
   type Definition,
   LabelChip,
   LabelToggle,
@@ -85,9 +87,8 @@ type Job = { state: string; result: Record<string, unknown> | null; error: strin
 const when = (iso: string | null) => (iso ? taipeiTime(iso, true) : '—');
 const section = 'mt-8';
 const heading = 'text-lg font-semibold';
-const button =
-  'min-h-9 rounded-full border border-zinc-300 bg-white px-4 text-sm hover:border-brand-600 hover:text-brand-700 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-brand-400 dark:hover:text-brand-400';
-const primary = 'min-h-9 rounded-full bg-brand-700 px-4 text-sm font-medium text-white disabled:opacity-50';
+const button = secondaryAction;
+const primary = primaryAction;
 const STATUS: Record<string, string> = {
   ok: '有標籤',
   title: '從標題補標籤',
@@ -747,7 +748,7 @@ function ArticleTags({ article, onSaved }: { article: Article; onSaved: (article
             placeholder="新增標籤，可用、分隔"
             className="w-56 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           />
-          <button type="submit" className={button} disabled={!text.trim()}>
+          <button type="submit" className={primaryAction} disabled={!text.trim()}>
             加入
           </button>
         </form>
@@ -993,7 +994,7 @@ function ChangeLog({ detail }: { detail: Detail }) {
         {detail.log.map((entry) => (
           <li key={entry.id}>
             <span className="tabular-nums">{when(entry.at)}</span> {entry.email} {entry.action === 'add' ? '加上' : '移除'}「
-            {label.get(entry.category) ?? entry.category}」
+            {categoryName(entry.category.replace(/^role:/, ''), label.get(entry.category) ?? entry.category)}」
           </li>
         ))}
       </ul>

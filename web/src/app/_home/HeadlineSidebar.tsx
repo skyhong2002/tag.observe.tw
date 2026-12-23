@@ -1,10 +1,7 @@
 import Link from 'next/link';
-import MediaHoverLink from '@/components/MediaHoverLink';
-import SourceLink from '@/components/SourceLink';
+import CampPair from '@/components/CampPair';
 import { taipei } from '@/lib/api';
 import { loadComparisons } from '@/lib/compare-data';
-import { headlineDiff } from '@/lib/headline-compare.mts';
-import { articleHref } from '@/lib/reading.mts';
 import styles from './home.module.css';
 
 export default async function HeadlineSidebar({ query }: { query: string }) {
@@ -26,33 +23,16 @@ export default async function HeadlineSidebar({ query }: { query: string }) {
       <div className={styles.headlineList}>
         {events.map((event) => {
           const pair = event.pair!.map((id) => event.articles.find((article) => article.id === id)!);
-          const parts = headlineDiff(pair[0].title, pair[1].title);
+          const side = (camp: 'green' | 'blue') => {
+            const a = pair.find((article) => article.camp === camp);
+            return a ? { id: a.id, media: a.media, name: a.mediaTitle, title: a.title, url: a.url, time: taipei(a.publishedAt) } : null;
+          };
           return (
             <article key={event.id} className={styles.headlineCard}>
               <h3>{event.label}</h3>
-              {pair.map((article, index) => (
-                <div key={article.id} className={styles.headlineSource}>
-                  <div className={styles.headlineByline}>
-                    <span>
-                      <i className={styles[article.camp]} aria-hidden="true" />
-                      {article.camp === 'blue' ? '偏藍' : '偏綠'} ·
-                      <MediaHoverLink media={article.media} icon={12} className="hover:underline">
-                        {article.mediaTitle}
-                      </MediaHoverLink>
-                    </span>
-                    <time dateTime={article.publishedAt}>{taipei(article.publishedAt)}</time>
-                  </div>
-                  <Link href={articleHref(article)} className={styles.comparedTitle}>
-                    {parts[index].map((part, position) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: These stateless text runs are rendered together from a single immutable headline.
-                      <span key={position} className={part.different ? styles.differentWords : undefined}>
-                        {part.text}
-                      </span>
-                    ))}
-                  </Link>
-                  <SourceLink url={article.url} showUrl />
-                </div>
-              ))}
+              <div className={styles.headlinePair}>
+                <CampPair green={side('green')} blue={side('blue')} stacked />
+              </div>
               <Link href={`/eve/${encodeURIComponent(event.id)}/`} className={styles.headlineMore}>
                 查看各家報導 <span aria-hidden="true">→</span>
               </Link>

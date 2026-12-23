@@ -174,7 +174,7 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
                         <div className={`${table.leadBox} whitespace-nowrap`}>
                           <Link
                             href={`/tag/${encodeURIComponent(k.tag)}`}
-                            className={`${table.leadText} block font-medium text-brand-700 hover:underline dark:text-brand-400`}
+                            className={`${table.leadText} block font-medium text-zinc-900 hover:underline dark:text-zinc-100`}
                           >
                             {k.tag}
                           </Link>

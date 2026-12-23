@@ -1,8 +1,36 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+import { quietAction, secondaryAction } from '@/lib/action-styles';
 
 type ScrollX = 'none' | 'start' | 'middle' | 'end';
+
+/** Phone rows reuse the real cells and heading controls (including URL sorts).
+ * Grouped headings may span the two outer columns, as on the accounts page. */
+function leafHeaders(head: HTMLTableSectionElement) {
+  const first = Array.from(head.rows[0].cells);
+  if (head.rows.length === 1) return first;
+  const second = Array.from(head.rows[1].cells);
+  return first.flatMap((cell) => (cell.rowSpan > 1 ? [cell] : second.splice(0, cell.colSpan)));
+}
+
+export function RowDetails({ name }: { name: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <button
+      type="button"
+      className="row-details"
+      aria-expanded={open}
+      aria-label={`${open ? '收合' : '展開'}${name}的其他欄位`}
+      onClick={() => setOpen(!open)}
+    >
+      <span aria-hidden="true">{open ? '−' : '＋'}</span>
+    </button>
+  );
+}
+
+type Column = { label: string; sort: string | null; trigger: HTMLElement | null };
 
 /**
  * Horizontal scroll container for wide tables. Marks where the table is
@@ -23,6 +51,7 @@ export default function TableScroller({
   className = '',
   footer,
   startAtEnd = false,
+  compact,
 }: {
   children: ReactNode;
   card?: boolean;
@@ -32,8 +61,61 @@ export default function TableScroller({
   footer?: ReactNode;
   /** Open scrolled to the right edge, for time axes whose newest columns are last. */
   startAtEnd?: boolean;
+  /** Preferred secondary columns, zero-based. The first cell holds the name
+   * and optional RowDetails. The sorted cell is always visible. */
+  compact?: number[];
 }) {
   const ref = useRef<HTMLElement>(null);
+  const [columns, setColumns] = useState<Column[]>([]);
+  const active = columns.findIndex((col) => col.sort === 'ascending' || col.sort === 'descending');
+  useLayoutEffect(() => {
+    const table = ref.current?.querySelector('table');
+    const head = table?.tHead;
+    if (!compact || !table || !head) return;
+    const phone = window.matchMedia('(width < 40rem)');
+    // Enhance only after hydration. Without script, the complete scrolling table remains available.
+    const sync = () => {
+      if (!phone.matches) {
+        setColumns((current) => (current.length ? [] : current));
+        return;
+      }
+      const next = leafHeaders(head).map((th) => ({
+        label: th.dataset.label ?? th.textContent?.replace(/[▼▲↕]/g, '').trim() ?? '',
+        sort: th.getAttribute('aria-sort'),
+        trigger: th.querySelector<HTMLElement>('a,button'),
+      }));
+      const sorted = next.findIndex((col) => col.sort === 'ascending' || col.sort === 'descending');
+      const main = sorted > 0 ? sorted : compact[0];
+      const secondary = compact.filter((index) => index !== main).slice(0, 3);
+      for (const section of [...table.tBodies, table.tFoot]) {
+        if (!section) continue;
+        for (const row of section.rows) {
+          if (row.cells.length !== next.length) continue;
+          for (const cell of row.cells) {
+            const i = cell.cellIndex;
+            cell.dataset.field = !i ? 'name' : i === main ? 'main' : secondary.includes(i) ? 'secondary' : 'detail';
+            cell.dataset.column = next[i].label;
+          }
+        }
+      }
+      setColumns(next);
+    };
+    sync();
+    phone.addEventListener('change', sync);
+    const changes = new MutationObserver(sync);
+    changes.observe(head, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['aria-sort', 'data-label'],
+    });
+    for (const body of table.tBodies) changes.observe(body, { childList: true });
+    return () => {
+      phone.removeEventListener('change', sync);
+      changes.disconnect();
+    };
+  }, [compact]);
   const [scroll, setScroll] = useState<ScrollX>();
   useEffect(() => {
     const el = ref.current;
@@ -46,7 +128,7 @@ export default function TableScroller({
     // On a phone anchor the active measure next to the sticky identity.
     // Keep every earlier column reachable, including when sorting changes.
     const revealSort = () => {
-      if (startAtEnd || el.clientWidth >= 640) return;
+      if (startAtEnd || compact || el.clientWidth >= 640) return;
       const sorted = el.querySelector<HTMLElement>('thead :is([aria-sort="ascending"],[aria-sort="descending"])');
       const lead = el.querySelector<HTMLElement>('thead .table-lead');
       if (!sorted || !lead) return;
@@ -71,7 +153,7 @@ export default function TableScroller({
       el.removeEventListener('scroll', update);
       observer.disconnect();
     };
-  }, [startAtEnd]);
+  }, [startAtEnd, compact]);
   useEffect(() => {
     const head = ref.current?.querySelector('thead');
     const tableEl = head?.closest('table');
@@ -112,20 +194,45 @@ export default function TableScroller({
   const more = scroll === 'start' || scroll === 'middle';
   return (
     <div
-      className={`table-frame relative ${card ? 'table-card overflow-hidden rounded-xl border border-zinc-300 bg-white dark:border-zinc-800 dark:bg-zinc-900' : ''} ${className}`}
+      className={`table-frame relative ${active >= 0 ? 'compact-table' : ''} ${card ? 'table-card overflow-hidden rounded-xl border border-zinc-300 bg-white dark:border-zinc-800 dark:bg-zinc-900' : ''} ${className}`}
     >
+      {active >= 0 && (
+        <div className="flex items-center gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-3 py-1.5 text-sm dark:border-zinc-800">
+          <label className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="shrink-0">排序</span>
+            <select
+              className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-(--table-bg) px-2 dark:border-zinc-700"
+              value={active}
+              onChange={(e) => columns[Number(e.currentTarget.value)].trigger?.click()}
+            >
+              {columns.map(
+                ({ label, trigger }, i) =>
+                  trigger && (
+                    <option key={label} value={i}>
+                      {label}
+                    </option>
+                  ),
+              )}
+            </select>
+          </label>
+          <button
+            type="button"
+            className={secondaryAction}
+            onClick={() => columns[active].trigger?.click()}
+            aria-label={columns[active].sort === 'ascending' ? '目前升冪，改為降冪' : '目前降冪，改為升冪'}
+          >
+            {columns[active].sort === 'ascending' ? '升冪 ↑' : '降冪 ↓'}
+          </button>
+        </div>
+      )}
       {/* A row of its own above the header says when columns are hidden to the right, so the hint
           never covers a column name. Phones show it until the table is measured (almost every wide
           table overflows there); larger screens only once it is known to. The button scrolls on. */}
       <div
-        className={`${more || scroll === 'end' ? 'flex' : scroll === undefined ? 'flex sm:hidden' : 'hidden'} min-h-9 items-center pointer-coarse:min-h-12 justify-end gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-2 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400`}
+        className={`${active >= 0 ? 'hidden' : more || scroll === 'end' ? 'flex' : scroll === undefined ? 'flex sm:hidden' : 'hidden'} min-h-9 items-center pointer-coarse:min-h-12 justify-end gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-2 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400`}
       >
         {(scroll === 'middle' || scroll === 'end') && (
-          <button
-            type="button"
-            className="mr-auto font-medium text-brand-700 dark:text-brand-300"
-            onClick={() => ref.current?.scrollTo({ left: 0, behavior: 'smooth' })}
-          >
+          <button type="button" className={`${quietAction} mr-auto`} onClick={() => ref.current?.scrollTo({ left: 0, behavior: 'smooth' })}>
             ← 回到首欄
           </button>
         )}
@@ -140,7 +247,7 @@ export default function TableScroller({
                 behavior: 'smooth',
               })
             }
-            className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 font-medium text-brand-800 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-200 dark:hover:bg-brand-900"
+            className={quietAction}
           >
             看更多欄 <span aria-hidden="true">→</span>
           </button>
@@ -149,9 +256,9 @@ export default function TableScroller({
       {/* Keyboard users can focus the region to scroll it sideways. */}
       <section
         ref={ref}
-        aria-label={label}
+        aria-label={active >= 0 ? label.replace('，可左右捲動', '') : label}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: Scrollable table region needs keyboard access.
-        tabIndex={0}
+        tabIndex={active >= 0 ? undefined : 0}
         data-scroll-x={scroll}
         className="table-scroller overflow-x-auto"
       >

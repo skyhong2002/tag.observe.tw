@@ -5,6 +5,7 @@ import { useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
 import SourceLink from '@/components/SourceLink';
+import { primaryAction } from '@/lib/action-styles';
 import { removeSave, type Save, saves, setSave, when } from '@/lib/reader';
 import { asRequestError } from '@/lib/request';
 import { button, card, field, Loading } from '../ReaderGate';
@@ -57,7 +58,7 @@ function SavedRow({ save }: { save: Save }) {
   const a = save.article;
   const e = save.event;
   return (
-    <li className="p-4">
+    <li className="news-row px-4 py-3">
       <p className="text-xs text-zinc-600 dark:text-zinc-400">
         {save.kind === 'article'
           ? a
@@ -96,7 +97,7 @@ function SavedRow({ save }: { save: Save }) {
         >
           <textarea value={text} onChange={(ev) => setText(ev.target.value)} rows={2} maxLength={500} className={field} aria-label="註記" />
           <div className="flex gap-2">
-            <button type="submit" className={button} disabled={busy}>
+            <button type="submit" className={primaryAction} disabled={busy}>
               {busy ? '儲存中…' : '儲存註記'}
             </button>
             <button

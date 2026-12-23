@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { fetchObservation, KIND_LABELS, pageHref } from '@/lib/observation';
 import styles from './home.module.css';
+import SectionHead from './SectionHead';
 
 const MIN_ITEMS = 3;
 
@@ -11,12 +12,7 @@ export default async function ReadersPanel() {
   if (pages.length < MIN_ITEMS) return null;
   return (
     <>
-      <div className={`${styles.sectionHeading} ${styles.sectionHeadingLater}`}>
-        <h2>讀者關注</h2>
-        <Link href="/observe/#readers">
-          本站流量 <span aria-hidden="true">→</span>
-        </Link>
-      </div>
+      <SectionHead later title="讀者關注" note="近 7 天本站讀者最常打開的頁面" href="/observe/#readers" link="本站流量" />
       <ol className={styles.ranking}>
         {pages.map((p, i) => (
           <li key={p.path}>

@@ -46,13 +46,11 @@ export default function SourceLink({
       data-analytics="open_original"
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`${label}（另開視窗）`}
-      className={`source-link inline-flex max-w-full ${showUrl ? 'min-h-5' : 'min-h-8'} items-center gap-1 whitespace-nowrap ${/(^| )text-(xs|sm|\[)/.test(className) ? '' : 'text-[13px]'} text-zinc-600 hover:text-brand-700 dark:text-zinc-400 dark:hover:text-brand-400 ${className}`}
+      aria-label={`${label}${showUrl ? ' ' + displayUrl(url) : ''}（另開視窗）`}
+      className={`source-link inline-flex max-w-full ${showUrl ? 'min-h-5' : 'min-h-8'} items-center gap-1 whitespace-nowrap ${/(^| )text-(xs|sm|\[)/.test(className) ? '' : 'text-[13px]'} text-zinc-600 hover:underline underline-offset-2 hover:text-brand-700 dark:text-zinc-400 dark:hover:text-brand-400 ${className}`}
     >
       {showUrl ? (
-        <span className="min-w-0 whitespace-normal [word-break:keep-all] [overflow-wrap:anywhere] max-sm:text-[12px]">
-          {printableUrl(url)}
-        </span>
+        <span className="min-w-0 whitespace-normal [word-break:keep-all] [overflow-wrap:anywhere] leading-5">{printableUrl(url)}</span>
       ) : (
         !iconOnly && label
       )}

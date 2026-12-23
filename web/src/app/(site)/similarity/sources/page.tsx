@@ -6,7 +6,9 @@ import MediaIcon from '@/components/MediaIcon';
 import MethodLink from '@/components/MethodLink';
 import SectionTabs from '@/components/SectionTabs';
 import SortHeading from '@/components/SortHeading';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
+import { primaryAction } from '@/lib/action-styles';
+import { taipei } from '@/lib/api';
 import { relationshipQuery } from '@/lib/relationship-query.mts';
 import { pageMetadata } from '@/lib/seo.mts';
 import { fetchSimilarity, periodQuery } from '@/lib/similarity';
@@ -61,8 +63,8 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
   detailQuery.set('direction', 'incoming');
   return (
     <div className="space-y-5 pb-8">
-      <SectionTabs here="/similarity/sources/" query={params.toString()} />
       <h1 className="text-2xl font-semibold tracking-tight">來源排行</h1>
+      <SectionTabs here="/similarity/sources/" query={params.toString()} />
 
       <FilterChips
         label="來源排行期間"
@@ -115,7 +117,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
             ))}
           </select>
         </label>
-        <button type="submit" className="min-h-10 rounded-lg bg-brand-700 px-4 text-sm text-white">
+        <button type="submit" className={primaryAction}>
           查詢
         </button>
       </form>
@@ -125,9 +127,9 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
         <>
           <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
             符合 {rows.length} 個來源 · 依{{ name: '來源', country: '所屬地區', incoming: '被註明篇數', citing: '註明來源的媒體數' }[sort]}
-            {descending ? '遞減' : '遞增'}排序 · <MethodLink />
+            {descending ? '遞減' : '遞增'}排序 · <MethodLink /> · 統計更新 {taipei(data.generatedAt)}
           </p>
-          <TableScroller card label="來源排行，可左右捲動">
+          <TableScroller compact={[1, 2, 3]} card label="來源排行，可左右捲動">
             <table className="w-full whitespace-nowrap text-left text-sm">
               <thead className="bg-zinc-50 text-xs text-zinc-600 dark:text-zinc-400 dark:bg-zinc-900">
                 <tr>
@@ -176,6 +178,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
                           </Link>
                           {node.external && <p className="table-lead-extra text-xs text-zinc-600 dark:text-zinc-400">本期僅列引用</p>}
                         </div>
+                        <RowDetails name={node.name} />
                       </td>
                       <td className={table.num}>{node.incoming.toLocaleString('zh-TW')}</td>
                       <td className={table.num}>{node.citingMedia.length}</td>

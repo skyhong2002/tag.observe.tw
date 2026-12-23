@@ -32,7 +32,13 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
     useRef: (initial: unknown) => ({ current: initial }),
     useEffect: (effect: () => undefined | (() => void)) => effects.push(effect),
   };
-  const allowed = { '@/lib/taipei-time': { taipeiTime }, react: hooks, 'react/jsx-runtime': jsx, ...imports };
+  const allowed = {
+    '@/lib/taipei-time': { taipeiTime },
+    react: hooks,
+    'react/jsx-runtime': jsx,
+    '@/lib/action-styles': new Proxy({}, { get: (_, name) => String(name) }),
+    ...imports,
+  };
   const code = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   }).outputText;

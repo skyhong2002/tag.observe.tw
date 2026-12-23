@@ -55,9 +55,12 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
             const other = match.article;
             const headline = readingTitle(other.title);
             return (
-              <li key={other.id} className="py-3">
+              <li key={other.id} className="news-row py-3">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-                  <MediaHoverLink media={other.media} className={`${linkStyle} font-medium`}>
+                  <MediaHoverLink
+                    media={other.media}
+                    className="font-medium text-zinc-700 hover:underline max-lg:-my-3 pointer-coarse:-my-3 dark:text-zinc-300"
+                  >
                     {other.mediaTitle}
                   </MediaHoverLink>
                   <time dateTime={other.publishedAt}>{taipei(other.publishedAt)}</time>

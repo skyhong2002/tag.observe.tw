@@ -1,3 +1,4 @@
+import { wholePercentages } from '@/lib/camp-share.mts';
 import type { Camp, CampBaseline, EventCoverage } from '@/lib/pages';
 
 // Ground.news-style camp presentation for one event: a single coverage line
@@ -18,12 +19,6 @@ const CAMP_TEXT: Record<Camp, string> = {
   blue: 'text-blue-700 dark:text-blue-300',
   green: 'text-emerald-700 dark:text-emerald-300',
   other: 'text-zinc-600 dark:text-zinc-400',
-};
-
-/** Where the baseline sits on the blue/green split, as blue's share in percent. */
-export const baselineBlue = (b?: CampBaseline | null) => {
-  const n = (b?.outlets.blue ?? 0) + (b?.outlets.green ?? 0);
-  return n ? Math.round(((b?.outlets.blue ?? 0) / n) * 100) : 50;
 };
 
 /** The camps' outlet counts, as a badge's hover text; the rules are in the footer notes. */
@@ -147,32 +142,43 @@ export function FullBar({ c, unit = '家' }: { c: EventCoverage; unit?: '家' | 
   );
 }
 
-/** The hour's reference split, shown once above the table. */
-export function BaselineBar({ b, label = '過去 24 小時整體' }: { b: CampBaseline; label?: string }) {
+/** The period's reference split, shown once above the table: what share of all
+ *  reports each camp files, and how many outlets each has, so a card's split can be judged. */
+export function BaselineBar({ b, label = '過去 24 小時' }: { b: CampBaseline; label?: string }) {
   const order: Camp[] = ['green', 'other', 'blue'];
   const total = order.reduce((n, k) => n + b.articles[k], 0);
   if (!total) return null;
-  const pct = (k: Camp) => Math.round((b.articles[k] / total) * 100);
-  const text = order.map((k) => `${CAMP_LABEL[k]} ${pct(k)}%（${b.outlets[k]} 家、${b.articles[k].toLocaleString()} 篇）`).join('、');
+  const shares = wholePercentages(order.map((k) => b.articles[k]));
+  const text = order.map((k, i) => `${CAMP_LABEL[k]} ${shares[i]}%（${b.outlets[k]} 家、${b.articles[k].toLocaleString()} 篇）`).join('、');
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-      <span>{label}</span>
-      <span className="flex h-2.5 w-40 overflow-hidden rounded-full" title={text}>
-        <span className="sr-only">{text}</span>
-        {order.map((k) => (
-          <span key={k} className={CAMP_FILL[k]} style={{ flexGrow: b.articles[k] }} aria-hidden />
-        ))}
-      </span>
-      <span className="tabular-nums" aria-hidden>
-        {order.map((k) => (
-          <span key={k} className={`${CAMP_TEXT[k]} mr-2`}>
-            {CAMP_LABEL[k]} {pct(k)}%
+    <dl className="grid gap-x-6 gap-y-1 text-xs leading-5 text-zinc-600 sm:grid-cols-[auto_auto] sm:justify-start dark:text-zinc-400">
+      <div className="flex flex-wrap items-center gap-x-2">
+        <dt>{label}新聞篇數占比</dt>
+        <dd className="flex flex-wrap items-center gap-x-2">
+          <span className="flex h-2.5 w-28 overflow-hidden rounded-full" title={text} aria-hidden>
+            {order.map((k) => (
+              <span key={k} className={CAMP_FILL[k]} style={{ flexGrow: b.articles[k] }} />
+            ))}
           </span>
-        ))}
-      </span>
-      <span>
-        藍綠家數比約 {baselineBlue(b)}：{100 - baselineBlue(b)}
-      </span>
-    </div>
+          <span className="tabular-nums">
+            {order.map((k, i) => (
+              <span key={k} className={`${CAMP_TEXT[k]} mr-2 whitespace-nowrap`}>
+                {CAMP_LABEL[k]} {shares[i]}%
+              </span>
+            ))}
+          </span>
+        </dd>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-2">
+        <dt>有發稿的媒體家數</dt>
+        <dd className="tabular-nums">
+          {order.map((k) => (
+            <span key={k} className={`${CAMP_TEXT[k]} mr-2 whitespace-nowrap`}>
+              {CAMP_LABEL[k]} {b.outlets[k]} 家
+            </span>
+          ))}
+        </dd>
+      </div>
+    </dl>
   );
 }

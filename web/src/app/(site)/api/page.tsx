@@ -3,6 +3,7 @@ import LoadFailure from '@/components/LoadFailure';
 import PageOutline, { type OutlineEntry } from '@/components/PageOutline';
 import PathBreaks from '@/components/PathBreaks';
 import SectionTabs from '@/components/SectionTabs';
+import { secondaryAction } from '@/lib/action-styles';
 import { API_ORIGIN } from '@/lib/api';
 import { type Schema, schemaTools } from '@/lib/openapi-fields.mts';
 import { pageMetadata } from '@/lib/seo.mts';
@@ -239,8 +240,8 @@ export default async function ApiDocsPage() {
   if (!data)
     return (
       <div className="space-y-3">
-        <SectionTabs here="/api/" />
         <h1 className="text-2xl font-semibold tracking-tight">新文易數 API</h1>
+        <SectionTabs here="/api/" />
         <LoadFailure noindex title="API 文件暫時無法載入" back={{ href: '/api/status/', label: '看 API 狀態' }} />
         <p className="text-zinc-600 dark:text-zinc-400">
           也可以直接看規格檔：
@@ -282,12 +283,12 @@ export default async function ApiDocsPage() {
   ];
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-x-12 lg:gap-y-6 lg:space-y-0">
-      <div className="lg:col-span-2">
+      <div className="space-y-4 lg:col-span-2">
+        <h1 className="text-2xl font-semibold tracking-tight">{spec.info.title}</h1>
         <SectionTabs here="/api/" />
       </div>
       <div className="min-w-0 space-y-8">
         <header className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{spec.info.title}</h1>
           <p className="text-zinc-700 dark:text-zinc-300">{spec.info.summary}</p>
           <div className="flex flex-wrap gap-2 pt-1 text-sm">
             {[
@@ -295,11 +296,7 @@ export default async function ApiDocsPage() {
               ['/api/v1', '端點索引 JSON'],
               [GITHUB_DOC, 'Markdown 版文件'],
             ].map(([href, label]) => (
-              <a
-                key={href}
-                href={href}
-                className="rounded-full border border-zinc-300 px-3 py-1 hover:border-brand-400 dark:border-zinc-700"
-              >
+              <a key={href} href={href} className={secondaryAction}>
                 {label}
               </a>
             ))}

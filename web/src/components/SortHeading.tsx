@@ -25,7 +25,7 @@ export default function SortHeading({
       <Link
         href={href}
         scroll={false}
-        className={`inline-flex items-center gap-1 whitespace-nowrap hover:underline ${active ? 'text-zinc-950 dark:text-white' : ''}`}
+        className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap hover:underline ${active ? 'text-zinc-950 dark:text-white' : ''}`}
       >
         {label}
         <SortIndicator active={active} descending={descending} />

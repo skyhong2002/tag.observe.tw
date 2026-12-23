@@ -6,6 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
 import SaveButton from '@/components/reader/SaveButton';
 import SourceLink from '@/components/SourceLink';
+import { quietAction } from '@/lib/action-styles';
 import { attempt, notify } from '@/lib/notice';
 import { type Follow, followHref, prefs, readerFetch, setHiddenMedia, when } from '@/lib/reader';
 import { useLoad } from '@/lib/use-load';
@@ -98,6 +99,9 @@ export default function MyFeed() {
                   {e.headlines.slice(1).map((h) => (
                     <li key={h.url} className="text-xs text-zinc-600 dark:text-zinc-400">
                       【{h.mediaTitle}】{h.title}
+                      <div>
+                        <SourceLink url={h.url} showUrl />
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -121,7 +125,7 @@ export default function MyFeed() {
         ) : (
           <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
             {articles.map((a) => (
-              <li key={a.id} className="px-3 py-2.5">
+              <li key={a.id} className="news-row px-3 py-2.5">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
                   <Link href={`/media/${encodeURIComponent(a.media)}/`} className="font-medium hover:underline">
                     {a.mediaTitle}
@@ -135,24 +139,29 @@ export default function MyFeed() {
                     </Link>
                   ))}
                 </p>
-                <div className="mt-1 flex items-start justify-between gap-3">
-                  <Link href={`/article/${a.id}/`} className="font-medium leading-snug hover:underline">
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+                  <Link
+                    href={`/article/${a.id}/`}
+                    className="news-headline min-w-0 flex-1 basis-64 text-base font-medium leading-6 hover:underline"
+                  >
                     {a.title}
                   </Link>
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="w-full min-w-0 sm:order-3">
+                    <SourceLink url={a.url} showUrl />
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1 max-sm:order-2">
                     <SaveButton kind="article" id={a.id} className="!min-h-7 !px-2 !text-xs pointer-coarse:!min-h-11" />
                     <button
                       type="button"
                       disabled={hiding !== ''}
                       onClick={() => hide(a)}
                       title={`我的動態與私人 RSS 不再顯示${a.mediaTitle}（可在設定取消）`}
-                      className="min-h-7 rounded-full px-2 text-xs text-zinc-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60 pointer-coarse:min-h-11 dark:text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                      className={quietAction}
                     >
                       {hiding === a.media ? '隱藏中…' : '隱藏這家'}
                     </button>
                   </div>
                 </div>
-                <SourceLink url={a.url} showUrl />
               </li>
             ))}
           </ul>

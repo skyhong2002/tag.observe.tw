@@ -22,7 +22,7 @@ import { localMediaIcon, mediaIconClass } from '@/lib/media-icons';
 import { table } from '@/lib/table-styles';
 import MediaHoverLink from './MediaHoverLink';
 import SortIndicator from './SortIndicator';
-import TableScroller from './TableScroller';
+import TableScroller, { RowDetails } from './TableScroller';
 
 const columns: Array<{ key: CrawlerSort; label: string }> = [
   { key: 'title', label: '媒體' },
@@ -159,7 +159,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
           ))}
         </section>
       </PhoneDisclosure>
-      <TableScroller card label="爬蟲資訊表格，可左右捲動">
+      <TableScroller compact={[2, 1, 4]} card label="爬蟲資訊表格，可左右捲動">
         <table className="w-full whitespace-nowrap text-left text-xs xl:[&_td]:px-1.5 xl:[&_th]:px-1.5">
           <thead className="bg-zinc-50 text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
             <tr>
@@ -222,6 +222,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                           </span>
                         </MediaHoverLink>
                       </div>
+                      <RowDetails name={row.title} />
                     </td>
                     <td
                       className={`${table.cell} py-1.5`}

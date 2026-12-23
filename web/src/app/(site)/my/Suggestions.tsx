@@ -5,6 +5,7 @@ import { useState } from 'react';
 import ErrorState from '@/components/ErrorState';
 import SaveButton from '@/components/reader/SaveButton';
 import SourceLink from '@/components/SourceLink';
+import { secondaryAction } from '@/lib/action-styles';
 import { attempt } from '@/lib/notice';
 import { type Follow, follows, readerFetch, setFollow, when } from '@/lib/reader';
 import { useLoad } from '@/lib/use-load';
@@ -49,11 +50,7 @@ function Pill({ s }: { s: Suggestion }) {
           );
           setBusy(false);
         }}
-        className={`inline-flex min-h-8 max-w-[16rem] items-center gap-1 rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60 pointer-coarse:min-h-11 ${
-          on
-            ? 'border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-500 dark:bg-brand-950 dark:text-brand-200'
-            : 'border-zinc-300 text-zinc-700 hover:border-brand-600 hover:text-brand-700 dark:border-zinc-700 dark:text-zinc-300'
-        }`}
+        className={`${secondaryAction} max-w-[16rem]`}
       >
         <span className="truncate">{s.label}</span>
         <span aria-hidden="true" className="shrink-0 text-xs">

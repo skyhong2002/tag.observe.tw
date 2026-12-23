@@ -5,12 +5,12 @@ import EmptyState from '@/components/EmptyState';
 import FilterChips from '@/components/FilterChips';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
-import { campChip, tagChip } from '@/components/MediaTagChips';
+import { campChip, externalTag, tagChip } from '@/components/MediaTagChips';
 import MethodLink from '@/components/MethodLink';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { API_ORIGIN, taipei } from '@/lib/api';
 import { trafficNumber } from '@/lib/media-traffic.mts';
 import { PageDataError } from '@/lib/pages';
@@ -96,8 +96,8 @@ interface Stats {
 
 // Status palette is reserved for state; every status also has an icon and a label.
 const STATUS: Record<Status, { label: string; color: string; path: string }> = {
-  ok: { label: '正常', color: '#0ca30c', path: 'M5 10.5l3 3 7-7' },
-  stale: { label: '無近期文章', color: '#b7860b', path: 'M10 5v5l3 2' },
+  ok: { label: '正常', color: 'currentColor', path: 'M5 10.5l3 3 7-7' },
+  stale: { label: '無近期文章', color: 'currentColor', path: 'M10 5v5l3 2' },
   failing: { label: '抓取失敗', color: '#d03b3b', path: 'M6 6l8 8M14 6l-8 8' },
   disabled: { label: '未啟用', color: '#71717a', path: 'M6 10h8' },
 };
@@ -189,9 +189,9 @@ function SevenDayCell({ value, since, partial }: { value: number; since: string 
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-xl border border-zinc-300 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="border-l-2 border-zinc-300 pl-3 dark:border-zinc-700">
       <div className="text-xs text-zinc-600 dark:text-zinc-400">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{value}</div>
+      <div className="text-xl sm:text-2xl font-semibold tabular-nums tracking-tight">{value}</div>
       {note && <div className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{note}</div>}
     </div>
   );
@@ -244,7 +244,7 @@ export default async function MediaStatsPage({
     camp && CAMPS[camp].label,
     scope && scopes.find(([key]) => key === scope)?.[1],
     status && STATUS[status].label,
-    tag && carried.get(tag)?.label,
+    tag && externalTag(carried.get(tag)?.label ?? tag),
   ].filter(Boolean);
   const max = Math.max(1, ...rows.map((r) => r.last24h));
   const link = (patch: Record<string, string | null>) => {
@@ -286,13 +286,8 @@ export default async function MediaStatsPage({
 
   return (
     <div className="space-y-5">
+      <h1 className="text-2xl font-semibold tracking-tight">媒體收錄概況</h1>
       <SectionTabs here="/media/" />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">媒體收錄概況</h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          更新於 {taipei(data.generatedAt)} · <MethodLink />
-        </p>
-      </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <Tile label="今日文章" value={t.today.toLocaleString()} />
         <Tile
@@ -303,7 +298,7 @@ export default async function MediaStatsPage({
         <Tile
           label="24 小時有發稿的媒體"
           value={`${t.publishingMedia24h}`}
-          note={`追蹤中 ${t.activeSources} 家，未啟用 ${t.disabledSources} 家`}
+          note={`追蹤 ${t.activeSources} 家 · 停用 ${t.disabledSources} 家`}
         />
         <Tile label="有標籤的文章" value={pct(t.taggedShare24h)} note="24 小時內" />
       </div>
@@ -355,7 +350,11 @@ export default async function MediaStatsPage({
             label="媒體標籤"
             items={[
               { href: link({ tag: null }), label: '全部標籤', current: !tag },
-              ...commonTags.map(([key, { label, n }]) => ({ href: link({ tag: key }), label: `${label} ${n}`, current: tag === key })),
+              ...commonTags.map(([key, { label, n }]) => ({
+                href: link({ tag: key }),
+                label: `${externalTag(label)} ${n}`,
+                current: tag === key,
+              })),
             ]}
           />
           {rareTags.length > 0 && (
@@ -370,12 +369,19 @@ export default async function MediaStatsPage({
               <FilterChips
                 className="mt-2 sm:ml-[4.125rem]"
                 label="其他媒體標籤"
-                items={rareTags.map(([key, { label, n }]) => ({ href: link({ tag: key }), label: `${label} ${n}`, current: tag === key }))}
+                items={rareTags.map(([key, { label, n }]) => ({
+                  href: link({ tag: key }),
+                  label: `${externalTag(label)} ${n}`,
+                  current: tag === key,
+                }))}
               />
             </details>
           )}
         </div>
       </PhoneDisclosure>
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <MethodLink /> · 統計更新 {taipei(data.generatedAt)}
+      </p>
       {rows.length === 0 ? (
         <EmptyState
           title="沒有同時符合這些條件的媒體"
@@ -384,7 +390,7 @@ export default async function MediaStatsPage({
           <p>目前條件：{chosen.join('、') || '不限'}。各組篩選要同時符合，拿掉其中一個就可能找到。</p>
         </EmptyState>
       ) : (
-        <TableScroller card label="媒體收錄概況表格，可左右捲動">
+        <TableScroller compact={[2, 1, 3, 5]} card label="媒體收錄概況表格，可左右捲動">
           <table className="w-full min-w-[60rem] text-sm">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
               <tr>
@@ -403,15 +409,14 @@ export default async function MediaStatsPage({
                 <Th
                   col="perArticle"
                   label="每篇分攤造訪"
-                  // Shown from 1536 px up, with 語言 and 抓取: at 1440 the table then fits the column without a sideways scroll.
-                  className="hidden text-right 2xl:table-cell"
+                  className="text-right"
                   title="台灣月造訪 ÷ 當月發稿量（news sitemap 與本站收錄取大者）；含首頁與舊文，是指數不是讀者數"
                 />
                 <Th col="category" label="標籤" />
-                <Th col="language" label="語言" className="hidden 2xl:table-cell" />
+                <Th col="language" label="語言" className="" />
                 <Th col="tagged" label="標籤率" className="text-right" />
                 <Th col="latest" label="最新文章" />
-                <Th col="schedule" label="抓取" className="hidden 2xl:table-cell" />
+                <Th col="schedule" label="抓取" className="" />
                 <Th col="status" label="狀態" />
               </tr>
             </thead>
@@ -431,6 +436,7 @@ export default async function MediaStatsPage({
                         <span className={table.leadText}>{r.title}</span>
                       </MediaHoverLink>
                     </div>
+                    <RowDetails name={r.title} />
                   </td>
                   <td className={table.num}>{r.today.toLocaleString()}</td>
                   <td
@@ -470,7 +476,7 @@ export default async function MediaStatsPage({
                     {r.readers ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.visits)}` : '—'}
                   </td>
                   <td
-                    className={`${table.num} hidden 2xl:table-cell whitespace-nowrap ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
+                    className={`${table.num}  whitespace-nowrap ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
                     title={r.readers?.perArticle?.title ?? r.readers?.perArticleNote}
                   >
                     {r.readers?.perArticle ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.perArticle.visits)}` : '—'}
@@ -481,7 +487,7 @@ export default async function MediaStatsPage({
                         {r.sourceKind === 'discovery' && <span className={discoveryBadge}>發現來源</span>}
                         {r.labels.map(({ key, label }) => (
                           <span key={key} className={tagChip}>
-                            {label}
+                            {externalTag(label)}
                           </span>
                         ))}
                       </span>
@@ -489,14 +495,12 @@ export default async function MediaStatsPage({
                       <span className="text-zinc-600 dark:text-zinc-400">—</span>
                     )}
                   </td>
-                  <td className={`${table.cell} hidden 2xl:table-cell whitespace-nowrap`}>{r.scope?.languageLabel ?? '—'}</td>
+                  <td className={`${table.cell}  whitespace-nowrap`}>{r.scope?.languageLabel ?? '—'}</td>
                   <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{pct(r.taggedShare24h)}</td>
                   <td className={`${table.cell} whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400`}>
                     {r.lastArticle ? taipei(r.lastArticle) : '—'}
                   </td>
-                  <td className={`${table.cell} hidden 2xl:table-cell whitespace-nowrap text-zinc-600 dark:text-zinc-400`}>
-                    {scheduleLabel(r.schedule)}
-                  </td>
+                  <td className={`${table.cell}  whitespace-nowrap text-zinc-600 dark:text-zinc-400`}>{scheduleLabel(r.schedule)}</td>
                   <td className={table.cell}>
                     <StatusBadge status={r.status} />
                   </td>

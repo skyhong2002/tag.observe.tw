@@ -1,6 +1,7 @@
 'use client';
 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
@@ -63,9 +64,8 @@ function treeOrder(groups: Group[], kind: Group['kind']) {
   walk(null, 0);
   return out;
 }
-const pill = 'min-h-9 rounded-full px-3 text-sm';
-const pillOff = 'border border-zinc-300 dark:border-zinc-700';
-const pillOn = 'border-brand-700 bg-brand-700 text-white';
+const pillOff = secondaryAction;
+const pillOn = primaryAction;
 const input = 'min-h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 
 export default function TagGroupEditor({ initialTag = '' }: { initialTag?: string }) {
@@ -126,7 +126,7 @@ function Editor({ initialTag }: { initialTag: string }) {
                   key={g.id}
                   type="button"
                   onClick={() => setGroupId(g.id === groupId ? null : g.id)}
-                  className={`${pill} ${g.id === groupId ? pillOn : pillOff}`}
+                  className={`${g.id === groupId ? pillOn : pillOff}`}
                 >
                   {depth > 0 && <span className="mr-0.5 opacity-60">{'↳'.repeat(depth)}</span>}
                   {g.label}
@@ -199,7 +199,7 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
           placeholder="例如 台積電、台北市、川普"
           className={`${input} w-56`}
         />
-        <button type="submit" className={`${pill} ${pillOff}`}>
+        <button type="submit" className={primaryAction}>
           查詢
         </button>
       </form>
@@ -246,7 +246,7 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
                           ? `${SOURCE[m.source] ?? m.source}${m.note ? `：${m.note}` : ''}${m.reviewedBy ? `（${m.reviewedBy}）` : ''}`
                           : undefined
                       }
-                      className={`${pill} ${on ? pillOn : pillOff} ${m?.status === 'review' ? 'border-2 border-amber-500' : ''} ${m?.status === 'rejected' ? 'line-through opacity-60' : ''}`}
+                      className={`${on ? pillOn : pillOff} ${m?.status === 'review' ? 'border-2 border-amber-500' : ''} ${m?.status === 'rejected' ? 'line-through opacity-60' : ''}`}
                     >
                       {g.label}
                     </button>
@@ -288,7 +288,7 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
           placeholder="加入標籤"
           className={`${input} w-56`}
         />
-        <button type="submit" className={`${pill} ${pillOff}`}>
+        <button type="submit" className={primaryAction}>
           加入
         </button>
       </form>
@@ -301,7 +301,7 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
               setStatus(key);
               setOffset(0);
             }}
-            className={`${pill} ${key === status ? pillOn : pillOff}`}
+            className={`${key === status ? pillOn : pillOff}`}
           >
             {label}
             <span className="ml-1 tabular-nums opacity-70">{group.counts[key] ?? 0}</span>
@@ -325,12 +325,12 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
               {m.reviewedBy && <span className="text-xs text-zinc-500 dark:text-zinc-400">{m.reviewedBy}</span>}
               <span className="ml-auto flex gap-1">
                 {m.status !== 'confirmed' && (
-                  <button type="button" onClick={() => act(m.tag, 'confirmed')} className={`${pill} ${pillOff} hover:border-brand-600`}>
+                  <button type="button" onClick={() => act(m.tag, 'confirmed')} className={`${pillOff} hover:border-brand-600`}>
                     {m.status === 'rejected' ? '加回' : '確認'}
                   </button>
                 )}
                 {m.status !== 'rejected' && (
-                  <button type="button" onClick={() => act(m.tag, 'rejected')} className={`${pill} ${pillOff} hover:border-red-600`}>
+                  <button type="button" onClick={() => act(m.tag, 'rejected')} className={`${pillOff} hover:border-red-600`}>
                     排除
                   </button>
                 )}
@@ -345,7 +345,7 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
             type="button"
             disabled={page.offset === 0}
             onClick={() => setOffset(Math.max(0, page.offset - 100))}
-            className={`${pill} ${pillOff} disabled:opacity-40`}
+            className={`${pillOff} disabled:opacity-40`}
           >
             上一頁
           </button>
@@ -353,7 +353,7 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
             type="button"
             disabled={page.next === null}
             onClick={() => page.next !== null && setOffset(page.next)}
-            className={`${pill} ${pillOff} disabled:opacity-40`}
+            className={`${pillOff} disabled:opacity-40`}
           >
             下一頁
           </button>
@@ -384,7 +384,7 @@ function NewGroup({ onAdded, onError }: { onAdded: () => void; onError: (message
         <option value="group">類型／角色分類</option>
         <option value="topic">主題分類</option>
       </select>
-      <button type="submit" className={`${pill} ${pillOff}`}>
+      <button type="submit" className={primaryAction}>
         新增群組
       </button>
     </form>
@@ -451,7 +451,7 @@ function GroupSettings({
         className="flex gap-2"
       >
         <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={32} aria-label="群組名稱" className={`${input} w-40`} />
-        <button type="submit" className={`${pill} ${pillOff}`}>
+        <button type="submit" className={primaryAction}>
           改名
         </button>
       </form>
@@ -470,20 +470,14 @@ function GroupSettings({
           ))}
         </select>
       </label>
-      <button
-        type="button"
-        disabled={at <= 0}
-        onClick={() => move(-1)}
-        className={`${pill} ${pillOff} disabled:opacity-40`}
-        aria-label="往前移"
-      >
+      <button type="button" disabled={at <= 0} onClick={() => move(-1)} className={`${pillOff} disabled:opacity-40`} aria-label="往前移">
         ←
       </button>
       <button
         type="button"
         disabled={at < 0 || at >= siblings.length - 1}
         onClick={() => move(1)}
-        className={`${pill} ${pillOff} disabled:opacity-40`}
+        className={`${pillOff} disabled:opacity-40`}
         aria-label="往後移"
       >
         →
@@ -491,7 +485,7 @@ function GroupSettings({
       <a href={`/group/${group.id}/`} className="underline">
         公開頁
       </a>
-      <button type="button" onClick={remove} className={`${pill} ${pillOff} ml-auto hover:border-red-600`}>
+      <button type="button" onClick={remove} className={`${pillOff} ml-auto hover:border-red-600`}>
         刪除群組
       </button>
     </div>

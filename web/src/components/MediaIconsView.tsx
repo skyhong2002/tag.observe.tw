@@ -31,7 +31,7 @@ export default function MediaIconsView({ entries, tag }: { entries: MediaBadge[]
         <>
           <button
             type="button"
-            className="min-w-11 rounded py-1 font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-950"
+            className="min-w-11 rounded py-1 font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
             aria-haspopup="dialog"
             aria-label={`另有 ${entries.length - visible} 家，查看「${tag}」的全部媒體`}
             onClick={() => {

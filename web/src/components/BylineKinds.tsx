@@ -17,6 +17,7 @@ export default function BylineKinds({
     `/byline/?${new URLSearchParams({ hours: String(kind === 'person' ? Math.min(hours, 168) : hours), ...(kind !== 'person' ? { kind } : {}), ...(q ? { q } : {}), ...(media ? { media } : {}) })}`;
   return (
     <>
+      <h1 className="text-2xl font-semibold tracking-tight">{current === 'person' ? '記者' : '新聞署名'}</h1>
       <TabRow
         label="署名類型"
         tabs={[
@@ -28,7 +29,6 @@ export default function BylineKinds({
           { href: href('all'), label: '全部', current: current === 'all' },
         ]}
       />
-      <h1 className="text-2xl font-semibold tracking-tight">{current === 'person' ? '記者' : '新聞署名'}</h1>
     </>
   );
 }

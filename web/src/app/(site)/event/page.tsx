@@ -81,7 +81,7 @@ async function HourView({ sp }: { sp: Search }) {
           </div>
           <a
             href="/feeds/events.xml"
-            className="rounded-md bg-zinc-100 px-3 py-1 text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+            className="inline-flex min-h-8 items-center rounded-full border border-zinc-300 px-3 text-sm text-zinc-700 hover:border-brand-700 dark:border-zinc-700 dark:text-zinc-300"
             title="新事件出現時，用 RSS 閱讀器收到通知"
           >
             RSS 訂閱
@@ -100,21 +100,27 @@ async function HourView({ sp }: { sp: Search }) {
       <nav className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3 text-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex flex-wrap items-center gap-2">
           {data.prev ? (
-            <Link href={atLink(data.prev)} className="rounded-md bg-zinc-100 px-3 py-1 dark:bg-zinc-800">
+            <Link
+              href={atLink(data.prev)}
+              className="inline-flex items-center rounded-md bg-zinc-100 px-3 py-1 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+            >
               ← 前一小時
             </Link>
           ) : (
             <span className="rounded-md px-3 py-1 text-zinc-600 dark:text-zinc-400">← 前一小時</span>
           )}
           {data.next ? (
-            <Link href={atLink(data.next)} className="rounded-md bg-zinc-100 px-3 py-1 dark:bg-zinc-800">
+            <Link
+              href={atLink(data.next)}
+              className="inline-flex items-center rounded-md bg-zinc-100 px-3 py-1 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+            >
               後一小時 →
             </Link>
           ) : (
             <span className="rounded-md px-3 py-1 text-zinc-600 dark:text-zinc-400">後一小時 →</span>
           )}
           {archived && (
-            <Link href={hourHref()} className="rounded-md bg-brand-700 px-3 py-1 text-white hover:bg-brand-800">
+            <Link href={hourHref()} className="inline-flex items-center rounded-md bg-brand-700 px-3 py-1 text-white hover:bg-brand-800">
               回到最新
             </Link>
           )}

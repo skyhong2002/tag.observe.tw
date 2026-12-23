@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TagAvatar } from '@/components/TagPerson';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { asRequestError, type RequestError } from '@/lib/request';
 import AdminGate, { adminFetch, note } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
@@ -104,7 +105,7 @@ function Review() {
               setOnly('');
               window.history.replaceState(null, '', window.location.pathname);
             }}
-            className={`min-h-9 rounded-full px-3 ${key === status && !only ? 'border-brand-700 bg-brand-700 text-white' : 'border border-zinc-300 dark:border-zinc-700'}`}
+            className={key === status && !only ? primaryAction : secondaryAction}
           >
             {label}
             <span className="ml-1 tabular-nums opacity-70">{page?.counts[key] ?? 0}</span>
@@ -133,7 +134,7 @@ function Review() {
             type="button"
             disabled={page.offset === 0}
             onClick={() => setOffset(Math.max(0, page.offset - 60))}
-            className="min-h-9 rounded-full border border-zinc-300 px-3 disabled:opacity-40 dark:border-zinc-700"
+            className={secondaryAction}
           >
             上一頁
           </button>
@@ -141,7 +142,7 @@ function Review() {
             type="button"
             disabled={page.next === null}
             onClick={() => page.next !== null && setOffset(page.next)}
-            className="min-h-9 rounded-full border border-zinc-300 px-3 disabled:opacity-40 dark:border-zinc-700"
+            className={secondaryAction}
           >
             下一頁
           </button>
@@ -222,11 +223,7 @@ function PersonRow({
             </button>
           ))}
           {shown !== null && (
-            <button
-              type="button"
-              onClick={() => onChoose(p.tag, null)}
-              className="min-h-9 self-center rounded-full border border-zinc-300 px-3 text-sm hover:border-red-600 dark:border-zinc-700"
-            >
+            <button type="button" onClick={() => onChoose(p.tag, null)} className={secondaryAction}>
               不顯示頭像
             </button>
           )}
@@ -279,9 +276,7 @@ function PhotoUpload({ tag, onDone }: { tag: string; onDone: () => void }) {
   };
   return (
     <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-      <label
-        className={`inline-flex min-h-9 items-center rounded-full border border-zinc-300 px-3 hover:border-brand-600 dark:border-zinc-700 ${state === 'idle' ? 'cursor-pointer' : 'pointer-events-none opacity-60'}`}
-      >
+      <label className={`${secondaryAction} ${state === 'idle' ? 'cursor-pointer' : 'pointer-events-none opacity-60'}`}>
         {state === 'idle' ? '上傳照片' : state === 'sending' ? '上傳中…' : '轉素描中…（約一兩分鐘）'}
         <input
           type="file"

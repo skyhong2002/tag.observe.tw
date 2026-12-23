@@ -650,10 +650,12 @@ schemas.SimilarityEvidence = obj({
         directPair: nullable(ref('SimilarityPair')),
         diff: obj(
           {
+            originalPassage: str('共同片段在 sourceId 文章中的原文，保留標點。限兩篇正文均在公開期內且仍符合比對結果時提供'),
             title: nullable(arr(ref('DiffSegment'), '完整標題，標出修改')),
             body: nullable(ref('TextDiff', '兩篇正文都在刊登後七天公開期內才有；否則或改寫太多無法對齊時為 null')),
           },
           'origin 且有 directPair：本篇相對 sourceId 的修改',
+          ['originalPassage'],
         ),
         source: ref('Attribution'),
       },
@@ -1511,6 +1513,7 @@ export const ENDPOINTS: Endpoint[] = [
     response: obj({
       media: str(),
       title: str(),
+      generatedAt: time('這份文章列表的產生時間'),
       sourceKind: str('discovery 為文章發現來源；publisher 為刊登媒體', { enum: ['discovery', 'publisher'] }),
       publisher: nullable(ref('OutletIdentity')),
       limit: int(),

@@ -192,8 +192,8 @@ select:not([multiple]):not([size]) {
 /* A common frame for single tasks and recovery screens. */
 @layer components {
   .task-panel {
-    margin-inline: auto;
-    max-width: 64rem;
+    margin-inline: 0;
+    max-width: none;
     border: 1px solid var(--color-zinc-300);
     border-radius: 0.75rem;
     padding: clamp(1rem, 3vw, 2rem);
@@ -203,11 +203,6 @@ select:not([multiple]):not([size]) {
   [data-theme="dark"] .task-panel {
     border-color: var(--color-zinc-800);
     background: var(--color-zinc-900);
-  }
-  /* Under a page's own heading the panel is part of that page: same left edge, same width. */
-  .task-panel:not(:has(h1)) {
-    margin-inline: 0;
-    max-width: none;
   }
   .task-panel > p, .task-panel header, .task-panel > ul:not(.grid) {
     max-width: 46rem;
@@ -287,4 +282,136 @@ button:disabled:not(.sr-only), label:has(>input[type="file"]:disabled) {
   color: var(--color-zinc-300);
   background-color: var(--color-zinc-800);
   border-color: var(--color-zinc-700);
+}
+
+/* Keep the first line of anchored content below the sticky navigation. */
+html { scroll-padding-top: 4.5rem; }
+.table-frame thead :is(button,a) { min-height: 2.75rem; }
+.table-frame thead th:has(button,a) { padding-block: 0.125rem; }
+.table-frame .row-details { display: none; }
+.table-frame .domain { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (width < 40rem) {
+  .compact-table .table-scroller { overflow: visible; }
+  .compact-table table, .compact-table tbody, .compact-table tfoot {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+  }
+  .compact-table thead { display: none; }
+  .compact-table tr {
+    display: flex;
+    position: relative;
+    flex-wrap: wrap;
+    column-gap: .75rem;
+    align-items: center;
+    padding: .375rem .75rem .625rem;
+    white-space: normal;
+    font-size: .875rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  .compact-table tr:has(.row-details) { padding-right: 3rem; }
+  .compact-table tr :is(td,th)[data-field] {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    position: static;
+    padding: 0 !important;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+    background: none;
+    box-shadow: none;
+  }
+  .compact-table .table-lead-box { width: auto; max-width: 100%; }
+  .compact-table [data-field="name"] {
+    display: block;
+    flex: 1 1 45%;
+    order: -2;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .compact-table [data-field]::before {
+    content: attr(data-column);
+    color: var(--color-zinc-600);
+    font-size: .8125rem;
+    font-weight: 400;
+  }
+  [data-theme="dark"] .compact-table [data-field]::before { color: var(--color-zinc-400); }
+  .compact-table [data-field="name"]::before { content: none; }
+  .compact-table [data-field="main"] {
+    display: flex;
+    flex-direction: column;
+    align-items: end;
+    order: -1;
+    flex: 0 1 auto;
+    max-width: 52% !important;
+    margin-left: auto;
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .compact-table [data-field] > .flex { flex-wrap: wrap; }
+  .compact-table [data-field="secondary"], .compact-table [data-field="detail"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem;
+    font-size: .8125rem;
+  }
+  .compact-table [data-field="detail"] {
+    flex-basis: 100%;
+    justify-content: space-between;
+    order: 1;
+    border-top: 1px solid var(--table-hover-bg);
+    margin-top: .375rem;
+    line-height: 2;
+  }
+  .compact-table tr:has(.row-details[aria-expanded="false"]) [data-field="detail"] { display: none; }
+  .compact-table .row-details {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    top: .375rem;
+    right: .125rem;
+    color: var(--color-brand-800);
+    font-weight: 600;
+    border-radius: .5rem;
+  }
+  [data-theme="dark"] .compact-table .row-details { color: var(--color-brand-300); }
+  .compact-table .row-details[aria-expanded="true"] { background: var(--table-hover-bg); }
+}
+
+/* Each line owns its ink. The transparent parts of 44px touch targets share
+   the space between baselines, including a wrapped URL and a second tag row. */
+.news-row { min-width: 0; overflow-wrap: anywhere; }
+.news-meta { min-height: 1.625rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.news-meta > time { flex-shrink: 0; }
+.news-row .source-link { display: flex; width: fit-content; }
+.news-tags a, .news-meta a { display: inline-flex; align-items: center; }
+@media (pointer: coarse), (width < 64rem) {
+  .news-row .source-link, .news-row .news-meta a, .news-row .news-tags a,
+  .news-row .news-credits a, .news-row .news-headline {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-block: .5rem;
+    margin-block: -.5rem;
+    vertical-align: middle;
+  }
+  .news-row .news-headline { padding-block: .625rem; margin-block: -.625rem; }
+  .news-row .news-tags a { max-width: 100%; }
+  .news-row :is(.source-link, .news-meta a, .news-tags a, .news-credits a, .news-headline):focus-visible {
+    outline-offset: -.375rem;
+    text-decoration: underline;
+  }
+}
+
+@media (width < 40rem) {
+  /* End the identity line even when a short measure leaves space for one more field. */
+  .compact-table tr:has([data-field="main"])::after { content: ""; flex-basis: 100%; order: -1; }
+  .compact-table tr:has(.row-details):not(:has([data-field="detail"])) .row-details { display: none; }
+  .compact-table [data-field="main"] > div { justify-content: flex-end; gap: .25rem; }
+  .compact-table [data-field="name"] .truncate:not(.domain) { white-space: normal; }
+  .compact-table [data-field="name"] .domain { white-space: nowrap; }
+  .compact-table [data-field="detail"] > * { max-width: 100%; }
 }

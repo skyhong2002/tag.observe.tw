@@ -6,14 +6,15 @@ import CopyButton from '@/components/CopyButton';
 import FilterButtons from '@/components/FilterButtons';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { requestJson } from '@/lib/request';
 import { table } from '@/lib/table-styles';
 import { taipeiTime } from '@/lib/taipei-time';
 import { useLoad } from '@/lib/use-load';
 import { adminFetch, note } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
-import { type Definition, LabelChip, type Outlet, OutletIcon, ROBOTS, robotsLabel, TRIGGERS } from './labels';
+import { categoryName, type Definition, LabelChip, type Outlet, OutletIcon, ROBOTS, robotsLabel, TRIGGERS } from './labels';
 
 // A bookmark that opens /admin/media/ for whatever news page is showing.
 export function Bookmarklet() {
@@ -33,20 +34,10 @@ export function Bookmarklet() {
         的書籤列。之後在任何新聞網站的文章頁按這個書籤，就會跳到這家媒體的設定頁，可以調整標籤（偏藍、偏綠、新聞、非主流…）、重抓這篇文章或馬上跑爬蟲。
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <a
-          ref={link}
-          href="/admin/media/"
-          onClick={(event) => event.preventDefault()}
-          className="inline-flex min-h-9 cursor-grab items-center rounded-full bg-brand-700 px-4 text-sm font-medium text-white shadow-sm"
-        >
+        <a ref={link} href="/admin/media/" onClick={(event) => event.preventDefault()} className={`${primaryAction} cursor-grab`}>
           設定這家媒體
         </a>
-        <CopyButton
-          text={code}
-          what="書籤網址"
-          label="複製書籤網址"
-          className="min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:border-zinc-700"
-        />
+        <CopyButton text={code} what="書籤網址" label="複製書籤網址" className={secondaryAction} />
       </div>
       <details className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
         <summary className="cursor-pointer">沒辦法拖曳？手動加入</summary>
@@ -70,8 +61,8 @@ type Row = Outlet & { stats: Stats | null };
 type SortKey = 'title' | 'status' | 'last7d' | 'tagged' | 'lastArticle' | 'robots' | 'rules' | 'edits' | 'lastEdit';
 
 const STATUS: Record<Status | 'none', { label: string; color: string; path: string }> = {
-  ok: { label: '正常', color: '#0ca30c', path: 'M5 10.5l3 3 7-7' },
-  stale: { label: '無近期文章', color: '#b7860b', path: 'M10 5v5l3 2' },
+  ok: { label: '正常', color: 'currentColor', path: 'M5 10.5l3 3 7-7' },
+  stale: { label: '無近期文章', color: 'currentColor', path: 'M10 5v5l3 2' },
   failing: { label: '抓取失敗', color: '#d03b3b', path: 'M6 6l8 8M14 6l-8 8' },
   disabled: { label: '未啟用', color: '#71717a', path: 'M6 10h8' },
   none: { label: '未收錄', color: '#a1a1aa', path: '' },
@@ -120,7 +111,7 @@ export function Outlets() {
   const [status, setStatus] = useState('all');
   const [sort, setSort] = useState<SortKey>('last7d');
   const [descending, setDescending] = useState(true);
-  const labels = useMemo(() => new Map(data?.categories.map((d) => [d.key, d.label])), [data]);
+  const labels = useMemo(() => new Map(data?.categories.map((d) => [d.key, categoryName(d.key, d.label)])), [data]);
   if (!data) return <AdminLoad what="媒體總表" error={error} retry={reload} />;
 
   const rows: Row[] = data.media.map((o) => ({ ...o, stats: stats?.get(o.media) ?? null }));
@@ -218,8 +209,8 @@ export function Outlets() {
             options={[
               option('all', '全部', 'label', () => true),
               option('none', '沒有標籤', 'label', (r) => !keysOf(r).length),
-              ...data.categories.map((d) => option(d.key, d.label, 'label', (r) => r.categories.includes(d.key))),
-              ...tagList.map((t) => option(`t:${t}`, t, 'label', (r) => !!r.tags?.includes(t))),
+              ...data.categories.map((d) => option(d.key, categoryName(d.key, d.label), 'label', (r) => r.categories.includes(d.key))),
+              ...tagList.map((t) => option(`t:${t}`, categoryName(`t:${t}`, t), 'label', (r) => !!r.tags?.includes(t))),
             ]}
           />
           {!stats && crawl.error && <AdminLoad what="收錄狀態與文章數" error={crawl.error} retry={crawl.reload} />}
@@ -240,7 +231,7 @@ export function Outlets() {
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         顯示 {shown.length} / {rows.length} 家。點名稱打開這家媒體的設定。
       </p>
-      <TableScroller card label="所有媒體，可左右捲動">
+      <TableScroller compact={[3, 2, 4]} card label="所有媒體，可左右捲動">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">
             <tr className="bg-(--table-head-bg)">
@@ -264,6 +255,7 @@ export function Outlets() {
                     <OutletIcon outlet={r} />
                     <span className={`${table.leadText} font-medium`}>{r.title}</span>
                   </Link>
+                  <RowDetails name={r.title} />
                 </th>
                 <td className={`${table.cell} !py-1.5`}>
                   <span className="flex gap-1">

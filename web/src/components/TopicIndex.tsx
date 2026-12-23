@@ -10,6 +10,7 @@ import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
 import TopicCard, { kindNoun, topicHref, topicMediaHref } from '@/components/TopicCard';
 import TopicCheckStatus from '@/components/TopicCheckStatus';
+import { secondaryAction } from '@/lib/action-styles';
 import {
   type FeedTopic,
   fetchTopicSearch,
@@ -194,12 +195,9 @@ function KeywordBar({
           aria-label={`搜尋${kindNoun(kind)}名稱`}
           placeholder={`搜尋${kindNoun(kind)}名稱`}
           wrapperClassName="min-w-0 flex-1"
-          className="w-full rounded border border-zinc-200 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-brand-600 dark:border-zinc-700"
+          className="min-h-11 w-full rounded-lg border border-zinc-300 bg-transparent px-3 text-sm outline-none focus:border-brand-600 dark:border-zinc-700"
         />
-        <button
-          type="submit"
-          className="rounded border border-zinc-200 px-3 py-1.5 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-        >
+        <button type="submit" className={secondaryAction}>
           搜尋
         </button>
       </form>
