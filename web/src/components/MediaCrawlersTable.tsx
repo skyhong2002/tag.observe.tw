@@ -133,6 +133,12 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
           aria-pressed={technical}
           onClick={() => {
             setTechnical(!technical);
+            // Nor filtered by methods and tools whose chips go with it.
+            if (technical)
+              setFilters((now) => ({
+                ...now,
+                ...Object.fromEntries(crawlerGroups.filter(({ key }) => TECHNICAL.has(key)).map(({ key }) => [key, []])),
+              }));
             // Never leave the table sorted by a column that is no longer shown.
             if (technical && TECHNICAL.has(sort)) {
               setSort('totalCollected');

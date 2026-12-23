@@ -54,8 +54,8 @@ export default function Reports() {
     return batch.run(async ({ report }) => {
       const id = applyTags && report.tags ? report.article?.id : undefined;
       if (id !== undefined && retagged.has(id)) throw Error('同一篇文章的另一筆建議剛套用，請看過新的差異再處理。');
-      await resolveReport(report, to, reply, applyTags);
-      if (id !== undefined) retagged.add(id);
+      // Noted once the tags are written, even if closing the report then fails.
+      await resolveReport(report, to, reply, applyTags, () => id !== undefined && retagged.add(id));
     }, reload);
   };
   return (
@@ -109,9 +109,11 @@ export default function Reports() {
   );
 }
 
-async function resolveReport(r: Report, status: Status, resolution: string, applyTags: boolean) {
-  if (applyTags && r.article && r.tags)
+async function resolveReport(r: Report, status: Status, resolution: string, applyTags: boolean, onTagged?: () => void) {
+  if (applyTags && r.article && r.tags) {
     await adminFetch(`/auth/admin/articles/${r.article.id}/tags`, { method: 'PUT', body: { tags: r.tags } });
+    onTagged?.();
+  }
   await adminFetch(`/auth/admin/reports/${r.id}`, { method: 'PUT', body: { status, resolution } });
 }
 

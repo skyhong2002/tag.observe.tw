@@ -118,7 +118,7 @@ export default function SimilarityGraph({
     const symbols = new Map<string, { size: number; url: string }>();
     const nodeSymbol = (node: SimilarityNode, size: number) => {
       const cached = symbols.get(node.id);
-      if (cached?.size === size) return cached.url;
+      if (cached && (zooming || cached.size === size)) return cached.url;
       const image = images.get(node.id);
       const url = image ? graphMediaIcon(image, node.id, dark, size) : fallbackIcon(node, size);
       symbols.set(node.id, { size, url });
@@ -153,6 +153,12 @@ export default function SimilarityGraph({
     };
     let zoom = savedCamera?.zoom ?? 1;
     let navigating = false;
+    // While a zoom is running every frame only resizes the logos and moves the lines it has.
+    // Redrawing each logo (a new image, which ECharts loads before it paints) and finding ways
+    // round them again waits for the camera to stop; `settled` always follows.
+    let zooming = false;
+    let names: ReturnType<typeof mediaVisibleLabels> = new Map();
+    const bends = new Map<string, number>();
     let tooltipSuppressed = false;
     const hideTooltip = () => {
       tooltipSuppressed = true;
@@ -175,7 +181,8 @@ export default function SimilarityGraph({
     };
     const nodeData = () => {
       const sizes = scaledSizes();
-      const labels = mediaVisibleLabels(labelled, positions, sizes, chart.getWidth(), zoom);
+      if (!zooming) names = mediaVisibleLabels(labelled, positions, sizes, chart.getWidth(), zoom);
+      const labels = names;
       return nodes.map((n, i) => ({
         ...positions[i],
         id: n.id,
@@ -202,12 +209,20 @@ export default function SimilarityGraph({
       const sizes = scaledSizes();
       const points = new Map(nodes.map((node, i) => [node.id, positions[i]]));
       // A handful of lines can each go round what is in their way; with every line shown there is no way round.
-      const names = visibleEdges.length <= ROUTED ? mediaVisibleLabels(labelled, positions, sizes, chart.getWidth(), zoom) : null;
+      const around =
+        !zooming && visibleEdges.length <= ROUTED ? mediaVisibleLabels(labelled, positions, sizes, chart.getWidth(), zoom) : null;
       const at = (id: string) => ({ id, x: points.get(id)!.x * zoom, y: points.get(id)!.y * zoom });
-      const obstacles = names
-        ? nodes.map((node) => ({ ...at(node.id), radius: sizes.get(node.id)! / 2 + 7, label: names.get(node.id) }))
+      const obstacles = around
+        ? nodes.map((node) => ({ ...at(node.id), radius: sizes.get(node.id)! / 2 + 7, label: around.get(node.id) }))
         : [];
       const frame = { width: chart.getWidth() * zoom, height: chart.getHeight() * zoom };
+      const curve = (e: SimilarityEdge) => {
+        const key = `${e.source}|${e.target}|${e.relation}`;
+        if (zooming) return bends.get(key) ?? bend(e);
+        const found = around ? routeEdge(at(e.source), at(e.target), bend(e), obstacles, frame) : bend(e);
+        bends.set(key, found);
+        return found;
+      };
       const links = visibleEdges
         .filter((edge) => {
           const a = points.get(edge.source)!,
@@ -241,7 +256,7 @@ export default function SimilarityGraph({
             color: flatten(edgeColor(e, dark), opacity),
             type: e.relation === 'same-byline' ? 'dashed' : 'solid',
             opacity: 1,
-            curveness: names ? routeEdge(at(e.source), at(e.target), bend(e), obstacles, frame) : bend(e),
+            curveness: curve(e),
           },
         }));
       onVisibleCount?.(links.length);
@@ -345,11 +360,13 @@ export default function SimilarityGraph({
       scale: (next, origin) => {
         chart.dispatchAction({ type: 'graphRoam', seriesId: 'media-network', zoom: next / zoom, originX: origin.x, originY: origin.y });
         zoom = next;
+        zooming = true;
         chart.setOption({ series: [{ id: 'media-network', data: nodeData(), links: linkData() }] });
       },
       pan: (dx, dy) => chart.dispatchAction({ type: 'graphRoam', seriesId: 'media-network', dx, dy }),
       reset: () => {
         zoom = 1;
+        zooming = false;
         chart.setOption({ series: [{ id: 'media-network', zoom: 1, center: null, data: nodeData(), links: linkData() }] });
       },
       moving: (value) => {
@@ -361,7 +378,8 @@ export default function SimilarityGraph({
       },
       settled: () => {
         rememberCamera();
-        chart.setOption({ series: [{ id: 'media-network', data: nodeData() }] });
+        zooming = false;
+        chart.setOption({ series: [{ id: 'media-network', data: nodeData(), links: linkData() }] });
       },
     });
     navigate.current = gestures.navigate;
