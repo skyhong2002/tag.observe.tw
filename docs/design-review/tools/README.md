@@ -17,6 +17,8 @@ SKIP_BUILD=1 RESHOOT=1 "$T/run.sh" "$R/base/web" "$R/sets/baseline" '^(home|eve|
 API_PORT=18570 FRONT_PORT=18571 NEXT_PORT=18572 "$T/run.sh" web "$R/sets/candidate"
 ```
 
+`build.sh` starts the fixture before building, because prerendered pages read the API at build time. `run-pair.sh WEB_DIR SET_DIR` builds once and captures two halves at the same time when the host has room for two browsers.
+
 The defaults are 18560, 18561 and 18562. The gateway and Next listen on loopback. The browser blocks external requests and uses DNT. The server blocks outbound sockets. News images use deterministic SVGs, including neutral placeholders and about 3% deliberate failures. No publisher images are downloaded. The browser and server use the snapshot time in Taipei. Build time is 30 minutes earlier to exercise regeneration.
 
 `coverage.md` section 4.3 defines the inventory and stars. For `topic-loading`, the runner uses `/topic/setn/` to show the shared loading component because the parallel notes on `/topic/` block streaming. It photographs `ranking-loading` after 1.2 seconds, before its timeout. The runner substitutes a fictional journalist and a public topic for personal examples. It also scrubs two input placeholders at capture time. Review `snapshot/report.json`, the per-shot JSON, `audit.csv`, `audit.md` and `redirects.json` locally. The mobile diagnostic checks sub-44px controls for 24px spacing conflicts and exempts inline prose links. Only the fresh blind folder contains the selected originals, combined sheets and brief.
