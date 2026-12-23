@@ -58,9 +58,9 @@ function Change({ value }: { value: number | null }) {
         value == null
           ? 'text-zinc-600 dark:text-zinc-400'
           : value > 0
-            ? 'text-emerald-700 dark:text-emerald-400'
+            ? 'text-rose-700 dark:text-rose-400'
             : value < 0
-              ? 'text-red-700 dark:text-red-400'
+              ? 'text-zinc-600 dark:text-zinc-400'
               : ''
       }
     >
@@ -275,7 +275,7 @@ export default function TrafficComparison({
                       {outlet.name.slice(0, 1)}
                     </span>
                   )}
-                  <span className="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
+                  <span className="flex min-w-0 items-baseline sm:gap-2 whitespace-nowrap max-sm:flex-col">
                     <span className={`${table.leadText} font-medium`}>{outlet.name}</span>
                     <span className={`${table.leadExtra} ${table.leadText} shrink-[3] text-xs text-zinc-600 dark:text-zinc-400`}>
                       {outlet.domain ??

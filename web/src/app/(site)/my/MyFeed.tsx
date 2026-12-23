@@ -88,7 +88,7 @@ export default function MyFeed() {
             {feed.events.map((e) => (
               <li key={e.id} className={`${card} p-3`}>
                 <p className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                  <span className={`h-2 w-2 rounded-full ${e.active ? 'bg-emerald-500' : 'bg-zinc-400'}`} aria-hidden="true" />
+                  <span className={`h-2 w-2 rounded-full ${e.active ? 'bg-zinc-500' : 'bg-zinc-400'}`} aria-hidden="true" />
                   {e.active ? '進行中' : '已沉寂'} · 最近更新 {when(e.lastTime)}
                 </p>
                 <Link href={`/eve/${e.id}/`} className="mt-1 block font-medium hover:underline">
@@ -152,7 +152,7 @@ export default function MyFeed() {
                     </button>
                   </div>
                 </div>
-                <SourceLink url={a.url} showUrl className="!min-h-5 !text-xs" />
+                <SourceLink url={a.url} showUrl />
               </li>
             ))}
           </ul>

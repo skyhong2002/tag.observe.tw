@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { periodLabel } from '@/app/(site)/similarity/format';
 import { similarityPeriod, similarityThreshold } from '@/app/(site)/similarity/query';
 import AuthorCredits from '@/components/AuthorCredits';
+import Breadcrumb from '@/components/Breadcrumb';
 import LoadFailure from '@/components/LoadFailure';
 import { TabRow } from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
@@ -55,13 +56,7 @@ export default async function SourceProfile({ media, query }: { media: string; q
   const hours = data?.hours ?? 168;
   return (
     <div className="space-y-5 pb-8">
-      <nav aria-label="麵包屑" className="text-xs text-zinc-600 dark:text-zinc-400">
-        <Link href={`/similarity/sources/?${params}`} className="hover:underline">
-          關係圖 · 來源排行
-        </Link>
-        <span className="mx-2">/</span>
-        {name}
-      </nav>
+      <Breadcrumb items={[{ href: `/similarity/sources/?${params}`, label: '來源排行' }]} current={name} />
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold">{name}</h1>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -172,7 +167,7 @@ export default async function SourceProfile({ media, query }: { media: string; q
                         <blockquote className="border-l-2 border-violet-300 pl-3 text-sm leading-7 text-zinc-600 dark:text-zinc-400">
                           {item.source.evidence}
                         </blockquote>
-                        <SourceLink url={article.url} className="!min-h-6 !text-xs" />
+                        <SourceLink url={article.url} showUrl />
                       </li>
                     );
                   })}

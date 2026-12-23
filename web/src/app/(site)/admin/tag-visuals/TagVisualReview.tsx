@@ -69,7 +69,7 @@ const KINDS: [Kind | 'none' | null, string][] = [
 ];
 const KIND_LABEL: Record<Kind, string> = { place: '地方', flag: '國旗', logo: '標誌', emoji: 'emoji' };
 const pill = (on: boolean) =>
-  `min-h-9 rounded-full px-3 ${on ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-700'}`;
+  `min-h-9 rounded-full px-3 ${on ? 'border-brand-700 bg-brand-700 text-white' : 'border border-zinc-300 dark:border-zinc-700'}`;
 const button = 'min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 dark:border-zinc-700';
 const input = 'min-h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 

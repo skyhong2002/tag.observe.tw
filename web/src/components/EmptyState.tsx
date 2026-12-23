@@ -19,7 +19,7 @@ export default function EmptyState({
   heading?: 'h1' | 'h2' | 'h3';
 }) {
   return (
-    <section className="rounded-xl border border-dashed border-zinc-300 px-5 py-8 dark:border-zinc-700">
+    <section className="task-panel">
       <Heading className="text-lg font-semibold">{title}</Heading>
       {children && <div className="mt-2 max-w-2xl space-y-2 text-sm text-zinc-600 dark:text-zinc-400">{children}</div>}
       {actions.length > 0 && (

@@ -6,6 +6,7 @@ import MediaIcon from '@/components/MediaIcon';
 import MediaSidebar from '@/components/MediaSidebar';
 import MethodLink from '@/components/MethodLink';
 import { TopicMethod } from '@/components/MethodNotes';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
 import TopicCard, { kindNoun, topicHref, topicMediaHref } from '@/components/TopicCard';
 import TopicCheckStatus from '@/components/TopicCheckStatus';
@@ -21,8 +22,11 @@ import {
   type TopicSearch,
   type TopicTagCount,
 } from '@/lib/pages';
+import { taipeiDayLabel as taipeiDate } from '@/lib/taipei-time';
 import { gapLabel, kindLine, raceRounds, raceSummary, statusLine } from '@/lib/topic-race.mts';
 import { groupByUpdate, updatedAtOf } from '@/lib/topic-update.mts';
+
+const unknownUpdate = '更新時間不明（本站收錄前已發布）';
 
 export type TopicIndexParams = { tag?: string | string[]; q?: string | string[] };
 const param = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim().slice(0, 50) || undefined;
@@ -87,7 +91,7 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
                     id={`group-${g.key}`}
                     className="flex items-baseline gap-2 border-b border-zinc-300 pb-1 font-semibold dark:border-zinc-800"
                   >
-                    {g.label}
+                    {g.key === 'unknown' ? unknownUpdate : g.label}
                     <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 個</span>
                   </h2>
                   <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -144,11 +148,15 @@ function KeywordBar({
           prefetch={false}
           href={on ? base : tagHref(t.tag)}
           aria-current={on ? 'page' : undefined}
-          title={t.media != null ? `${t.media} 家媒體：${t[kind]} 個${kindNoun(kind)}` : undefined}
+          title={`${t[kind]} 個${kindNoun(kind)}`}
           className={`inline-flex items-baseline gap-1 ${filterChipClass(on)}`}
         >
           {t.tag}
-          {t.media != null && <span className={`text-xs ${on ? 'text-white/80' : 'text-zinc-600 dark:text-zinc-400'}`}>{t.media} 家</span>}
+          {t[kind] != null && (
+            <span className={`text-xs ${on ? 'text-white' : 'text-zinc-600 dark:text-zinc-400'}`}>
+              {t[kind]} 個{kindNoun(kind)}
+            </span>
+          )}
         </Link>
       </li>
     );
@@ -162,12 +170,18 @@ function KeywordBar({
           </Link>
         </div>
       )}
-      {shown.length > 0 && <ul className="flex flex-wrap gap-1.5 text-xs">{shown.map(chip)}</ul>}
-      {more.length > 0 && (
-        <details open={more.some((t) => t.tag === active)} className="text-xs">
-          <summary className="cursor-pointer text-zinc-600 hover:text-brand-700 dark:text-zinc-400">更多關鍵字（{more.length}）</summary>
-          <ul className="mt-1.5 flex flex-wrap gap-1.5">{more.map(chip)}</ul>
-        </details>
+      {chips.length > 0 && (
+        <PhoneDisclosure label={active ? `關鍵字 · ${active}` : `依關鍵字瀏覽（${chips.length}）`}>
+          {shown.length > 0 && <ul className="flex flex-wrap gap-1.5 text-xs">{shown.map(chip)}</ul>}
+          {more.length > 0 && (
+            <details open={more.some((t) => t.tag === active)} className="text-xs">
+              <summary className="cursor-pointer text-zinc-600 hover:text-brand-700 dark:text-zinc-400">
+                更多關鍵字（{more.length}）
+              </summary>
+              <ul className="mt-1.5 flex flex-wrap gap-1.5">{more.map(chip)}</ul>
+            </details>
+          )}
+        </PhoneDisclosure>
       )}
       <form action={base} className="flex max-w-md gap-2">
         {active && <input type="hidden" name="tag" value={active} />}
@@ -195,7 +209,7 @@ function KeywordBar({
 
 const KIND_BADGE: Record<TopicKind, string> = {
   topic: 'border-brand-300 text-brand-700 dark:border-brand-800 dark:text-brand-300',
-  feature: 'border-sky-300 text-sky-800 dark:border-sky-800 dark:text-sky-300',
+  feature: 'border-zinc-300 text-zinc-800 dark:border-zinc-800 dark:text-zinc-300',
 };
 
 /** The current kind for a keyword or title filter: for a keyword, outlets in the order
@@ -257,7 +271,7 @@ function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag
                         {t.title}
                       </Link>
                       <span className="ml-2 whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
-                        {updated ? `最後更新 ${taipeiDate(updated)}` : '更新時間不明（追蹤前已上架）'}
+                        {updated ? `最後更新 ${taipeiDate(updated)}` : unknownUpdate}
                         {t.status === 'ended' && ' · 已停更'}
                       </span>
                     </span>
@@ -272,9 +286,8 @@ function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag
   );
 }
 
-const taipeiDate = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
 const STATUS_BADGE = {
-  active: 'border-emerald-300 text-emerald-700 dark:border-emerald-800 dark:text-emerald-300',
+  active: 'border-zinc-300 text-zinc-700 dark:border-zinc-800 dark:text-zinc-300',
   ended: 'border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400',
 };
 
@@ -288,7 +301,7 @@ function TagRace({ topics }: { topics: FeedTopic[] }) {
   // Headings only when there is more than one list to tell apart.
   const roundLabel = (r: (typeof rounds)[number]) =>
     !r.start
-      ? '開始時間不明（追蹤前已上架）'
+      ? '開始時間不明（本站收錄前已發布）'
       : dated.length === 1
         ? `${taipeiDate(r.start)} 起`
         : r === dated.at(-1)
@@ -339,7 +352,7 @@ function TagRace({ topics }: { topics: FeedTopic[] }) {
                           )}
                         </>
                       ) : (
-                        '追蹤前已上架'
+                        '本站收錄前已發布'
                       )}
                     </span>
                   </div>
@@ -393,11 +406,8 @@ function MediaList({ media, kind }: { media: TopicMedia[]; kind: TopicKind }) {
                 <MediaIcon media={m.media} title={m.title} />
                 <span className="min-w-0 flex-1 truncate">{m.title}</span>
                 {count != null && <span className="text-xs text-zinc-600 dark:text-zinc-400">{count}</span>}
-                <span
-                  className={`h-2 w-2 shrink-0 rounded-full ${problem ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                  role="img"
-                  aria-label={problem ? '來源更新異常' : '來源更新正常'}
-                />
+                <span className={`h-2 w-2 shrink-0 rounded-full ${problem ? 'bg-amber-500' : 'bg-zinc-500'}`} aria-hidden />{' '}
+                <span className="text-xs">{problem ? '待查' : '正常'}</span>
               </Link>
             </li>
           );

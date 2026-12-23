@@ -8,9 +8,9 @@ import RecoveryNotice from './RecoveryNotice';
 import { useRecovery } from './useRecovery';
 
 const CAMPS = [
-  { key: 'green', label: '綠營傾向' },
+  { key: 'green', label: '偏綠' },
   { key: 'other', label: '其他' },
-  { key: 'blue', label: '藍營傾向' },
+  { key: 'blue', label: '偏藍' },
 ] as const;
 
 export default function CampShareSummary({ initialShare, children }: { initialShare: CampShare | null; children?: ReactNode }) {

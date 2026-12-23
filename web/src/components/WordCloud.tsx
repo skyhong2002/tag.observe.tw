@@ -60,7 +60,7 @@ export default function WordCloud({
     : !compact
       ? []
       : wide
-        ? [lay(compact, `${compactClassName} md:hidden`), lay(wide, 'hidden w-full md:block')]
+        ? [lay(compact, `${compactClassName} lg:hidden`), lay(wide, 'hidden w-full lg:block')]
         : [lay(compact, compactClassName)];
   if (!canvases.some((c) => c.words.length)) return null;
   // Only words that made it onto a canvas travel to the client.

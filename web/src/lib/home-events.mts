@@ -20,8 +20,8 @@ export function campGaps(events: EventItem[], perSide = 3): CampGap[] {
       })
       .slice(0, perSide);
   return [
-    { camp: 'blue', title: '藍營在推、綠營少報', items: pick('blue') },
-    { camp: 'green', title: '綠營在推、藍營少報', items: pick('green') },
+    { camp: 'green', title: '偏綠媒體多報、偏藍媒體少報', items: pick('green') },
+    { camp: 'blue', title: '偏藍媒體多報、偏綠媒體少報', items: pick('blue') },
   ];
 }
 

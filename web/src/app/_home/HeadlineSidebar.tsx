@@ -50,7 +50,7 @@ export default async function HeadlineSidebar({ query }: { query: string }) {
                       </span>
                     ))}
                   </Link>
-                  <SourceLink url={article.url} className="ml-2" />
+                  <SourceLink url={article.url} showUrl />
                 </div>
               ))}
               <Link href={`/eve/${encodeURIComponent(event.id)}/`} className={styles.headlineMore}>

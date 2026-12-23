@@ -8,7 +8,7 @@ import { inlineLink, methodHeading, methodList, methodTerm } from './styles';
 
 export type EventMethodPage = 'table' | 'archive' | 'thread';
 
-/** The one statement of where 藍營／綠營 come from, for every page that shows them. */
+/** The one statement of where 偏藍／偏綠 come from, for every page that shows them. */
 export function CampBasis() {
   return (
     <p>
@@ -16,7 +16,7 @@ export function CampBasis() {
       <Link href="/media/traffic/" className={inlineLink}>
         「媒體流量與排名」
       </Link>
-      的「原始流量表單」）人工標記的欄位標為藍營或綠營，標「多元」「內容」的不歸藍綠；其他既有媒體沿用原設定，新加入來源未另行標記政治傾向。各媒體的傾向可在
+      的「原始流量表單」）人工標記的欄位標為偏藍或偏綠，標「多元」「內容」的不歸藍綠；其他既有媒體沿用原設定，新加入來源未另行標記政治傾向。各媒體的傾向可在
       <Link href="/media/" className={inlineLink}>
         媒體來源
       </Link>
@@ -83,7 +83,7 @@ export function EventMethod({ page }: { page?: EventMethodPage }) {
           <dt className={methodTerm}>標題</dt>
           <dd>
             每件事列出的報導，依它所帶事件標籤的爆發力加總排序（除以標籤數的對數，壓低一篇掛幾十個名字的週報），先每家媒體取一則，最多 6
-            則，且限帶有主要標籤的報導。頭條的藍綠對照取其中第一則藍營與第一則綠營報導並排，底線標出兩則標題用字不同的地方（逐字比對）。
+            則，且限帶有主要標籤的報導。頭條的藍綠對照取其中第一則偏藍與第一則偏綠報導並排，底線標出兩則標題用字不同的地方（逐字比對）。
           </dd>
         </dl>
       )}
@@ -110,16 +110,16 @@ export function EventMethod({ page }: { page?: EventMethodPage }) {
             <dt className={methodTerm}>藍綠條</dt>
             <dd>
               每件事的藍綠條是過去 24
-              小時寫過該事件主要標籤的媒體家數，依綠營、其他、藍營三段排列；判斷重點與盲點時只看藍綠兩營，不含未列藍綠的媒體。
+              小時寫過該事件主要標籤的媒體家數，依偏綠、其他、偏藍三段排列；判斷重點與盲點時只看藍綠兩營，不含未列藍綠的媒體。
             </dd>
             <dt className={methodTerm}>整體條</dt>
             <dd>
-              事件表上方的整體條是同一期間各陣營的文章篇數比例（「其他」只計排行用的新聞媒體）；旁邊的「藍綠家數比」是同一期間有發稿的藍營與綠營媒體家數，是判斷重點的基準。
+              事件表上方的整體條是同一期間各陣營的文章篇數比例（「其他」只計排行用的新聞媒體）；旁邊的「藍綠家數比」是同一期間有發稿的偏藍與偏綠媒體家數，是判斷重點的基準。
             </dd>
             <dt className={methodTerm}>重點</dt>
             <dd>
               藍綠合計至少 5 家媒體報導，且兩營家數比偏離基準約 1.7 倍以上（|log₂((藍家數 + 0.5) ÷ 基準藍家數 × 基準綠家數 ÷ (綠家數 +
-              0.5))| ≥ 0.8）時，標為「藍營重點」或「綠營重點」；滑鼠停留在標示上可看各營家數。
+              0.5))| ≥ 0.8）時，標為「偏藍重點」或「偏綠重點」；滑鼠停留在標示上可看各營家數。
             </dd>
             <dt className={methodTerm}>盲點</dt>
             <dd>

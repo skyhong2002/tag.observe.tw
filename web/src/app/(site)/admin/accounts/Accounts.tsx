@@ -7,6 +7,7 @@ import TableScroller from '@/components/TableScroller';
 import { asRequestError } from '@/lib/request';
 import { useSession } from '@/lib/session';
 import { table } from '@/lib/table-styles';
+import { taipeiTime } from '@/lib/taipei-time';
 import { useLoad } from '@/lib/use-load';
 import { adminFetch } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
@@ -32,22 +33,7 @@ type Activity = {
 type Row = Account & { counts: Record<string, number>; use: number; contribute: number; admin: number; lastActiveAt: string | null };
 type SortKey = 'name' | 'role' | 'use' | 'contribute' | 'admin' | 'lastActiveAt' | 'lastLoginAt' | `m:${string}`;
 
-// Short Taipei time for the columns (10/17 21:08); the year only when it is not this one.
-// Rendered in the browser after the fetch, so server and client never disagree.
-const when = (iso: string | null, full = false) => {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  const year = date.toLocaleString('en', { timeZone: 'Asia/Taipei', year: 'numeric' });
-  return date.toLocaleString('zh-TW', {
-    timeZone: 'Asia/Taipei',
-    ...(full || year !== new Date().toLocaleString('en', { timeZone: 'Asia/Taipei', year: 'numeric' }) ? { year: 'numeric' } : {}),
-    month: 'numeric',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
-};
+const when = (iso: string | null, full = false) => (iso ? taipeiTime(iso, full) : '—');
 const roleLabel = (a: Account) => (a.role === 'admin' ? (a.adminSource === 'config' ? '管理員＊' : '管理員') : '讀者');
 const head = 'text-left text-xs text-zinc-600 dark:text-zinc-400';
 const groupHead = `${table.cell} !py-1 border-b border-zinc-200 text-center font-medium dark:border-zinc-800`;
@@ -135,7 +121,7 @@ export default function Accounts() {
     </th>
   );
   const count = (n: number, strong = false, title?: string) => (
-    <td className={`${table.num} !py-1.5 ${n ? (strong ? 'font-medium' : '') : 'text-zinc-400 dark:text-zinc-600'}`} title={title}>
+    <td className={`${table.num} !py-1.5 ${n ? (strong ? 'font-medium' : '') : 'text-zinc-600 dark:text-zinc-400'}`} title={title}>
       {n ? n.toLocaleString() : '—'}
     </td>
   );
@@ -216,19 +202,25 @@ export default function Accounts() {
                   className={`${table.lead} !py-1.5 text-left font-normal`}
                   title={`${r.email} · ${when(r.createdAt, true)} 加入`}
                 >
-                  <span className={`${table.leadBox} flex items-center gap-2`}>
-                    <Avatar src={r.picture} label={r.name ?? r.email} size={24} />
-                    <span className={`${table.leadText} font-medium`}>{r.name ?? r.email}</span>
-                  </span>
+                  <details className={table.leadBox}>
+                    <summary className="cursor-pointer">
+                      <span className="inline-flex max-w-full items-center gap-2 align-middle">
+                        <Avatar src={r.picture} label={r.name ?? r.email} size={24} />
+                        <span className={`${table.leadText} font-medium`}>{r.name ?? r.email}</span>
+                      </span>
+                    </summary>
+                    <div className="max-w-56 whitespace-normal wrap-anywhere py-2 text-xs text-zinc-600 dark:text-zinc-300">
+                      <p>{r.email}</p>
+                      <p>{when(r.createdAt, true)} 加入</p>
+                      {r.adminSource === 'config' ? <p>由伺服器指定，這裡不能取消</p> : r.grantedBy && <p>由 {r.grantedBy} 設為管理員</p>}
+                      {r.admin > 0 && <p>管理修改 · {adminTitle(r)}</p>}
+                    </div>
+                  </details>
                 </th>
                 <td
                   className={`${table.cell} !py-1.5 text-xs text-zinc-600 dark:text-zinc-400`}
                   title={
-                    r.adminSource === 'config'
-                      ? '寫在 TAG_ADMIN_EMAILS，這裡不能取消'
-                      : r.grantedBy
-                        ? `由 ${r.grantedBy} 設為管理員`
-                        : undefined
+                    r.adminSource === 'config' ? '由伺服器指定，這裡不能取消' : r.grantedBy ? `由 ${r.grantedBy} 設為管理員` : undefined
                   }
                 >
                   {roleLabel(r)}
@@ -261,9 +253,8 @@ export default function Accounts() {
           </tbody>
         </table>
       </TableScroller>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        互動是讀者自己的使用（閱讀紀錄只在讀者開啟時才記）；貢獻是回報錯誤、投票、投稿與管理修改。管理修改依各項修改紀錄計算，游標移到（手機點一下）數字上可看細項。最近活動是以上任一項的最後時間；游標移到名字上可看
-        Email 和加入時間。
+      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+        互動是讀者自己的使用（閱讀紀錄只在讀者開啟時才記）；貢獻是回報錯誤、投票、投稿與管理修改。管理修改依各項修改紀錄計算。最近活動是以上任一項的最後時間。展開帳號名稱可看電子郵件、加入時間與管理修改細項。
       </p>
     </section>
   );

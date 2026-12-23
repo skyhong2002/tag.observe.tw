@@ -26,7 +26,7 @@ export function SearchMethod({ camp = true, listing = false }: { camp?: boolean;
         <dt className={methodTerm}>藍綠分布</dt>
         <dd>
           分布條、篇數與媒體清單描述所選期間的全部符合文章，不只是這一頁；選了單一傾向時，分布條仍顯示全部結果，下方只列該傾向的文章。媒體清單列出篇數最多的
-          10 家（手機上 5 家）。「偏藍」「偏綠」標記依刊登媒體的分類，不判斷單篇立場。
+          10 家。「偏藍」「偏綠」標記依刊登媒體的分類，不判斷單篇立場。
         </dd>
         {listing && (
           <>

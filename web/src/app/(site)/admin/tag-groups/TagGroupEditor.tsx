@@ -65,7 +65,7 @@ function treeOrder(groups: Group[], kind: Group['kind']) {
 }
 const pill = 'min-h-9 rounded-full px-3 text-sm';
 const pillOff = 'border border-zinc-300 dark:border-zinc-700';
-const pillOn = 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900';
+const pillOn = 'border-brand-700 bg-brand-700 text-white';
 const input = 'min-h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 
 export default function TagGroupEditor({ initialTag = '' }: { initialTag?: string }) {

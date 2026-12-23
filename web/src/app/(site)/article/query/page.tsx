@@ -5,9 +5,7 @@ import LoadFailure from '@/components/LoadFailure';
 import { FormOutletPicker } from '@/components/OutletPicker';
 import SectionTabs from '@/components/SectionTabs';
 import { fetchMedia } from '@/lib/api';
-import { queryArticles, rangeDays, validCursor } from '@/lib/article-search';
-import { fetchSimilarity } from '@/lib/similarity';
-import { sourceRanking } from '@/lib/source-ranking.mts';
+import { QUERY_DAYS, queryArticles, validCursor } from '@/lib/article-search';
 
 export const metadata = { title: '進階文章查詢', robots: { index: false, follow: true } };
 export const revalidate = 60;
@@ -24,12 +22,12 @@ type Query = {
   cursor?: string;
 };
 const input =
-  'mt-1 block w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:text-zinc-100';
+  'mt-1 block min-w-0 w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:text-zinc-100';
 const validDay = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
 export default async function ArticleQueryPage({ searchParams }: { searchParams: Promise<Query> }) {
   const sp = await searchParams,
-    days = rangeDays(sp.days, 7),
+    days = QUERY_DAYS.find((d) => String(d) === sp.days) ?? 7,
     cursor = validCursor(sp.cursor);
   const filters: Record<string, string> = { hours: String(days * 24) };
   for (const key of ['q', 'credit', 'media', 'source', 'tag', 'section'] as const) if (sp[key]?.trim()) filters[key] = sp[key].trim();
@@ -46,26 +44,20 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
       }
     }
   }
-  const [media, similarity, result] = await Promise.all([
+  const [media, result] = await Promise.all([
     fetchMedia().catch(() => ({})),
-    // Only the source list needs the week's graph (2.4 MB, above Next's cache
-    // limit, so refetched); the gateway gives up on headers after 15 s.
-    Promise.race([
-      fetchSimilarity({ hours: 168 }, 0.65).catch(() => null),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000)),
-    ]),
     error ? null : queryArticles({ ...filters, limit: '30', facets: '1', ...(cursor ? { cursor } : {}) }),
   ]);
-  const sources = similarity ? sourceRanking(similarity) : [];
   const href = (nextCursor?: string) =>
     `/article/query/?${new URLSearchParams(Object.entries({ ...sp, cursor: nextCursor }).filter((entry): entry is [string, string] => !!entry[1]))}`;
   return (
     <div className="space-y-5 pb-8">
       <SectionTabs here="/article/query/" />
+      <h1 className="text-2xl font-semibold tracking-tight">進階查詢</h1>
 
       <form
         action="/article/query/"
-        className="grid grid-cols-1 gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800 [&>label]:min-w-0 sm:p-4 lg:grid-cols-3"
       >
         <label htmlFor="query-q" className="text-xs text-zinc-600 dark:text-zinc-400">
           標題、摘要或標籤
@@ -109,12 +101,12 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
           明示來源／引用
           <FormSuggestInput
             id="query-source"
-            source={{ kind: 'list', items: sources.map((source) => ({ value: source.id, label: source.name, hint: source.id })) }}
+            source={{ kind: 'sources' }}
             submitOnPick={false}
             showOnEmpty
             name="source"
             defaultValue={sp.source}
-            placeholder="選擇或輸入來源代碼，如 cna"
+            placeholder="來源代碼，如 cna"
             className={input}
           />
         </label>
@@ -135,10 +127,10 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
           原站分類（完整名稱）
           <input name="section" defaultValue={sp.section} maxLength={64} placeholder="例如：政治" className={input} />
         </label>
-        <label className="text-xs text-zinc-600 dark:text-zinc-400">
+        <label className="max-lg:col-span-full text-xs text-zinc-600 dark:text-zinc-400">
           最近期間
           <select name="days" defaultValue={String(days)} className={input}>
-            {[1, 3, 7, 31].map((value) => (
+            {QUERY_DAYS.map((value) => (
               <option key={value} value={value}>
                 最近 {value} 天
               </option>
@@ -146,26 +138,47 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
           </select>
         </label>
         <label className="text-xs text-zinc-600 dark:text-zinc-400">
-          開始日期（台北時間）
-          <input type="date" name="from" defaultValue={sp.from} className={input} />
+          開始日期
+          <input
+            aria-invalid={!!error}
+            aria-describedby="date-help"
+            type="date"
+            name="from"
+            defaultValue={sp.from}
+            className={`${input} aria-invalid:ring-2 aria-invalid:ring-red-600`}
+          />
         </label>
         <label className="text-xs text-zinc-600 dark:text-zinc-400">
           結束日期（含當日）
-          <input type="date" name="to" defaultValue={sp.to} className={input} />
+          <input
+            aria-invalid={!!error}
+            aria-describedby="date-help"
+            type="date"
+            name="to"
+            defaultValue={sp.to}
+            className={`${input} aria-invalid:ring-2 aria-invalid:ring-red-600`}
+          />
         </label>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:col-span-2 lg:col-span-3">
+        <div id="date-help" className="col-span-full text-sm text-zinc-600 dark:text-zinc-400">
+          {sp.from || sp.to ? '使用自訂日期，取代最近期間' : '指定日期可取代最近期間'}（台北時間{!error && '，最多 31 天'}）。
+          {error && (
+            <p role="alert" className="mt-1 font-medium text-red-700 dark:text-red-400">
+              {error}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 col-span-2 lg:col-span-3">
           <button type="submit" className="min-h-10 shrink-0 whitespace-nowrap rounded-lg bg-brand-700 px-5 text-sm font-medium text-white">
             查詢文章
           </button>
           <Link href="/article/query/" className="shrink-0 whitespace-nowrap text-sm text-brand-700 hover:underline dark:text-brand-400">
             清除條件
           </Link>
-          <span className="text-xs text-zinc-600 dark:text-zinc-400">指定日期時取代最近期間，最多 31 天。</span>
         </div>
       </form>
-      {error || result === 'invalid' ? (
+      {error ? null : result === 'invalid' ? (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {error || '查詢條件有誤，請確認來源代碼、媒體與日期範圍後再查一次。'}
+          查詢條件有誤，請確認來源代碼、媒體與日期範圍後再查一次。
         </p>
       ) : !result ? (
         <LoadFailure title="查詢結果暫時無法載入" detail="資料來源沒有回應，不代表沒有符合的文章。條件都還在，可以重試一次。" />

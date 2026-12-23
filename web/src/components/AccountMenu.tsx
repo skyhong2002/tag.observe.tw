@@ -4,16 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { reloadSession, useSession } from '@/lib/session';
+import { READER_TABS } from '@/lib/site-nav';
 import Avatar from './Avatar';
 import LoginLink from './LoginLink';
 import PrefsSync from './reader/PrefsSync';
-
-const READER_LINKS = [
-  ['/my/', '我的動態'],
-  ['/my/saved/', '我的收藏'],
-  ['/my/reading/', '閱讀報告'],
-  ['/my/settings/', '設定'],
-] as const;
 
 const item =
   'inline-flex items-center rounded-md px-2 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100';
@@ -98,7 +92,7 @@ export default function AccountMenu() {
         aria-expanded={open}
         aria-controls="account-menu"
         onClick={() => setOpen(!open)}
-        className="flex rounded-full hover:ring-2 hover:ring-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:hover:ring-brand-800"
+        className="flex items-center justify-center rounded-full hover:ring-2 hover:ring-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:hover:ring-brand-800"
       >
         <Avatar src={user.picture} label={label} />
       </button>
@@ -115,7 +109,7 @@ export default function AccountMenu() {
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{user.role === 'admin' ? '管理員' : '讀者'}</p>
             </div>
           </div>
-          {READER_LINKS.map(([href, label]) => (
+          {READER_TABS.map(({ href, label }) => (
             <Link key={href} href={href} className={row}>
               {label}
             </Link>

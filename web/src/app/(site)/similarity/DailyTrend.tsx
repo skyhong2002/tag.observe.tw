@@ -21,18 +21,18 @@ const DAY = 24 * 3600e3;
 const number = (value: number) => value.toLocaleString('zh-TW');
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const linkStyle = 'text-brand-700 hover:underline dark:text-brand-400';
-// Orange = similarity and violet = citation, as on the graph; teal for the identical subset (validated for CVD in both modes).
+// Orange = similarity and violet = citation, as on the graph; rose for the identical subset (validated for CVD in both modes).
 const SERIES = [
-  { key: 'pairs', name: '相似配對', color: '#ea580c', dashed: false },
-  { key: 'identical', name: '內文相同', color: '#0d9488', dashed: true },
-  { key: 'citations', name: '來源／引用', color: '#8b5cf6', dashed: false },
+  { key: 'pairs', name: '相似配對（組）', color: '#ea580c', dashed: false },
+  { key: 'identical', name: '內文相同（組）', color: '#be185d', dashed: true },
+  { key: 'citations', name: '來源／引用（次）', color: '#8b5cf6', dashed: false },
 ] as const;
-// Per-outlet counts, colored as on the graph: orange earlier → later, teal shared bylines, violet citations.
+// Per-outlet counts, colored as on the graph: orange earlier → later, rose shared bylines, violet citations.
 // Each is counted on the outlet's own articles or citations, so several outlets add up without double counting.
 const OUTLET_SERIES = [
   { key: 'copied', name: '較早刊登', color: '#ea580c', dashed: false },
   { key: 'copying', name: '較晚刊登', color: '#ea580c', dashed: true },
-  { key: 'sameByline', name: '同署名跨站', color: '#0d9488', dashed: false },
+  { key: 'sameByline', name: '同署名跨站', color: '#be185d', dashed: false },
   { key: 'citing', name: '採用／引用他媒', color: '#8b5cf6', dashed: false },
 ] as const;
 /** Ticked outlets named above the chart; the rest are counted. */
@@ -60,7 +60,7 @@ type Line = { name: string; color: string; dashed: boolean; values: number[] };
 type Scale = 'share' | 'count';
 type Outlet = SimilarityDaily['media'][number];
 
-/** Lines on top, compared articles as bars below; `share` draws each line as a percent of that day's compared articles. */
+/** Lines on top, compared articles as bars below; `share` draws each line per 100 of that day's compared articles. */
 function TrendChart({
   days,
   lines,
@@ -84,7 +84,7 @@ function TrendChart({
     const chart = echarts.init(ref.current);
     // On phones the legend wraps to three lines; leave room so it does not cover the axis title.
     const narrow = ref.current.clientWidth < 520;
-    const ink = dark ? '#a1a1aa' : '#71717a',
+    const ink = dark ? '#a1a1aa' : '#52525b',
       grid = dark ? '#27272a' : '#f4f4f5',
       surface = dark ? '#18181b' : '#ffffff';
     const axis = (i: number) => ({
@@ -105,7 +105,7 @@ function TrendChart({
       splitNumber: i === 1 ? 2 : narrow ? 3 : 5,
       name,
       nameTextStyle: { color: ink, align: 'left' },
-      axisLabel: { color: ink, ...(i === 0 && scale === 'share' ? { formatter: '{value}%' } : {}) },
+      axisLabel: { color: ink },
       splitLine: { lineStyle: { color: grid } },
     });
     chart.setOption({
@@ -125,7 +125,7 @@ function TrendChart({
               const line = lines[it.seriesIndex];
               if (!line) return `${it.marker}${it.seriesName}　${number(bars[day] ?? 0)}`;
               const count = line.values[day] ?? 0;
-              return `${it.marker}${it.seriesName}　${bars[day] ? `${Math.round((count / bars[day]) * 100)}%（${number(count)}）` : number(count)}`;
+              return `${it.marker}${it.seriesName}　${bars[day] ? `每百篇 ${Math.round((count / bars[day]) * 1000) / 10}（共 ${number(count)}）` : number(count)}`;
             }),
           ].join('<br/>');
         },
@@ -136,7 +136,7 @@ function TrendChart({
         { left: 48, right: 24, top: narrow ? '78%' : '72%', bottom: 26 },
       ],
       xAxis: [axis(0), axis(1)],
-      yAxis: [yAxis(0, scale === 'share' ? '÷ 比對篇數' : unit), yAxis(1, '比對篇數')],
+      yAxis: [yAxis(0, scale === 'share' ? `每百篇（${unit}）` : unit), yAxis(1, '比對篇數')],
       series: [
         ...lines.map((s) => ({
           name: s.name,
@@ -156,7 +156,7 @@ function TrendChart({
           xAxisIndex: 1,
           yAxisIndex: 1,
           barMaxWidth: 14,
-          color: dark ? '#71717a' : '#a1a1aa',
+          color: dark ? '#52525b' : '#a1a1aa',
           itemStyle: { borderRadius: [4, 4, 0, 0] },
           data: bars,
         },
@@ -413,7 +413,7 @@ function OutletTable({
                           aria-label={`${column.label}比例排序`}
                           onClick={() => sortBy(shareKey)}
                           className={`inline-flex items-center gap-0.5 rounded px-1 hover:text-brand-700 dark:hover:text-brand-400 ${
-                            sort === shareKey ? 'text-brand-800 dark:text-brand-300' : 'text-zinc-400 dark:text-zinc-400'
+                            sort === shareKey ? 'text-brand-800 dark:text-brand-300' : 'text-zinc-600 dark:text-zinc-400'
                           }`}
                         >
                           %
@@ -528,9 +528,9 @@ export default function DailyTrend({ threshold }: { threshold: number }) {
     : !chosen.length
       ? [
           { label: '比對篇數', value: sum(data.totals.articles) },
-          { label: '相似配對', value: sum(data.totals.pairs) },
-          { label: '內文相同', value: sum(data.totals.identical) },
-          { label: '來源／引用', value: sum(data.totals.citations) },
+          { label: '相似配對（組）', value: sum(data.totals.pairs) },
+          { label: '內文相同（組）', value: sum(data.totals.identical) },
+          { label: '來源／引用（次）', value: sum(data.totals.citations) },
         ]
       : [
           { label: '比對篇數', value: sum(chosen.map((m) => sum(m.articles))) },
@@ -572,7 +572,7 @@ export default function DailyTrend({ threshold }: { threshold: number }) {
                   {number(item.value)}
                   {scale === 'share' && item !== totals[0] && articles > 0 && (
                     <span className="ml-1 text-xs font-normal text-zinc-600 dark:text-zinc-400">
-                      {Math.round((item.value / articles) * 100)}%
+                      每百篇 {Math.round((item.value / articles) * 1000) / 10}
                     </span>
                   )}
                 </dd>
@@ -583,8 +583,8 @@ export default function DailyTrend({ threshold }: { threshold: number }) {
             <TabButtons
               label="圖的單位"
               options={[
-                ['share', '比例'],
-                ['count', '篇數'],
+                ['share', '每百篇'],
+                ['count', '總數'],
               ]}
               value={scale}
               onChange={setScale}
@@ -600,7 +600,7 @@ export default function DailyTrend({ threshold }: { threshold: number }) {
               >
                 <MediaIcon media={m.media} title={m.name} size={16} />
                 {m.name}
-                <span aria-hidden="true" className="text-zinc-400">
+                <span aria-hidden="true" className="text-zinc-600 dark:text-zinc-400">
                   ×
                 </span>
               </button>
@@ -618,7 +618,7 @@ export default function DailyTrend({ threshold }: { threshold: number }) {
               lines={chart.lines}
               bars={chart.bars}
               scale={scale}
-              unit={chosen.length ? '篇／次' : '配對／篇'}
+              unit={chosen.length ? '篇／次' : '組／次'}
               label={
                 chosen.length
                   ? `已勾選 ${chosen.length} 家媒體每日較早刊登、較晚刊登、同署名跨站、採用／引用他媒與比對篇數`

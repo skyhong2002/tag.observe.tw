@@ -56,7 +56,7 @@ export function LabelToggle({ def, on, onToggle }: { def: Pick<Definition, 'key'
       onClick={onToggle}
       className={`min-h-9 rounded-full border px-3 text-sm transition-colors ${
         on
-          ? `${tone[def.key] ?? 'border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-400 dark:bg-brand-950 dark:text-brand-200'} font-medium`
+          ? `${tone[def.key] ?? 'border-brand-700 bg-brand-700 text-white'} font-medium`
           : 'border-dashed border-zinc-300 text-zinc-500 hover:border-zinc-500 dark:border-zinc-700 dark:text-zinc-400'
       }`}
     >

@@ -7,15 +7,15 @@ const ENTRIES = [
   { href: '/event/', label: '事件表', note: '各家媒體正在報導的事件' },
   { href: '/ranking/', label: '關鍵字排行', note: '每小時升溫的新聞關鍵字' },
   { href: '/topic/', label: '議題表', note: '媒體持續更新的議題' },
-  { href: '/feature/', label: '專題', note: '媒體一次性的新聞包' },
+  { href: '/feature/', label: '專題', note: '媒體針對特定主題製作的系列報導' },
 ];
 
 /** Body of the 404 page, shared by the root and (site) not-found files. */
 export default function NotFoundContent() {
   return (
-    <div className="mx-auto max-w-2xl space-y-6 py-6">
+    <div className="task-panel space-y-6">
       <div className="space-y-2">
-        <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">404</p>
+        <p className="text-sm font-medium text-brand-700 dark:text-brand-400">404</p>
         <h1 className="text-2xl font-semibold tracking-tight">找不到這個頁面</h1>
         <p className="text-zinc-600 dark:text-zinc-400">網址可能打錯了，或這個頁面已經不存在。可以搜尋新聞，或從下面的入口繼續瀏覽。</p>
       </div>
@@ -33,7 +33,7 @@ export default function NotFoundContent() {
           搜尋
         </button>
       </form>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ENTRIES.map(({ href, label, note }) => (
           <li key={href}>
             <Link

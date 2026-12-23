@@ -135,7 +135,7 @@ function Endpoint({
   return (
     <section id={endpointAnchor(method, path)} className="scroll-mt-24 border-t border-zinc-300 pt-5 dark:border-zinc-800">
       <h3 className="flex flex-wrap items-baseline gap-2 font-mono text-[15px]">
-        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
+        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-semibold text-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-300">
           {method}
         </span>
         <span className="break-words font-semibold">

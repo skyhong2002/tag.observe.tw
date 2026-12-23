@@ -96,10 +96,10 @@ export default function ErrorState({
       </div>
     );
   return (
-    <div role="alert" className="max-w-2xl space-y-5 py-6">
+    <div role="alert" className="task-panel space-y-5">
       {robots}
       <div className="space-y-2">
-        <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">暫時無法取得資料</p>
+        <p className="text-sm font-medium text-brand-700 dark:text-brand-400">暫時無法取得資料</p>
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         <p className="text-zinc-600 dark:text-zinc-400">{why}</p>
       </div>

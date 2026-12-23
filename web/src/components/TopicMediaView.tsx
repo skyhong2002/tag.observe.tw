@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import Breadcrumb from '@/components/Breadcrumb';
 import MediaIcon from '@/components/MediaIcon';
 import MethodLink from '@/components/MethodLink';
 import SourceLink from '@/components/SourceLink';
@@ -61,15 +62,7 @@ export default async function TopicMediaView({ media, kind }: { media: string; k
   );
   return (
     <div className="space-y-5">
-      <nav aria-label="breadcrumb" className="text-sm text-zinc-600 dark:text-zinc-400">
-        <Link href={base} className="hover:underline">
-          {kind === 'feature' ? '專題' : '議題表'}
-        </Link>
-        <span aria-hidden="true" className="mx-2 text-zinc-400 dark:text-zinc-500">
-          /
-        </span>
-        {data.title}
-      </nav>
+      <Breadcrumb items={[{ href: base, label: kind === 'feature' ? '專題' : '議題表' }]} current={data.title} />
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
           <MediaIcon media={data.media} title={data.title} size={24} />

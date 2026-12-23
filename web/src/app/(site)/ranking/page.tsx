@@ -5,6 +5,7 @@ import LoadFailure from '@/components/LoadFailure';
 import MediaIcons from '@/components/MediaIcons';
 import MethodLink from '@/components/MethodLink';
 import PendingLabel from '@/components/PendingLabel';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import RankingWordCloud from '@/components/RankingWordCloud';
 import { TabRow } from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
@@ -54,7 +55,7 @@ const COLS: Col[] = ['tag', 'burst', 'growth', 'change', 'score', 'count', 'tren
 const RELATED_SHOWN = 5;
 const CLOUD_WORDS = 500;
 /** Category chips that lead the row, last first (indexOf -1 keeps the API's order for the rest). */
-const FRONT = ['green', 'blue', 'all'];
+const FRONT = new Map(['all', 'green', 'blue'].map((key, index) => [key, index]));
 // The cloud draws the top of that list: enough to show the shape of the day; more only shrank the type below reading size.
 const CLOUD_SHOWN = 120;
 
@@ -163,30 +164,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   );
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{emerging ? '正在發酵的新聞關鍵字' : '新聞關鍵字排行榜'}</h1>
-          {ranking && (
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              {taipeiHour(ranking.snapshot.hourStart)} 時段 · {current?.label}{' '}
-              {ranking.snapshot.mediaCount ? `${ranking.snapshot.mediaCount} 家媒體 · ` : ''}
-              {ranking.snapshot.articleCount !== null ? `${ranking.snapshot.articleCount.toLocaleString()} 篇 · ` : ''}更新於{' '}
-              {taipei(ranking.snapshot.computedAt)}
-            </p>
-          )}
-        </div>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          {/* The same keywords by what they are: people, places, subjects. */}
-          <Link
-            href="/group/"
-            className="inline-flex items-center text-brand-700 hover:underline pointer-coarse:min-h-11 dark:text-brand-400"
-          >
-            依標籤群組看 →
-          </Link>
-          <MethodLink />
-        </p>
-      </div>
+    <div className="space-y-3 sm:space-y-5">
       <TabRow
         label="排行模式"
         scroll={false}
@@ -204,6 +182,34 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           { href: '/ranking/new/', label: '新出現' },
         ]}
       />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{emerging ? '正在發酵的新聞關鍵字' : '新聞關鍵字排行榜'}</h1>
+          {ranking && (
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+              {taipeiHour(ranking.snapshot.hourStart)} 時段 · {current?.label} ·
+              {ranking.snapshot.mediaCount ? `${ranking.snapshot.mediaCount} 家 · ` : ''}
+              {ranking.snapshot.articleCount !== null ? `${ranking.snapshot.articleCount.toLocaleString()} 篇 · ` : ''}更新於{' '}
+              {taipei(ranking.snapshot.computedAt)}
+            </p>
+          )}
+        </div>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          {/* The same keywords by what they are: people, places, subjects. */}
+          <Link
+            href="/group/"
+            className="inline-flex items-center text-brand-700 hover:underline pointer-coarse:min-h-11 dark:text-brand-400"
+          >
+            依標籤群組看 →
+          </Link>
+          {ranking?.snapshot.available && (
+            <a href="#ranking-table" className="inline-flex items-center text-brand-700 hover:underline dark:text-brand-400">
+              跳到排行表 ↓
+            </a>
+          )}
+          <MethodLink />
+        </p>
+      </div>
       <FilterChips
         label="跨媒體門檻"
         showLabel
@@ -220,7 +226,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         label="媒體分類"
         // The two camp lists right after 所有媒體: on a phone the row scrolls, and they are what most readers compare.
         items={[...categoryRankings]
-          .sort((a, b) => FRONT.indexOf(b.key) - FRONT.indexOf(a.key))
+          .sort((a, b) => (FRONT.get(a.key) ?? FRONT.size) - (FRONT.get(b.key) ?? FRONT.size))
           .map((c) => ({
             href: link({ category: c.key, limit: undefined }),
             label: c.label,
@@ -229,24 +235,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           }))}
       />
       {cloud && (
-        <RankingWordCloud
-          mode={emerging ? 'growth' : 'score'}
-          terms={cloud.entries.slice(0, CLOUD_SHOWN).map((e) => ({
-            tag: e.tag,
-            score: e.normalized,
-            burst: e.burst,
-            growth: e.signals?.growth ?? null,
-            count: e.count,
-            media: Object.keys(e.media).length,
-            isNew: e.new,
-          }))}
-        />
+        <PhoneDisclosure tablet label="查看關鍵字雲">
+          <RankingWordCloud
+            mode={emerging ? 'growth' : 'score'}
+            terms={cloud.entries.slice(0, CLOUD_SHOWN).map((e) => ({
+              tag: e.tag,
+              score: e.normalized,
+              burst: e.burst,
+              growth: e.signals?.growth ?? null,
+              count: e.count,
+              media: Object.keys(e.media).length,
+              isNew: e.new,
+            }))}
+          />
+        </PhoneDisclosure>
       )}
       {ranking?.snapshot.available && (
-        <div className="space-y-1">
+        <div id="ranking-table" className="scroll-mt-20 space-y-1">
           <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
             符合條件 {ranking.matchedCount ?? ranking.entries.length} 個關鍵字
-            {emerging && !!ranking.unknownGrowthCount && ` · ${ranking.unknownGrowthCount} 個因歷史不足，暫不列入升溫榜`}
+            {emerging && !!ranking.unknownGrowthCount && ` · ${ranking.unknownGrowthCount} 個因缺少過往資料，暫不列入升溫榜`}
           </p>
           {/* The figures in plain words, next to the table; the full definitions stay in 資料來源與計算方式. */}
           <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
@@ -391,8 +399,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                         <span className="text-zinc-600 dark:text-zinc-400">—</span>
                       )}
                     </td>
-                    <td className={`max-w-0 ${table.cell}`}>
-                      <MediaIcons media={e.media} info={media} />
+                    <td className={`min-w-[14rem] ${table.cell}`}>
+                      <MediaIcons tag={e.tag} media={e.media} info={media} />
                     </td>
                     <td className={`hidden 2xl:table-cell whitespace-nowrap ${table.cell}`}>
                       {e.drafts?.articles ? (
@@ -523,21 +531,21 @@ function ArchiveCells({ entry: e }: { entry: RankingEntry }) {
           a ? `現存收錄中第一篇帶這個關鍵字的報導刊登於 ${taipeiDate(a.firstAt)} ${taipeiClock(a.firstAt)}（台北時間）` : '尚未算出全部歷史'
         }
       >
-        {a ? taipeiDate(a.firstAt) : <span className="text-zinc-400">—</span>}
+        {a ? taipeiDate(a.firstAt) : <span className="text-zinc-600 dark:text-zinc-400">—</span>}
       </td>
       <td
         className={`whitespace-nowrap tabular-nums ${table.cell}`}
         title={
           a?.peakDay
-            ? `全部歷史中報導最多的一天（台北時間）：${a.peakDay}，${a.peakCount} 篇`
+            ? `全部歷史中報導最多的一天（台北時間）：${taipeiDate(a.peakDay)}，${a.peakCount} 篇`
             : e.charted
-              ? `全部歷史尚未算好。這是 2026-09-28 起本分類 24 小時篇數最多的時段：${taipeiHour(e.charted.maxHour)}，${e.charted.maxCount} 篇`
+              ? `全部歷史尚未算好。這是 2026/09/28 起本分類 24 小時篇數最多的時段：${taipeiHour(e.charted.maxHour)}，${e.charted.maxCount} 篇`
               : '尚未算出全部歷史'
         }
       >
         {a?.peakDay ? (
           <>
-            {a.peakDay}
+            {taipeiDate(a.peakDay)}
             <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{a.peakCount} 篇</span>
           </>
         ) : e.charted ? (
@@ -546,7 +554,7 @@ function ArchiveCells({ entry: e }: { entry: RankingEntry }) {
             <span className="ml-1.5 text-xs">9/28 起</span>
           </span>
         ) : (
-          <span className="text-zinc-400">—</span>
+          <span className="text-zinc-600 dark:text-zinc-400">—</span>
         )}
       </td>
     </>

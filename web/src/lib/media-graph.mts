@@ -254,9 +254,9 @@ export function mediaGraphPositions(
   // but every logo still gets its complete square footprint plus a clear gap.
   const footprints = visible.map((node) => {
     const size = sizes.get(node.id)!;
-    const font = small ? 9 : 11;
+    const font = 12;
     const textWidth = Math.min(
-      small ? 70 : 100,
+      small ? 88 : 100,
       [...node.name].reduce((sum, char) => sum + (/[^\x00-\xff]/.test(char) ? font : font * 0.65), 0),
     );
     return { id: node.id, size, width: Math.max(size, textWidth) + 10, height: size + font + 17 };
@@ -372,7 +372,7 @@ export function mediaVisibleLabels(
   zoom = 1,
 ) {
   const byId = new Map(positions.map((p) => [p.id, p]));
-  const font = width < 600 ? 9 : 11;
+  const font = 12;
   const logos = positions.map((p) => {
     const half = sizes.get(p.id)! / 2 + 2;
     return { left: p.x * zoom - half, right: p.x * zoom + half, top: p.y * zoom - half, bottom: p.y * zoom + half };
@@ -384,7 +384,7 @@ export function mediaVisibleLabels(
   for (const node of [...nodes].sort((a, b) => sizes.get(b.id)! - sizes.get(a.id)! || a.id.localeCompare(b.id))) {
     const p = byId.get(node.id)!;
     const labelWidth = Math.min(
-      width < 600 ? 70 : 100,
+      width < 600 ? 88 : 100,
       [...node.name].reduce((sum, char) => sum + (/[^\x00-\xff]/.test(char) ? font : font * 0.65), 0),
     );
     const top = p.y * zoom + sizes.get(node.id)! / 2 + 7;

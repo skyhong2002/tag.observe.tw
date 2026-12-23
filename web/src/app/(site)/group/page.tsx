@@ -19,11 +19,7 @@ function Change({ recent, previous }: { recent: number; previous: number }) {
   const d = recent - previous;
   if (!previous) return <span className="text-zinc-600 dark:text-zinc-400">新</span>;
   return (
-    <span
-      className={
-        d > 0 ? 'text-red-700 dark:text-red-400' : d < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-600 dark:text-zinc-400'
-      }
-    >
+    <span className={d > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-zinc-600 dark:text-zinc-400'}>
       {d > 0 ? '▲' : d < 0 ? '▼' : '–'}
       {d ? n(Math.abs(d)) : ''}
     </span>

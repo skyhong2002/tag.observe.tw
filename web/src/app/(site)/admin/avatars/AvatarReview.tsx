@@ -104,7 +104,7 @@ function Review() {
               setOnly('');
               window.history.replaceState(null, '', window.location.pathname);
             }}
-            className={`min-h-9 rounded-full px-3 ${key === status && !only ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-700'}`}
+            className={`min-h-9 rounded-full px-3 ${key === status && !only ? 'border-brand-700 bg-brand-700 text-white' : 'border border-zinc-300 dark:border-zinc-700'}`}
           >
             {label}
             <span className="ml-1 tabular-nums opacity-70">{page?.counts[key] ?? 0}</span>

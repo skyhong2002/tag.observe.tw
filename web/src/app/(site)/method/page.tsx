@@ -111,7 +111,7 @@ const GROUPS: Array<{ id: string; title: string; pages?: Array<[string, string]>
     id: 'media',
     title: '媒體',
     pages: [
-      ['/media/', '收錄概況'],
+      ['/media/', '媒體收錄概況'],
       ['/media/traffic/', '流量與排名'],
       ['/crawlers/', '資料蒐集'],
       ['/crawlers/traffic/', '流量資料蒐集'],

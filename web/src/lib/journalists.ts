@@ -65,7 +65,7 @@ export interface JournalistDetail {
 }
 
 export const INDEX_HOURS = [24, 48, 72, 168] as const;
-export const DETAIL_HOURS = [24, 72, 168, 720] as const;
+export const DETAIL_HOURS = [...INDEX_HOURS, 720] as const;
 export const journalistHref = (name: string) => `/journalist/${encodeURIComponent(name)}/`;
 
 export async function fetchJournalists(hours: number, threshold = 0.65, limit = 3000): Promise<JournalistIndex | null> {

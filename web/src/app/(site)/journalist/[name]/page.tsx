@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AuthorCredits from '@/components/AuthorCredits';
+import Breadcrumb from '@/components/Breadcrumb';
 import FilterChips from '@/components/FilterChips';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaSidebar from '@/components/MediaSidebar';
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
 function PairRow({ pair }: { pair: JournalistPair }) {
   const other = readingTitle(pair.other.title);
   // Read every difference against this journalist's own story in the card heading:
-  // red is only in the own story, green only in the other one. Order of
+  // red is only in the own story, violet only in the other one. Order of
   // publication stays in the relation label, not in the colours.
   const flip = pair.diff?.earlier === 'other';
   const title = pair.diff?.title && (flip ? invertSegments(pair.diff.title) : pair.diff.title);
@@ -82,6 +83,7 @@ function PairRow({ pair }: { pair: JournalistPair }) {
           </Link>
         </p>
       )}
+      <SourceLink url={pair.other.url} showUrl />
       {body ? (
         <BodyChanges diff={body} label="內文與本篇不同" removed="本篇有、對方無" added="對方多" />
       ) : (
@@ -137,6 +139,7 @@ function SimilarSection({ data, all, allHref }: { data: JournalistDetail; all: b
                   {clipHeadline(headline.title)}
                 </Link>
               </h3>
+              <SourceLink url={own.url} showUrl />
               <ul className="mt-1 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
                 {pairs.map((pair) => (
                   <PairRow key={`${pair.own.id}-${pair.other.id}`} pair={pair} />
@@ -187,15 +190,7 @@ export default async function JournalistPage({
   ];
   return (
     <div className="pb-4">
-      <nav aria-label="麵包屑" className="mb-3 text-xs text-zinc-600 dark:text-zinc-400">
-        <Link href="/byline/?kind=person" className="hover:text-brand-700 dark:hover:text-brand-400">
-          署名
-        </Link>
-        <span className="mx-2" aria-hidden="true">
-          /
-        </span>
-        {data.name}
-      </nav>
+      <Breadcrumb className="mb-3" items={[{ href: '/byline/?kind=person', label: '署名' }]} current={data.name} />
       <header className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-zinc-300 pb-4 dark:border-zinc-700">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
@@ -345,7 +340,7 @@ export default async function JournalistPage({
                         </a>
                       )}
                       {!article.compared && readable && <span>未納入比對</span>}
-                      <SourceLink url={article.url} className="!min-h-5 !text-xs" />
+                      <SourceLink url={article.url} showUrl />
                     </div>
                   </li>
                 );

@@ -21,6 +21,7 @@ import { eventContinuations } from '@/lib/event-continuations.mts';
 import { eventThreadCover, eventThreadHeadline, eventThreadLead } from '@/lib/event-presentation.mts';
 import {
   bestRank,
+  CAMP_ORDER,
   type Camp,
   type CoverageOutlet,
   dailySeries,
@@ -223,7 +224,7 @@ export default async function EventThreadPage({
   const loose = flattenArticles(fringe, order);
   // The headline's own report already sits at the top of the page.
   const leads = leadStories(core.map((o) => ({ ...o, articles: o.articles.filter((a) => a.id !== lead?.id) })));
-  const breaking = firstReports(core);
+  const breaking = firstReports(core).sort((a, b) => CAMP_ORDER.indexOf(a.camp) - CAMP_ORDER.indexOf(b.camp));
   const campCount = (camp: Camp, by: 'outlets' | 'articles') => cov?.camps.find((c) => c.camp === camp)?.[by] ?? 0;
   const blindspotText =
     cov && cov.blindspot.length > 0 ? `${cov.blindspot.map((c) => `${CAMP_LABEL[c]}傾向媒體`).join('與')}在這段期間沒有相關報導` : null;
@@ -317,7 +318,7 @@ export default async function EventThreadPage({
                 {leadReport && <span className="tabular-nums">{taipei(leadReport.publishedAt)}</span>}
               </p>
               {/* The article page only keeps an excerpt; the full text is on the outlet's site. */}
-              <SourceLink url={lead.url} label="原站全文" showUrl className="!min-h-5" />
+              <SourceLink url={lead.url} label="原站全文" showUrl />
             </div>
           )}
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -490,12 +491,10 @@ export default async function EventThreadPage({
         {cov && cov.articles > 0 && (
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-zinc-300 bg-white p-4 text-sm md:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="space-y-1.5">
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">依媒體家數</p>
               <FullBar c={asEventCoverage(cov, 'outlets')} />
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">依報導篇數</p>
-              <FullBar c={asEventCoverage(cov, 'articles')} />
+              <FullBar c={asEventCoverage(cov, 'articles')} unit="篇" />
             </div>
             {breaking.length > 0 && (
               <div className="md:col-span-2">
@@ -637,7 +636,7 @@ export default async function EventThreadPage({
                   <Link href={articleHref(n)} className="line-clamp-2 font-medium hover:underline">
                     {n.title}
                   </Link>
-                  <SourceLink url={n.url} showUrl className="!min-h-5" />
+                  <SourceLink url={n.url} showUrl />
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">{n.media}</p>
                 </div>
               </li>

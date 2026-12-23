@@ -47,7 +47,7 @@ export default function WritingList({ articles, evidence = true }: { articles: W
                 </span>
               )}
               {!evidence && a.titleTags.map((t) => <span key={t}>{TITLE_TAG_LABEL[t].label}</span>)}
-              <SourceLink url={a.url} showUrl className="!min-h-5 !text-xs" />
+              <SourceLink url={a.url} showUrl />
             </div>
             {evidence && a.evidence && (
               <p className="mt-1 break-words text-xs leading-5 text-zinc-600 dark:text-zinc-400">

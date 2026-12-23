@@ -6,7 +6,7 @@ import { API_ORIGIN } from '@/lib/api';
 import { pageMetadata } from '@/lib/seo.mts';
 import { table } from '@/lib/table-styles';
 
-export const metadata = pageMetadata('/api/status/', 'API 狀態', '查看公開 API 與 Nearline 的可用狀態及各端點用途。');
+export const metadata = pageMetadata('/api/status/', 'API 狀態', '查看公開 API 和封存資料服務的可用狀態及各端點用途。');
 
 interface ApiStatus {
   status: 'ok' | 'degraded';
@@ -39,7 +39,9 @@ export default async function ApiStatusPage() {
       <SectionTabs here="/api/status/" />
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">API 狀態</h1>
-        <p className="text-zinc-700 dark:text-zinc-300">{data?.description ?? '查看公開 API 與 Nearline 的可用狀態及各端點用途。'}</p>
+        <p className="text-zinc-700 dark:text-zinc-300">
+          {data?.description.replaceAll(/nearline/gi, '封存資料查詢與取回服務') ?? '查看公開 API 和封存資料服務的可用狀態及各端點用途。'}
+        </p>
         <div className="flex flex-wrap gap-2 pt-1 text-sm">
           <a href="/api/v1/openapi.json" className={pillClass}>
             OpenAPI 3.1 規格
@@ -57,24 +59,28 @@ export default async function ApiStatusPage() {
               服務狀態
             </h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              {data.status === 'ok' ? 'API 與 Nearline 目前皆可使用。' : '部分服務目前無法使用。'}
+              {data.status === 'ok' ? '公開 API 和封存資料服務目前皆可使用。' : '部分服務目前無法使用。'}
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {data.services.map((service) => (
                 <div key={service.name} className="rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-semibold">{service.name}</h3>
+                    <h3 className="font-semibold">
+                      {service.name.toLowerCase() === 'nearline' ? '封存資料查詢與取回（Nearline）' : service.name}
+                    </h3>
                     <span
                       className={
                         service.status === 'ok'
-                          ? 'rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+                          ? 'rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-300'
                           : 'rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/50 dark:text-amber-300'
                       }
                     >
                       {service.status === 'ok' ? '正常' : '無法使用'}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{service.description}</p>
+                  <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+                    {service.description.replaceAll(/nearline/gi, '封存資料查詢與取回服務')}
+                  </p>
                 </div>
               ))}
             </div>

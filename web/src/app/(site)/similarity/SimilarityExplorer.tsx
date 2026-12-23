@@ -11,6 +11,7 @@ import MediaGraphLoading from '@/components/MediaGraphLoading';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
 import OutletPicker from '@/components/OutletPicker';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
 import TabButtons from '@/components/TabButtons';
@@ -271,7 +272,7 @@ function PeriodControls({ data }: { data: SimilarityData }) {
             setPeriod(event.target.value);
             if (event.target.value !== 'range') go({ hours: Number(event.target.value) }, data.threshold);
           }}
-          className={`${inlineControl} w-36`}
+          className={`${inlineControl} max-sm:w-32 w-36`}
         >
           {PERIOD_HOURS.map((hours) => (
             <option key={hours} value={hours}>
@@ -334,13 +335,13 @@ function Popover({ label, active = false, children }: { label: string; active?: 
     };
   }, []);
   return (
-    <details ref={ref} className="relative">
+    <details ref={ref} className="sm:relative">
       <summary
         className={`${inlineControl} flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden ${active ? 'border-brand-600 text-brand-800 dark:border-brand-500 dark:text-brand-300' : ''}`}
       >
         {label} <span aria-hidden="true">▾</span>
       </summary>
-      <div className="absolute left-0 z-20 mt-1 w-72 space-y-3 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+      <div className="absolute left-0 max-sm:left-2 z-20 mt-1 w-72 space-y-3 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
         {children}
       </div>
     </details>
@@ -428,7 +429,15 @@ export default function SimilarityExplorer({
     : linkedNode && data.nodes.some((node) => node.id === linkedNode)
       ? { node: linkedNode }
       : null;
-  const initialFilters: GraphFilters = { limit: state.limit, camp: state.camp, tag: state.tag };
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const query = matchMedia('(width < 40rem)');
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  const initialFilters: GraphFilters = { limit: phone && !searchParams.has('limit') ? 10 : state.limit, camp: state.camp, tag: state.tag };
   const inScope = filterGraphMedia(data.nodes, data.edges, camps, tags, initialFilters).nodes;
   const linkedIds = linkedEdge ? [linkedEdge.source, linkedEdge.target] : linkedNode ? [linkedNode] : [];
   const filters: GraphFilters = linkedIds.some((id) => !inScope.some((node) => node.id === id))
@@ -628,7 +637,7 @@ export default function SimilarityExplorer({
       data-fullscreen={fullscreen}
       className={fullscreen ? 'fixed inset-0 z-50 h-dvh w-full overflow-hidden bg-white dark:bg-zinc-950' : 'space-y-6'}
     >
-      <div className={`flex min-h-[420px] flex-col gap-3 ${fullscreen ? 'h-full' : 'h-[calc(100svh-112px)]'}`}>
+      <div className={`flex min-h-[420px] flex-col gap-3 ${fullscreen ? 'h-full' : 'sm:h-[calc(100svh-112px)] max-sm:min-h-[57rem]'}`}>
         {!fullscreen && (
           <header className="shrink-0 space-y-3">
             <SectionTabs
@@ -641,7 +650,7 @@ export default function SimilarityExplorer({
             <div>
               <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">媒體關係圖</h1>
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                {periodLabel(data)} · {nodes.length}／{graph.available} 家媒體 · {number(data.index.analyzed)} 篇全部比對
+                {periodLabel(data)} · 圖上 {nodes.length} 家／共 {graph.available} 家 · {number(data.index.analyzed)} 篇全部比對
               </p>
             </div>
           </header>
@@ -653,11 +662,11 @@ export default function SimilarityExplorer({
           {!fullscreen && (
             <fieldset
               aria-label="圖表篩選"
-              className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-100 px-3 py-2 text-xs dark:border-zinc-800"
+              className="relative flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-100 px-3 py-2 text-xs dark:border-zinc-800"
             >
               <PeriodControls data={data} />
               <label className="flex items-center gap-2">
-                <span className="shrink-0">{filters.tag ? '分類媒體數' : '顯示媒體數'}</span>
+                <span className="shrink-0 max-sm:sr-only">{filters.tag ? '分類媒體數' : '顯示媒體數'}</span>
                 <select
                   value={filters.limit}
                   onChange={(event) => updateFilters({ limit: Number(event.target.value) })}
@@ -686,9 +695,9 @@ export default function SimilarityExplorer({
                   </select>
                 </label>
                 <label className="block">
-                  媒體 tag
+                  媒體標籤
                   <select value={filters.tag} onChange={(event) => updateFilters({ tag: event.target.value })} className={control}>
-                    <option value="">全部 tag</option>
+                    <option value="">全部標籤</option>
                     {availableTags.map((tag) => (
                       <option key={tag.id} value={tag.id}>
                         {tag.label}
@@ -741,7 +750,10 @@ export default function SimilarityExplorer({
               </div>
             </div>
           )}
-          <div className="relative min-h-0 flex-1" data-testid="media-graph-frame">
+          <div
+            className={`relative min-h-0 flex-1 ${fullscreen ? '' : 'max-sm:h-[25rem] max-sm:flex-none'}`}
+            data-testid="media-graph-frame"
+          >
             <SimilarityGraph
               nodes={nodes}
               edges={edges}
@@ -758,9 +770,9 @@ export default function SimilarityExplorer({
           {!fullscreen && (
             <div className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-zinc-100 px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400 dark:border-zinc-800 sm:min-h-12">
               <p>
-                <span className="text-orange-600 dark:text-orange-400">未辨識稿源：較早 → 較晚</span>
-                <span className="ml-3 text-violet-600 dark:text-violet-400">引用：來源 → 引用方</span>
-                <span className="ml-3 text-teal-600 dark:text-teal-400">同署名跨站：無箭頭</span>
+                <span className="text-orange-700 dark:text-orange-400">未辨識稿源：較早 → 較晚</span>
+                <span className="ml-3 text-violet-700 dark:text-violet-400">引用：來源 → 引用方</span>
+                <span className="ml-3 text-rose-700 dark:text-rose-400">同署名跨站：無箭頭</span>
                 <span className="ml-3">橘色僅表示刊登先後；時間未明、共同引用第三方無箭頭</span>
                 <span className="ml-3">
                   {selection
@@ -774,7 +786,7 @@ export default function SimilarityExplorer({
                     清除選取
                   </button>
                 )}
-                <span>移入預覽 · 點選固定 · 下方瀏覽文章</span>
+                <span>{phone ? '點一下固定媒體' : '移入預覽 · 點選固定'} · 下方瀏覽文章</span>
               </div>
             </div>
           )}
@@ -820,91 +832,101 @@ export default function SimilarityExplorer({
           )}
           {view === 'evidence' && (
             <>
-              <div className="flex flex-wrap items-end gap-3">
-                <label htmlFor="similarity-media" className="block min-w-40 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
-                  媒體
-                  <OutletPicker
-                    id="similarity-media"
-                    placeholder="圖上全部媒體"
-                    unit="篇"
-                    value={selection && 'node' in selection ? selection.node : selection ? '__edge__' : ''}
-                    outlets={[
-                      // A pair picked on the graph stays listed so the box can show it.
-                      ...(selection && 'edge' in selection ? [{ media: '__edge__', name: selectedTitle ?? '', noIcon: true }] : []),
-                      ...graph.nodes.map((node) => ({ media: node.id, name: node.name, count: node.articles, noIcon: node.external })),
-                    ]}
-                    onChange={(value) => {
-                      if (value !== '__edge__') select(value ? { node: value } : null);
-                    }}
-                    className={`${control} text-zinc-900 dark:text-zinc-100`}
-                  />
-                </label>
-                <label className="block min-w-40 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
-                  關係
-                  {/* One menu for the relation type and, for similar text, the source clue. */}
-                  <select
-                    value={mode === 'similarity' && relationFilter !== 'all' ? `similarity:${relationFilter}` : mode}
-                    onChange={(event) => {
-                      const [nextMode, nextRelation] = event.target.value.split(':');
-                      updateUrl({ mode: nextMode, relation: nextRelation, page: undefined });
-                    }}
-                    className={`${control} text-zinc-900 dark:text-zinc-100`}
-                  >
-                    <option value="all">全部關係</option>
-                    <option value="similarity">內文相似：全部</option>
-                    <option value="similarity:same-byline">內文相似：同署名跨站</option>
-                    <option value="similarity:attributed">內文相似：已註明來源</option>
-                    <option value="similarity:unattributed">內文相似：未辨識稿源</option>
-                    <option value="citation">{ATTRIBUTION_RELATION_LABEL}</option>
-                  </select>
-                </label>
-                {mode !== 'similarity' && selection && 'node' in selection && (
-                  <label className="block min-w-40 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
-                    方向
-                    <select
-                      value={direction}
-                      onChange={(event) => setDirection(event.target.value as CitationDirection)}
-                      className={`${control} text-zinc-900 dark:text-zinc-100`}
+              <PhoneDisclosure
+                label={`篩選（${Number(!!selection) + Number(mode !== 'all') + Number(relationFilter !== 'all') + Number(!!query) + moreFilterCount(state)}）`}
+              >
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label
+                      htmlFor="similarity-media"
+                      className="block min-w-36 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56"
                     >
-                      <option value="all">雙向</option>
-                      <option value="outgoing">{selectedTitle} 採用／引用誰</option>
-                      <option value="incoming">誰採用／引用 {selectedTitle}</option>
-                    </select>
-                  </label>
-                )}
-                <label htmlFor="similarity-q" className="block min-w-48 flex-[2] text-xs text-zinc-600 dark:text-zinc-400">
-                  搜尋
-                  <FilterSuggestInput
-                    id="similarity-q"
-                    type="search"
-                    value={query}
-                    items={graph.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id, hint: '媒體' }))}
-                    onValueChange={setQuery}
-                    className={`${control} text-zinc-900 dark:text-zinc-100`}
-                    placeholder="標題、媒體、作者或共同段落"
-                  />
-                </label>
-                {(selection || mode !== 'all' || relationFilter !== 'all' || query || moreFilterCount(state) > 0) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      updateUrl({
-                        ...selectionPatch(null),
-                        mode: 'all',
-                        relation: undefined,
-                        direction: 'all',
-                        q: undefined,
-                        page: undefined,
-                        ...clearMoreFilters,
-                      });
-                    }}
-                    className={`${linkStyle} pb-2 text-sm underline`}
-                  >
-                    清除篩選
-                  </button>
-                )}
-              </div>
-              <EvidenceMoreFilters state={state} threshold={data.threshold} onChange={(patch) => updateUrl(patch)} />
+                      媒體
+                      <OutletPicker
+                        id="similarity-media"
+                        placeholder="圖上全部媒體"
+                        unit="篇"
+                        value={selection && 'node' in selection ? selection.node : selection ? '__edge__' : ''}
+                        outlets={[
+                          // A pair picked on the graph stays listed so the box can show it.
+                          ...(selection && 'edge' in selection ? [{ media: '__edge__', name: selectedTitle ?? '', noIcon: true }] : []),
+                          ...graph.nodes.map((node) => ({ media: node.id, name: node.name, count: node.articles, noIcon: node.external })),
+                        ]}
+                        onChange={(value) => {
+                          if (value !== '__edge__') select(value ? { node: value } : null);
+                        }}
+                        className={`${control} text-zinc-900 dark:text-zinc-100`}
+                      />
+                    </label>
+                    <label className="block min-w-36 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
+                      關係
+                      {/* One menu for the relation type and, for similar text, the source clue. */}
+                      <select
+                        value={mode === 'similarity' && relationFilter !== 'all' ? `similarity:${relationFilter}` : mode}
+                        onChange={(event) => {
+                          const [nextMode, nextRelation] = event.target.value.split(':');
+                          updateUrl({ mode: nextMode, relation: nextRelation, page: undefined });
+                        }}
+                        className={`${control} text-zinc-900 dark:text-zinc-100`}
+                      >
+                        <option value="all">全部關係</option>
+                        <option value="similarity">內文相似：全部</option>
+                        <option value="similarity:same-byline">內文相似：同署名跨站</option>
+                        <option value="similarity:attributed">內文相似：已註明來源</option>
+                        <option value="similarity:unattributed">內文相似：未辨識稿源</option>
+                        <option value="citation">{ATTRIBUTION_RELATION_LABEL}</option>
+                      </select>
+                    </label>
+                    {mode !== 'similarity' && selection && 'node' in selection && (
+                      <label className="block min-w-36 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
+                        方向
+                        <select
+                          value={direction}
+                          onChange={(event) => setDirection(event.target.value as CitationDirection)}
+                          className={`${control} text-zinc-900 dark:text-zinc-100`}
+                        >
+                          <option value="all">雙向</option>
+                          <option value="outgoing">{selectedTitle} 採用／引用誰</option>
+                          <option value="incoming">誰採用／引用 {selectedTitle}</option>
+                        </select>
+                      </label>
+                    )}
+                    <label htmlFor="similarity-q" className="block min-w-48 flex-[2] text-xs text-zinc-600 dark:text-zinc-400">
+                      搜尋
+                      <FilterSuggestInput
+                        id="similarity-q"
+                        type="search"
+                        value={query}
+                        items={graph.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id, hint: '媒體' }))}
+                        onValueChange={setQuery}
+                        className={`${control} text-zinc-900 dark:text-zinc-100`}
+                        placeholder="標題、媒體、作者或共同段落"
+                      />
+                    </label>
+                    {(selection || mode !== 'all' || relationFilter !== 'all' || query || moreFilterCount(state) > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateUrl({
+                            ...selectionPatch(null),
+                            mode: 'all',
+                            relation: undefined,
+                            direction: 'all',
+                            q: undefined,
+                            page: undefined,
+                            ...clearMoreFilters,
+                          });
+                        }}
+                        className={`${linkStyle} pb-2 text-sm underline`}
+                      >
+                        清除篩選
+                      </button>
+                    )}
+                  </div>
+
+                  <EvidenceMoreFilters state={state} threshold={data.threshold} onChange={(patch) => updateUrl(patch)} />
+                </div>
+              </PhoneDisclosure>
               {selection && 'node' in selection && (
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs leading-6 text-zinc-600 dark:text-zinc-400">
                   <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{selectedTitle}</span>

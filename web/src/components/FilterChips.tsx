@@ -3,7 +3,7 @@ import RowScrollHint from './RowScrollHint';
 
 /** One filter chip; `muted` greys out a choice that has little or no data. */
 export const filterChipClass = (current: boolean, muted = false) =>
-  `inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+  `inline-flex min-h-8 min-w-11 justify-center items-center whitespace-nowrap rounded-full px-2.5 sm:px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
     current
       ? 'bg-brand-700 text-white'
       : `bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 ${muted ? 'text-zinc-600 dark:text-zinc-400' : 'text-zinc-700 dark:text-zinc-300'}`
@@ -31,7 +31,7 @@ export default function FilterChips({
   className?: string;
 }) {
   const phoneRow = scrollOnPhone
-    ? 'max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-3.5rem),transparent_calc(100%-0.5rem))] [scrollbar-width:none]'
+    ? 'max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 [scrollbar-width:none]'
     : '';
   const row = (
     <nav aria-label={label} className={`${filterRowClass} ${phoneRow} ${scrollOnPhone ? '' : className}`}>
@@ -52,5 +52,9 @@ export default function FilterChips({
   );
   if (!scrollOnPhone) return row;
   // On a phone the faded edge alone did not read as "more to the right": an arrow sits over it while it does.
-  return <RowScrollHint className={className}>{row}</RowScrollHint>;
+  return (
+    <RowScrollHint key={items.find((i) => i.current)?.href} className={className}>
+      {row}
+    </RowScrollHint>
+  );
 }

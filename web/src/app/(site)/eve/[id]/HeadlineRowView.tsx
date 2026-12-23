@@ -64,7 +64,7 @@ export default function HeadlineRowView({
               {!time && <span className="tabular-nums">{clock(a.publishedAt)}</span>}
             </span>
           )}
-          <SourceLink url={a.url} showUrl className="!min-h-5 !text-xs" />
+          <SourceLink url={a.url} showUrl />
         </div>
       </div>
     </li>

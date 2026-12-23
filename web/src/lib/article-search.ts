@@ -7,14 +7,14 @@ export type Camp = 'green' | 'other' | 'blue';
 export const CAMPS: Array<{ key: Camp; label: string; bar: string; badge: string | null }> = [
   {
     key: 'green',
-    label: '綠營傾向',
+    label: '偏綠',
     bar: 'bg-emerald-700 text-white',
     badge: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800',
   },
-  { key: 'other', label: '其他', bar: 'bg-zinc-200 text-zinc-800 dark:bg-zinc-400 dark:text-zinc-950', badge: null },
+  { key: 'other', label: '其他', bar: 'bg-zinc-600 text-white', badge: null },
   {
     key: 'blue',
-    label: '藍營傾向',
+    label: '偏藍',
     bar: 'bg-blue-700 text-white',
     badge: 'bg-blue-50 text-blue-800 ring-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-800',
   },
@@ -25,6 +25,7 @@ export const RANGES = [
   { days: 7, label: '7 天' },
   { days: 31, label: '近一個月' },
 ];
+export const QUERY_DAYS = [1, 2, 3, 7, 30, 31] as const;
 export const PAGE = 30;
 /** A period as the page words it, matching the range chips: 過去 24 小時, 過去 3 天, 近一個月. */
 export const periodLabel = (days: number) => (days === 1 ? '過去 24 小時' : days === 31 ? '近一個月' : `過去 ${days} 天`);

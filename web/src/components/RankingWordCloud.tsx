@@ -47,18 +47,18 @@ export default function RankingWordCloud({
   const compact = {
     width: 340,
     height: Math.round(Math.min(340, 240 + 100 * fill)),
-    sizes: { min: 11 - 2 * fill, max: 26 + 8 * fill, floor: 9, budget: 1, curve: 0.9 + 0.7 * fill, words: 500 },
+    sizes: { min: 12, max: 26 + 8 * fill, floor: 12, budget: 1, curve: 0.9 + 0.7 * fill, words: 500 },
   };
   const wide = column
     ? {
         width: 760,
         height: Math.round(220 + 200 * fill),
-        sizes: { min: 13 - 3 * fill, max: 40 + 10 * fill, floor: 10, budget: 0.8, curve: 0.8 + 0.7 * fill, words: 500 },
+        sizes: { min: 12, max: 40 + 10 * fill, floor: 12, budget: 0.8, curve: 0.8 + 0.7 * fill, words: 500 },
       }
     : {
         width: 1120,
-        height: Math.round(220 + 220 * fill),
-        sizes: { min: 14 - 4 * fill, max: 40 + 16 * fill, floor: 10, budget: 0.7, curve: 0.8 + 0.7 * fill, words: 500 },
+        height: Math.round(155 + 85 * fill),
+        sizes: { min: 12, max: 40 + 16 * fill, floor: 12, budget: 0.7, curve: 0.8 + 0.7 * fill, words: 500 },
       };
   // Bare on the page background, without a panel or caption.
   return (

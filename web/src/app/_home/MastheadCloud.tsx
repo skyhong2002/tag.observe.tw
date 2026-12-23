@@ -36,7 +36,7 @@ const CANVASES: Canvas[] = [
     logo: 100,
     tagline: 14,
     small: 12,
-    sizes: { min: 10, max: 27, floor: 9, budget: 0.9, gap: 7, markGap: 12, scatter: 900 },
+    sizes: { min: 12, max: 27, floor: 12, budget: 0.9, gap: 7, markGap: 12, scatter: 900 },
   },
   {
     key: 'medium',
@@ -46,7 +46,7 @@ const CANVASES: Canvas[] = [
     logo: 120,
     tagline: 14,
     small: 12,
-    sizes: { min: 11, max: 36, floor: 10, budget: 0.85, gap: 10, markGap: 18, scatter: 1400 },
+    sizes: { min: 14, max: 36, floor: 14, budget: 0.85, gap: 10, markGap: 18, scatter: 1400 },
   },
   {
     key: 'wide',
@@ -57,7 +57,7 @@ const CANVASES: Canvas[] = [
     logo: 128,
     tagline: 14,
     small: 12,
-    sizes: { min: 12, max: 44, floor: 11, budget: 0.8, gap: 14, markGap: 26, scatter: 2000 },
+    sizes: { min: 14, max: 44, floor: 14, budget: 0.8, gap: 14, markGap: 26, scatter: 2000 },
   },
 ];
 
@@ -115,7 +115,7 @@ async function Cloud() {
     // Older gateways lack the route: words only.
     fetchTagVisuals().catch((): Awaited<ReturnType<typeof fetchTagVisuals>> => ({})),
   ]);
-  if (!growth?.entries.length) return null;
+  if (!growth?.entries.length) return <span hidden className={styles.cloudUnavailable} />;
   const term = (e: (typeof growth.entries)[number]) => ({
     tag: e.tag,
     score: e.normalized,
@@ -144,7 +144,7 @@ async function Cloud() {
 
 /** The home page's opening: the site mark in the middle of the 正在發酵 cloud,
  *  the day's rising keywords packed around it. SiteHeader hides its own
- *  wordmark while #masthead is in view, so one logo shows at a time. */
+ *  wordmark on wide screens while #masthead is in view. */
 export default function MastheadCloud({ edition }: { edition: string }) {
   return (
     <div className={styles.mastheadCloud}>

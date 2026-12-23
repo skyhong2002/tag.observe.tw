@@ -14,9 +14,18 @@ export default function RowScrollHint({ children, className = '' }: { children: 
     const row = box.current?.firstElementChild as HTMLElement | null;
     if (!row) return;
     const update = () => setMore(row.scrollWidth - row.clientWidth - row.scrollLeft > 4);
-    update();
+    const reveal = () => {
+      const active = row.querySelector<HTMLElement>('[aria-current]');
+      if (active && row.scrollWidth > row.clientWidth) {
+        const offset = active.getBoundingClientRect().left - row.getBoundingClientRect().left;
+        if (offset + active.offsetWidth > row.clientWidth - 32 || offset < 0)
+          row.scrollLeft += offset - (row.clientWidth - active.offsetWidth) / 2;
+      }
+      update();
+    };
+    reveal();
     row.addEventListener('scroll', update, { passive: true });
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(reveal);
     observer.observe(row);
     return () => {
       row.removeEventListener('scroll', update);
@@ -28,7 +37,7 @@ export default function RowScrollHint({ children, className = '' }: { children: 
       {children}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute top-1/2 -right-1 -translate-y-1/2 pb-1 text-base font-semibold text-brand-700 transition-opacity sm:hidden dark:text-brand-400 ${more ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-y-0 -right-3 flex items-center bg-linear-to-l from-background from-40% pl-5 pb-1 text-base font-semibold text-brand-700 transition-opacity sm:hidden dark:text-brand-400 ${more ? 'opacity-100' : 'opacity-0'}`}
       >
         →
       </span>

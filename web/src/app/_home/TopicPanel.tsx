@@ -2,12 +2,12 @@ import Link from 'next/link';
 import MediaIcon from '@/components/MediaIcon';
 import type { HomeTopicsSummary } from '@/lib/home-topics.mts';
 import { isAllowedImage } from '@/lib/images';
+import { taipeiDayLabel as taipeiDate } from '@/lib/taipei-time';
 import { updatedAtOf } from '@/lib/topic-update.mts';
 import styles from './home.module.css';
 import NewsImage from './NewsImage';
 
 // Story dates can be old: date with the year, no time (as on TopicCard).
-const taipeiDate = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
 
 export default function TopicPanel({ topics }: { topics: HomeTopicsSummary }) {
   if (topics.latest.length === 0) return <p className={styles.notice}>最近沒有更新的議題。</p>;

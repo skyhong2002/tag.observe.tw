@@ -8,6 +8,24 @@ function displayUrl(url: string): string {
   }
 }
 
+// Prefer breaks after slashes. A single path component wider than the
+// viewport can still wrap without truncating the URL or changing copied text.
+function printableUrl(url: string) {
+  const text = displayUrl(url);
+  if (text.length <= 28) return text;
+  const pieces = [];
+  let start = 0;
+  for (const slash of text.matchAll(/(?<!\/)\/(?!\/)/g)) {
+    const end = slash.index + 1;
+    if (end < text.length) {
+      pieces.push(text.slice(start, end), <wbr key={end} />);
+      start = end;
+    }
+  }
+  pieces.push(text.slice(start));
+  return pieces;
+}
+
 export default function SourceLink({
   url,
   label = '原站',
@@ -29,9 +47,15 @@ export default function SourceLink({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${label}（另開視窗）`}
-      className={`inline-flex max-w-full min-h-8 items-center gap-1 whitespace-nowrap ${/(^| )text-(xs|sm|\[)/.test(className) ? '' : 'text-[13px]'} text-zinc-600 hover:text-brand-700 dark:text-zinc-400 dark:hover:text-brand-400 ${className}`}
+      className={`source-link inline-flex max-w-full ${showUrl ? 'min-h-5' : 'min-h-8'} items-center gap-1 whitespace-nowrap ${/(^| )text-(xs|sm|\[)/.test(className) ? '' : 'text-[13px]'} text-zinc-600 hover:text-brand-700 dark:text-zinc-400 dark:hover:text-brand-400 ${className}`}
     >
-      {showUrl ? <span className="min-w-0 whitespace-normal break-all">{displayUrl(url)}</span> : !iconOnly && label}
+      {showUrl ? (
+        <span className="min-w-0 whitespace-normal [word-break:keep-all] [overflow-wrap:anywhere] max-sm:text-[12px]">
+          {printableUrl(url)}
+        </span>
+      ) : (
+        !iconOnly && label
+      )}
       <svg
         className="shrink-0"
         width="13"

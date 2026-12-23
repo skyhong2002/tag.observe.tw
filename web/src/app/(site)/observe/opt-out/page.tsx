@@ -9,15 +9,15 @@ export const metadata = {
 
 export default function OptOutPage() {
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="task-panel space-y-5">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">不計入統計</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          給測試或自己使用的瀏覽器：關閉後，這個瀏覽器在本站的瀏覽、點擊與使用體驗回報都不會送到 Google Analytics，也不會出現在
+          關閉後，本站不會將這個瀏覽器的瀏覽、點擊與使用體驗資料送到 Google Analytics。這些活動也不會列入
           <Link href="/observe/" className="text-brand-700 hover:underline dark:text-brand-400">
             本站流量
           </Link>
-          ，也不計入看板的線上讀者數。
+          或看板的線上讀者數。
         </p>
       </header>
       <OptOutToggle />

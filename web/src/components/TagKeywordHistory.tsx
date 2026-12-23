@@ -213,6 +213,22 @@ export default function TagKeywordHistory({ initial }: { initial: TagFlow }) {
           className="h-9 w-36 rounded-md border border-zinc-200 bg-transparent px-2.5 text-sm outline-none focus:border-brand-500 dark:border-zinc-700 sm:w-44"
         />
       </div>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+        目前範圍每格篇數
+        {[...new Set([1, Math.round(peak / 4), peak])]
+          .filter((n) => n > 0)
+          .map((n) => (
+            <span className="inline-flex items-center gap-1" key={n}>
+              <span
+                aria-hidden
+                className="h-3 w-5 rounded-sm bg-zinc-500 dark:bg-zinc-400"
+                style={{ opacity: Math.max(0.14, Math.sqrt(n / peak)) }}
+              />
+              {n.toLocaleString()} 篇
+            </span>
+          ))}
+        <span>橘色為目前標籤</span>
+      </p>
       {error && (
         <p role="status" className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
           歷史資料載入失敗，請點「重試載入」。

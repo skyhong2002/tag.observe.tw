@@ -190,6 +190,7 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
           >
             {busy ? '送出中…' : '加入投票'}
           </button>
+          {!target.trim() && <p className="text-xs text-zinc-600 dark:text-zinc-400">輸入分類或關鍵字後即可加入投票。</p>}
           {message && (
             <p role="status" className="text-zinc-700 dark:text-zinc-300">
               {message}

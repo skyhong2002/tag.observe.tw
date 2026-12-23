@@ -718,6 +718,7 @@ schemas.ArticleSimilarity = obj({
 });
 const relatedArticle = obj({
   id: int(),
+  url: str('原站文章網址'),
   media: str(),
   mediaTitle: str(),
   title: str(),

@@ -6,6 +6,7 @@ import * as echarts from 'echarts/core';
 import { LabelLayout } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CAMP_LABEL } from '@/components/CampBar';
 import MediaGraphLoading from '@/components/MediaGraphLoading';
 import { graphBoundaryDiameter, graphEdgeHasRoom } from '@/lib/graph-edge-boundary.mts';
 import { edgeColor, edgeHasArrow } from '@/lib/graph-edge-style.mts';
@@ -112,7 +113,12 @@ export default function SimilarityGraph({
       return url;
     };
     const maxWeight = Math.max(1, ...data.edges.map((edge) => edge.count));
-    const tooltipContent = createGraphTooltip(nodes, camps);
+    const tooltipContent = createGraphTooltip(nodes, camps, CAMP_LABEL);
+    // Fit the labels that will be painted, including the camp prefix.
+    const labelled = nodes.map((node) => {
+      const camp = camps[node.id];
+      return camp ? { ...node, name: `${CAMP_LABEL[camp]}·${node.name}` } : node;
+    });
     const ink = dark ? '#d4d4d8' : '#52525b';
     // Midpoint of the panel's background gradient.
     const paper = dark ? [17, 17, 19] : [254, 254, 254];
@@ -120,7 +126,7 @@ export default function SimilarityGraph({
       `rgb(${[1, 3, 5].map((i, c) => Math.round(parseInt(hex.slice(i, i + 2), 16) * opacity + paper[c] * (1 - opacity))).join(',')})`;
     let width = chart.getWidth(),
       height = chart.getHeight();
-    let positions = mediaGraphPositions(nodes, layoutEdges, width, Math.max(100, height - 58), true);
+    let positions = mediaGraphPositions(labelled, layoutEdges, width, Math.max(100, height), true);
     const layoutBounds = () => ({
       left: Math.min(...positions.map((p) => p.x)) - (nodes.length === 1 ? 1 : 0),
       right: chart.getWidth() - Math.max(...positions.map((p) => p.x)) - (nodes.length === 1 ? 1 : 0),
@@ -152,7 +158,7 @@ export default function SimilarityGraph({
     element.addEventListener('pointermove', resumeTooltip, true);
     const nodeData = () => {
       const sizes = mediaIconSizes(nodes, chart.getWidth());
-      const labels = mediaVisibleLabels(nodes, positions, sizes, chart.getWidth(), zoom);
+      const labels = mediaVisibleLabels(labelled, positions, sizes, chart.getWidth(), zoom);
       return nodes.map((n, i) => ({
         ...positions[i],
         id: n.id,
@@ -165,8 +171,13 @@ export default function SimilarityGraph({
           distance: 7 - (graphBoundaryDiameter(sizes.get(n.id)!) - sizes.get(n.id)!) / 2,
           show:
             (!!focused && ('node' in focused ? focused.node === n.id : focused.edge.source === n.id || focused.edge.target === n.id)) ||
+            nodes.length <= 10 ||
             labels.has(n.id),
+          fontWeight: focused && 'node' in focused && focused.node === n.id ? 'bold' : 'normal',
+          backgroundColor:
+            focused && 'node' in focused && focused.node === n.id ? (dark ? '#431407' : '#ffedd5') : dark ? '#111113' : '#fefefe',
           color: mediaLabelColor(camps[n.id], dark),
+          formatter: labelled[i].name,
           opacity: 1,
         },
       }));
@@ -289,9 +300,9 @@ export default function SimilarityGraph({
               color: ink,
               position: 'bottom',
               distance: 7,
-              fontSize: small ? 9 : 11,
+              fontSize: 12,
               formatter: '{b}',
-              width: small ? 70 : 100,
+              width: small ? 88 : 100,
               overflow: 'truncate',
             },
             labelLayout: { hideOverlap: true },
@@ -389,7 +400,7 @@ export default function SimilarityGraph({
           const center = series.center && !fit ? [(series.center[0] * nextWidth) / width, (series.center[1] * nextHeight) / height] : null;
           width = nextWidth;
           height = nextHeight;
-          positions = mediaGraphPositions(nodes, layoutEdges, width, Math.max(100, height - 58), true);
+          positions = mediaGraphPositions(labelled, layoutEdges, width, Math.max(100, height), true);
           chart.setOption({
             series: [
               {
@@ -399,7 +410,7 @@ export default function SimilarityGraph({
                 center,
                 data: nodeData(),
                 links: linkData(),
-                label: { fontSize: width < 600 ? 9 : 11, width: width < 600 ? 70 : 100 },
+                label: { fontSize: 12, width: width < 600 ? 88 : 100 },
               },
             ],
           });
@@ -422,18 +433,18 @@ export default function SimilarityGraph({
     };
   }, [nodes, layoutEdges, camps, data, dark]);
   return (
-    <div className="relative h-full w-full" aria-busy={nodes.length > 0 && !ready}>
+    <div className="relative flex h-full w-full flex-col" aria-busy={nodes.length > 0 && !ready}>
       {nodes.length ? (
         <div
           key="graph-canvas"
           ref={ref}
-          className="h-full w-full touch-none cursor-grab active:cursor-grabbing"
+          className="min-h-0 flex-1 w-full touch-none cursor-grab active:cursor-grabbing"
           role="img"
           aria-label={`媒體關係圖，${nodes.length} 家媒體。可拖曳整張圖、滾輪或雙指縮放；媒體相對位置固定。點選圖示固定高亮相關連線，文章可在圖表下方瀏覽。`}
         />
       ) : (
         <div key="graph-empty" className="flex h-full items-center justify-center p-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
-          目前沒有符合媒體篩選的資料，請調整上方藍綠分類或媒體 tag。
+          目前沒有符合媒體篩選的資料，請調整上方藍綠分類或媒體標籤。
         </div>
       )}
       {!!nodes.length && !ready && (
@@ -443,7 +454,7 @@ export default function SimilarityGraph({
       )}
       <fieldset
         aria-label="圖表視野"
-        className="absolute right-3 bottom-3 flex overflow-hidden rounded-lg border border-zinc-200 bg-white/95 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/95"
+        className="mr-3 mb-3 flex shrink-0 self-end overflow-hidden rounded-lg border border-zinc-200 bg-white/95 shadow-sm dark:border-zinc-700 dark:bg-zinc-900/95"
       >
         {(
           [

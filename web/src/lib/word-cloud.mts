@@ -30,7 +30,7 @@ export const SQUARE = 2.2;
 /** The name under a picture, in picture sides: its font size, and the line it takes. */
 export const CAPTION = 0.17;
 /** …but never smaller than this, in viewBox units, so a small face's name stays legible. */
-const CAPTION_MIN = 8.5;
+const CAPTION_MIN = 12;
 const CAPTION_LINE = 1.35;
 /** Widest a picture may be drawn, as width ÷ height: a long wordmark is still squeezed this far. */
 const ASPECT_MAX = 4;
@@ -75,7 +75,7 @@ export interface CloudSizes {
   budget?: number;
   /** Exponent from count share to size (0.5, square root, by default); higher keeps long tails small so the top terms can stay large. */
   curve?: number;
-  /** Smallest size a term may shrink to while looking for room (11 by default). */
+  /** Smallest size a term may shrink to while looking for room (12 by default). */
   floor?: number;
   /** Most terms to place, largest first (50 by default). */
   words?: number;
@@ -135,7 +135,7 @@ export function layoutWordCloud(terms: CloudTerm[], width = 300, height = 230, s
   const room =
     width * height - (hole ? hole.width * hole.height * holeShare : 0) - (sizes.clear ?? []).reduce((n, b) => n + b.width * b.height, 0);
   const scale = Math.max(0.5, Math.min(1, Math.sqrt((room * (sizes.budget ?? 0.55)) / Math.max(1, requestedArea))));
-  const floor = sizes.floor ?? 11;
+  const floor = sizes.floor ?? 12;
   const cols = Math.ceil(width / CELL),
     rows = Math.ceil(height / CELL);
   const taken = new Uint8Array(cols * rows);

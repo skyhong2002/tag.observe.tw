@@ -41,8 +41,8 @@ export default function AdminGate({ next, children }: { next: string; children: 
       </p>
     );
   return (
-    <div className="mt-4 max-w-2xl rounded-xl border border-zinc-300 bg-white p-5 text-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <p className="font-medium">這個頁面只開放給管理員。</p>
+    <div className="task-panel mt-4 text-sm">
+      <p className="text-lg font-semibold">這個頁面只開放給管理員。</p>
       <div className="mt-1 space-y-1 text-zinc-600 dark:text-zinc-400">
         <p>
           你目前登入的是 <span className="break-all font-medium text-zinc-900 dark:text-zinc-100">{session.user.email}</span>

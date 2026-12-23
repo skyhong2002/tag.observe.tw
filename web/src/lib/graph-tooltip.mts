@@ -8,7 +8,7 @@ const escapeHtml = (value: string) =>
 const number = (value: number) => value.toLocaleString('zh-TW');
 
 /** Escaped, read-only hover summaries. Clicks continue to use the inline browser. */
-export function createGraphTooltip(nodes: SimilarityNode[], camps: MediaCamps) {
+export function createGraphTooltip(nodes: SimilarityNode[], camps: MediaCamps, labels = { blue: '藍營傾向', green: '綠營傾向' }) {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const counts = nodeArticleCounts(nodes);
   const name = (id: string) => escapeHtml(byId.get(id)?.name ?? id);
@@ -20,7 +20,8 @@ export function createGraphTooltip(nodes: SimilarityNode[], camps: MediaCamps) {
       const node = byId.get(selection.node);
       if (!node) return '';
       const count = counts.get(node.id);
-      const camp = camps[node.id] === 'blue' ? ' · 藍營傾向' : camps[node.id] === 'green' ? ' · 綠營傾向' : '';
+      const affiliation = camps[node.id];
+      const camp = affiliation ? ` · ${escapeHtml(labels[affiliation])}` : '';
       heading = `<b>${name(node.id)}</b> · ${escapeHtml(node.country)}${camp}`;
       summary = `${node.external ? '僅作為來源／引用對象，未收錄本期內文' : `本期納入分析：<b>${number(node.articles)} 篇</b>`}<br/>本期全部關係：引用 ${number(count?.outgoing ?? 0)} 篇 · 被引用 ${number(count?.incoming ?? 0)} 篇 · 來源已註明 ${number(node.attributed ?? 0)} 篇 · 同署名跨站 ${number(node.sameByline ?? 0)} 篇 · 未辨識稿源 ${number(node.unattributed ?? 0)} 篇 · 較早刊登 ${number(count?.earliest ?? 0)} 篇 · 較晚刊登 ${number(count?.later ?? 0)} 篇`;
       const related = edges

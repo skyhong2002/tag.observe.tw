@@ -53,17 +53,21 @@ export default async function WritingTitlesPage({ searchParams }: { searchParams
         <LoadFailure noindex title="統計暫時無法載入" />
       ) : (
         <>
-          <section aria-label="總覽" className="grid gap-3 sm:grid-cols-3">
+          <section aria-label="總覽" className="grid gap-3 sm:grid-cols-3 max-sm:gap-1.5">
             {TITLE_TAGS.map((t) => (
               <Link
                 key={t}
                 href={href({ tag: t, media })}
                 aria-current={t === tag ? 'true' : undefined}
-                className={`rounded-lg border p-4 hover:border-brand-500 ${t === tag ? 'border-brand-500 bg-brand-50/40 dark:bg-brand-950/20' : 'border-zinc-200 dark:border-zinc-800'}`}
+                className={`rounded-lg border p-4 max-sm:grid max-sm:grid-cols-[4rem_1fr] max-sm:items-center max-sm:gap-x-3 max-sm:p-2 hover:border-brand-500 ${t === tag ? 'border-brand-500 bg-brand-50/40 dark:bg-brand-950/20' : 'border-zinc-200 dark:border-zinc-800'}`}
               >
                 <p className="text-sm font-medium">{TITLE_TAG_LABEL[t].label}</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums">{share(totals.titleTags[t], totals.articles)}</p>
-                <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">{TITLE_TAG_LABEL[t].hint}</p>
+                <p className="mt-1 text-2xl max-sm:row-start-2 max-sm:mt-0 max-sm:text-lg font-semibold tabular-nums">
+                  {share(totals.titleTags[t], totals.articles)}
+                </p>
+                <p className="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                  {TITLE_TAG_LABEL[t].hint}
+                </p>
               </Link>
             ))}
           </section>

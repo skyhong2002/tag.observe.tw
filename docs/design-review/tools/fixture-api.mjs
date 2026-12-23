@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { accountData } from './accounts.mjs';
 import { illustration, placeholder } from './images.mjs';
 import { publicData } from './public.mjs';
@@ -193,6 +194,33 @@ createServer((req, res) => {
   apiRoute(req, res).catch((e) => send(res, 500, { error: String(e) }));
 }).listen(apiPort, '127.0.0.1');
 
+// What the checkout under review answers when its page server is gone: its own
+// gateway code (UI_PROXY, set by run.sh), with an upstream that always fails.
+async function gatewayDown(req, res) {
+  const { createUiProxy } = await import(pathToFileURL(process.env.UI_PROXY).href);
+  const reply = {
+    status: 200,
+    headers: {},
+    code(status) {
+      this.status = status;
+      return this;
+    },
+    header(name, value) {
+      this.headers[name] = value;
+      return this;
+    },
+    type(value) {
+      return this.header('content-type', value);
+    },
+    send(body) {
+      res.writeHead(this.status, this.headers).end(body);
+      return this;
+    },
+  };
+  const down = () => Promise.reject(Error('page server down'));
+  await createUiProxy('http://127.0.0.1:9', { request: down })({ raw: req, method: req.method, headers: req.headers, log: { warn() {} } }, reply);
+}
+
 createServer((req, res) => {
   const path = req.url.split('?')[0];
   if (path.startsWith('/__fixture')) return control(req, res);
@@ -203,7 +231,8 @@ createServer((req, res) => {
       return send(res, body ? 200 : 404, body ?? '', 'image/svg+xml');
     }
   }
-  if (path === '/' && state.scenario === 'gateway-down') return send(res, 503, 'UI temporarily unavailable', 'text/plain');
+  if (path === '/' && state.scenario === 'gateway-down')
+    return gatewayDown(req, res).catch((e) => send(res, 500, { error: String(e) }));
   if (path === '/' && state.scenario === 'gateway-limited')
     return send(res, 429, { statusCode: 429, error: 'Too Many Requests', message: 'Rate limit exceeded, retry in 1 minute' });
   // /api/v1/... and /auth/... as the gateway routes them; Next's own pages

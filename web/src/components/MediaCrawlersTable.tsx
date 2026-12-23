@@ -1,8 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, type ReactNode, useMemo, useState } from 'react';
 import FilterSuggestInput from '@/components/FilterSuggestInput';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import { taipei } from '@/lib/api';
 import {
   type CrawlerGroup,
@@ -35,9 +36,9 @@ const columns: Array<{ key: CrawlerSort; label: string }> = [
 ];
 const tagStyle = 'inline-flex shrink-0 items-center whitespace-nowrap rounded border px-1.5 py-0.5 text-xs leading-4';
 const tagColors: Record<CrawlerGroup, string> = {
-  methods: 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-200',
+  methods: 'border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-900 dark:bg-zinc-950 dark:text-zinc-200',
   tools: 'border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-200',
-  content: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
+  content: 'border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-900 dark:bg-zinc-950 dark:text-zinc-200',
 };
 const sourceKindColors: Record<TopicSourceKind, string> = {
   topic: 'border-brand-200 bg-brand-50 text-brand-800 dark:border-brand-900 dark:bg-brand-950 dark:text-brand-200',
@@ -52,6 +53,25 @@ const topicStatusLabels: Record<string, string> = {
   running: '正在更新',
 };
 const topicProblem = (t: MediaTopicSources) => t.status === 'failed' || t.status === 'partial' || t.sources.some((s) => s.error);
+
+function CellItems({ items, label }: { items: ReactNode[]; label: string }) {
+  if (items.length < 2) return items;
+  return (
+    <div className="flex items-center gap-1">
+      {items[0]}
+      <details className="group/more">
+        <summary
+          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center px-1 font-medium text-brand-700 dark:text-brand-400"
+          aria-label={`其他${label}（${items.length - 1}）`}
+        >
+          <span className="group-open/more:hidden">+{items.length - 1}</span>
+          <span className="hidden group-open/more:inline">收起</span>
+        </summary>
+        <div className="flex flex-col items-start gap-1 py-1">{items.slice(1)}</div>
+      </details>
+    </div>
+  );
+}
 
 export default function MediaCrawlersTable({ media, initialQuery, asOf }: { media: MediaCrawler[]; initialQuery: string; asOf: string }) {
   const [query, setQuery] = useState(initialQuery);
@@ -111,34 +131,36 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
           </button>
         )}
       </div>
-      <section className="space-y-2" aria-label="爬蟲標籤篩選">
-        {options.map(({ key, label, tags }) => (
-          <fieldset key={key} className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <legend className="sr-only">{label}</legend>
-            <span aria-hidden="true" className="w-16 shrink-0 text-xs text-zinc-600 dark:text-zinc-400">
-              {label}
-            </span>
-            {tags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                aria-pressed={filters[key].includes(tag)}
-                onClick={() => toggle(key, tag)}
-                className={`${tagStyle} ${filters[key].includes(tag) ? `${tagColors[key]} ring-1 ring-current` : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}
-              >
-                {filters[key].includes(tag) && (
-                  <span aria-hidden="true" className="mr-1">
-                    ✓
-                  </span>
-                )}
-                {tag}
-              </button>
-            ))}
-          </fieldset>
-        ))}
-      </section>
+      <PhoneDisclosure label={`篩選爬蟲標籤 · ${Object.values(filters).flat().join('、') || '全部'}`}>
+        <section className="space-y-2" aria-label="爬蟲標籤篩選">
+          {options.map(({ key, label, tags }) => (
+            <fieldset key={key} className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <legend className="sr-only">{label}</legend>
+              <span aria-hidden="true" className="w-16 shrink-0 text-xs text-zinc-600 dark:text-zinc-400">
+                {label}
+              </span>
+              {tags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={filters[key].includes(tag)}
+                  onClick={() => toggle(key, tag)}
+                  className={`${tagStyle} ${filters[key].includes(tag) ? `${tagColors[key]} ring-1 ring-current` : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}
+                >
+                  {filters[key].includes(tag) && (
+                    <span aria-hidden="true" className="mr-1">
+                      ✓
+                    </span>
+                  )}
+                  {tag}
+                </button>
+              ))}
+            </fieldset>
+          ))}
+        </section>
+      </PhoneDisclosure>
       <TableScroller card label="爬蟲資訊表格，可左右捲動">
-        <table className="w-full whitespace-nowrap text-left text-xs">
+        <table className="w-full whitespace-nowrap text-left text-xs xl:[&_td]:px-1.5 xl:[&_th]:px-1.5">
           <thead className="bg-zinc-50 text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
             <tr>
               {columns.map(({ key, label }) => (
@@ -261,36 +283,42 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                                 : row.crawler?.body
                           }
                         >
-                          {tags[key].map((tag) => (
-                            <button
-                              key={tag}
-                              type="button"
-                              aria-label={`${label}：${tag}，切換篩選`}
-                              aria-pressed={filters[key].includes(tag)}
-                              onClick={() => toggle(key, tag)}
-                              className={`${tagStyle} ${tagColors[key]} ${filters[key].includes(tag) ? 'ring-1 ring-current' : ''}`}
-                            >
-                              {tag}
-                            </button>
-                          ))}
+                          <CellItems
+                            label={label}
+                            items={tags[key].map((tag) => (
+                              <button
+                                key={tag}
+                                type="button"
+                                aria-label={`${label}：${tag}，切換篩選`}
+                                aria-pressed={filters[key].includes(tag)}
+                                onClick={() => toggle(key, tag)}
+                                className={`${tagStyle} ${tagColors[key]} ${filters[key].includes(tag) ? 'ring-1 ring-current' : ''}`}
+                              >
+                                {tag}
+                              </button>
+                            ))}
+                          />
                         </div>
                       </td>
                     ))}
                     <td className={`${table.cell} py-1.5`}>
                       <div className="flex items-center gap-3">
                         {row.crawler?.links.length ? (
-                          row.crawler.links.map((link) => (
-                            <a
-                              key={link.url}
-                              href={link.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`${row.title}：${link.label}（另開視窗）`}
-                              className="text-brand-700 underline underline-offset-2 dark:text-brand-400"
-                            >
-                              {link.label} ↗
-                            </a>
-                          ))
+                          <CellItems
+                            label="程式碼連結"
+                            items={row.crawler.links.map((link) => (
+                              <a
+                                key={link.url}
+                                href={link.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${row.title}：${link.label}（另開視窗）`}
+                                className="text-brand-700 underline underline-offset-2 dark:text-brand-400"
+                              >
+                                {link.label} ↗
+                              </a>
+                            ))}
+                          />
                         ) : (
                           <span className="text-zinc-600 dark:text-zinc-400">未設定爬蟲</span>
                         )}
@@ -313,7 +341,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                         >
                           <span
                             aria-hidden="true"
-                            className={`size-1.5 shrink-0 rounded-full ${topicProblem(row.topics) ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                            className={`size-1.5 shrink-0 rounded-full ${topicProblem(row.topics) ? 'bg-amber-500' : 'bg-zinc-500'}`}
                           />
                           議題 {row.topics.counts.topic}・專題 {row.topics.counts.feature}
                           <span aria-hidden="true" className="text-zinc-600 dark:text-zinc-400">

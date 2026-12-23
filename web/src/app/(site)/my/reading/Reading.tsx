@@ -22,7 +22,7 @@ type Report = {
   daily: Array<{ day: string; count: number }>;
   recent: Array<{ id: number; media: string; mediaTitle: string; title: string; url: string; readAt: string }>;
 };
-const CAMPS: Camp[] = ['blue', 'green', 'other'];
+const CAMPS: Camp[] = ['green', 'other', 'blue'];
 const pct = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
 // 閱讀報告: opt-in. Only articles opened on this site (/article/<id>/) while
@@ -107,7 +107,7 @@ export default function Reading() {
 
           <section>
             <h2 className="text-lg font-semibold">陣營分布</h2>
-            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">依本站的媒體標籤（藍營／綠營），其餘算「其他」。</p>
+            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">依本站的媒體標籤（偏藍／偏綠），其餘算「其他」。</p>
             <div
               className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded"
               role="img"

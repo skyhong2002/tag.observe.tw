@@ -7,6 +7,7 @@ import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
 import { campChip, tagChip } from '@/components/MediaTagChips';
 import MethodLink from '@/components/MethodLink';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
 import TableScroller from '@/components/TableScroller';
@@ -21,7 +22,7 @@ import { loadTaiwanReaders } from './traffic/load';
 export const revalidate = 120;
 export const metadata = pageMetadata(
   '/media/',
-  '媒體與文章數',
+  '媒體收錄概況',
   '查看本站追蹤的新聞媒體、近期收錄篇數與更新狀態，進入各媒體頁探索報導、關鍵字及媒體關係。',
   true,
 );
@@ -30,11 +31,11 @@ type Status = 'ok' | 'stale' | 'failing' | 'disabled';
 type Camp = 'blue' | 'green' | 'other';
 const CAMPS: Record<Exclude<Camp, 'other'>, { label: string; short: string }> = {
   blue: {
-    label: '藍營傾向',
+    label: '偏藍',
     short: '偏藍',
   },
   green: {
-    label: '綠營傾向',
+    label: '偏綠',
     short: '偏綠',
   },
 };
@@ -123,10 +124,10 @@ const SORTS = {
 } satisfies Record<string, (r: MediaRow) => number | string>;
 type SortKey = keyof typeof SORTS;
 const ASC_FIRST = new Set<SortKey>(['name', 'status', 'scope', 'language', 'camp', 'category', 'schedule']);
-const CAMP_ORDER: Camp[] = ['blue', 'green', 'other'];
+const CAMP_ORDER: Camp[] = ['green', 'other', 'blue'];
 // Before 2026-10-24 the tags were tag's own labels, filtered with ?category=<key>.
 // Old links land on the site.observe.tw tag of the same meaning when the
-// directory has it, on the camp filter for 藍營／綠營, else on every outlet.
+// directory has it, on the camp filter for 偏藍／偏綠, else on every outlet.
 const LEGACY_TAGS: Record<string, string> = {
   news: '新聞',
   '3c': '科技',
@@ -188,7 +189,7 @@ function SevenDayCell({ value, since, partial }: { value: number; since: string 
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="rounded-xl border border-zinc-300 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="text-xs text-zinc-600 dark:text-zinc-400">{label}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{value}</div>
       {note && <div className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{note}</div>}
@@ -287,12 +288,12 @@ export default async function MediaStatsPage({
     <div className="space-y-5">
       <SectionTabs here="/media/" />
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">媒體與文章數</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">媒體收錄概況</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
           更新於 {taipei(data.generatedAt)} · <MethodLink />
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <Tile label="今日文章" value={t.today.toLocaleString()} />
         <Tile
           label="24 小時文章"
@@ -307,72 +308,74 @@ export default async function MediaStatsPage({
         <Tile label="有標籤的文章" value={pct(t.taggedShare24h)} note="24 小時內" />
       </div>
       {/* Camp and scope first: what most readers narrow by. Labels that only a few outlets carry fold away. */}
-      <div className="space-y-2">
-        <FilterChips
-          scrollOnPhone
-          showLabel
-          label="媒體傾向"
-          items={[
-            { href: link({ camp: null }), label: '全部傾向', current: !camp },
-            ...(Object.keys(CAMPS) as Array<keyof typeof CAMPS>).map((c) => ({
-              href: link({ camp: c }),
-              label: `${CAMPS[c].label} ${data.media.filter((m) => m.camp === c).length}`,
-              current: camp === c,
-            })),
-          ]}
-        />
-        <FilterChips
-          scrollOnPhone
-          showLabel
-          label="報導範圍"
-          items={[
-            { href: link({ scope: null }), label: '全部範圍', current: !scope },
-            ...scopes.map(([key, label]) => ({
-              href: link({ scope: key }),
-              label: `${label} ${data.media.filter((m) => m.scope?.scope === key).length}`,
-              current: scope === key,
-            })),
-          ]}
-        />
-        <FilterChips
-          scrollOnPhone
-          showLabel
-          label="收錄狀態"
-          items={[
-            { href: link({ status: null }), label: '全部狀態', current: !status },
-            ...(Object.keys(STATUS) as Status[]).map((s) => ({
-              href: link({ status: s }),
-              label: `${STATUS[s].label} ${t.statusCounts[s] ?? 0}`,
-              current: status === s,
-            })),
-          ]}
-        />
-        <FilterChips
-          scrollOnPhone
-          showLabel
-          label="媒體標籤"
-          items={[
-            { href: link({ tag: null }), label: '全部標籤', current: !tag },
-            ...commonTags.map(([key, { label, n }]) => ({ href: link({ tag: key }), label: `${label} ${n}`, current: tag === key })),
-          ]}
-        />
-        {rareTags.length > 0 && (
-          // Labels few outlets carry stay one click away instead of filling the screen above the table.
-          <details open={rareTags.some(([key]) => key === tag)} className="group text-sm">
-            <summary className="ml-[4.125rem] inline-flex cursor-pointer list-none items-center gap-1 rounded-full border border-zinc-300 px-3 py-1 text-zinc-700 hover:bg-zinc-100 max-sm:ml-0 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 [&::-webkit-details-marker]:hidden">
-              其他 {rareTags.length} 個標籤
-              <span aria-hidden="true" className="transition-transform group-open:rotate-180">
-                ▾
-              </span>
-            </summary>
-            <FilterChips
-              className="mt-2 sm:ml-[4.125rem]"
-              label="其他媒體標籤"
-              items={rareTags.map(([key, { label, n }]) => ({ href: link({ tag: key }), label: `${label} ${n}`, current: tag === key }))}
-            />
-          </details>
-        )}
-      </div>
+      <PhoneDisclosure label={`篩選媒體 · ${chosen.join('、') || '全部'}（${rows.length} 家）`}>
+        <div className="space-y-2">
+          <FilterChips
+            scrollOnPhone
+            showLabel
+            label="媒體傾向"
+            items={[
+              { href: link({ camp: null }), label: '全部傾向', current: !camp },
+              ...(Object.keys(CAMPS) as Array<keyof typeof CAMPS>).map((c) => ({
+                href: link({ camp: c }),
+                label: `${CAMPS[c].label} ${data.media.filter((m) => m.camp === c).length}`,
+                current: camp === c,
+              })),
+            ]}
+          />
+          <FilterChips
+            scrollOnPhone
+            showLabel
+            label="報導範圍"
+            items={[
+              { href: link({ scope: null }), label: '全部範圍', current: !scope },
+              ...scopes.map(([key, label]) => ({
+                href: link({ scope: key }),
+                label: `${label} ${data.media.filter((m) => m.scope?.scope === key).length}`,
+                current: scope === key,
+              })),
+            ]}
+          />
+          <FilterChips
+            scrollOnPhone
+            showLabel
+            label="收錄狀態"
+            items={[
+              { href: link({ status: null }), label: '全部狀態', current: !status },
+              ...(Object.keys(STATUS) as Status[]).map((s) => ({
+                href: link({ status: s }),
+                label: `${STATUS[s].label} ${t.statusCounts[s] ?? 0}`,
+                current: status === s,
+              })),
+            ]}
+          />
+          <FilterChips
+            scrollOnPhone
+            showLabel
+            label="媒體標籤"
+            items={[
+              { href: link({ tag: null }), label: '全部標籤', current: !tag },
+              ...commonTags.map(([key, { label, n }]) => ({ href: link({ tag: key }), label: `${label} ${n}`, current: tag === key })),
+            ]}
+          />
+          {rareTags.length > 0 && (
+            // Labels few outlets carry stay one click away instead of filling the screen above the table.
+            <details open={rareTags.some(([key]) => key === tag)} className="group text-sm">
+              <summary className="ml-[4.125rem] inline-flex cursor-pointer list-none items-center gap-1 rounded-full border border-zinc-300 px-3 py-1 text-zinc-700 hover:bg-zinc-100 max-sm:ml-0 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 [&::-webkit-details-marker]:hidden">
+                其他 {rareTags.length} 個標籤
+                <span aria-hidden="true" className="transition-transform group-open:rotate-180">
+                  ▾
+                </span>
+              </summary>
+              <FilterChips
+                className="mt-2 sm:ml-[4.125rem]"
+                label="其他媒體標籤"
+                items={rareTags.map(([key, { label, n }]) => ({ href: link({ tag: key }), label: `${label} ${n}`, current: tag === key }))}
+              />
+            </details>
+          )}
+        </div>
+      </PhoneDisclosure>
       {rows.length === 0 ? (
         <EmptyState
           title="沒有同時符合這些條件的媒體"
@@ -381,16 +384,16 @@ export default async function MediaStatsPage({
           <p>目前條件：{chosen.join('、') || '不限'}。各組篩選要同時符合，拿掉其中一個就可能找到。</p>
         </EmptyState>
       ) : (
-        <TableScroller card label="媒體與文章數表格，可左右捲動">
+        <TableScroller card label="媒體收錄概況表格，可左右捲動">
           <table className="w-full min-w-[60rem] text-sm">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
               <tr>
                 <Th col="name" label="媒體" className={table.leadHead} />
+                <Th col="today" label="今日" className="text-right" />
+                <Th col="last24h" label="24 小時" className="sm:min-w-36" />
+                <Th col="last7d" label="7 天" className="text-right" />
                 <Th col="scope" label="範圍" />
                 <Th col="camp" label="傾向" />
-                <Th col="today" label="今日" className="text-right" />
-                <Th col="last24h" label="24 小時" className="min-w-36" />
-                <Th col="last7d" label="7 天" className="text-right" />
                 <Th
                   col="readers"
                   label="台灣月造訪"
@@ -429,6 +432,24 @@ export default async function MediaStatsPage({
                       </MediaHoverLink>
                     </div>
                   </td>
+                  <td className={table.num}>{r.today.toLocaleString()}</td>
+                  <td
+                    className={table.cell}
+                    title={`${r.title}：24 小時 ${r.last24h.toLocaleString()} 篇${r.pendingDate ? `，另 ${r.pendingDate} 篇發布時間待確認` : ''}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="hidden h-2 flex-1 sm:block" aria-hidden>
+                        {r.last24h > 0 && (
+                          <div
+                            className="h-2 rounded-r bg-brand-700 dark:bg-brand-600"
+                            style={{ width: `${Math.max(1.5, (r.last24h / max) * 100)}%` }}
+                          />
+                        )}
+                      </div>
+                      <span className="w-14 text-right tabular-nums">{r.last24h.toLocaleString()}</span>
+                    </div>
+                  </td>
+                  <SevenDayCell value={r.last7d} since={r.collectingSince} partial={partialWeek(r)} />
                   <td className={`${table.cell} whitespace-nowrap`} title={r.scope?.coverage ?? r.country}>
                     <span className="inline-flex items-center gap-1.5">
                       <CountryFlag code={r.countryCode} country={r.country} />
@@ -442,24 +463,6 @@ export default async function MediaStatsPage({
                       <span className="text-zinc-600 dark:text-zinc-400">—</span>
                     )}
                   </td>
-                  <td className={table.num}>{r.today.toLocaleString()}</td>
-                  <td
-                    className={table.cell}
-                    title={`${r.title}：24 小時 ${r.last24h.toLocaleString()} 篇${r.pendingDate ? `，另 ${r.pendingDate} 篇發布時間待確認` : ''}`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className="h-2 flex-1" aria-hidden>
-                        {r.last24h > 0 && (
-                          <div
-                            className="h-2 rounded-r bg-brand-700 dark:bg-brand-600"
-                            style={{ width: `${Math.max(1.5, (r.last24h / max) * 100)}%` }}
-                          />
-                        )}
-                      </div>
-                      <span className="w-14 text-right tabular-nums">{r.last24h.toLocaleString()}</span>
-                    </div>
-                  </td>
-                  <SevenDayCell value={r.last7d} since={r.collectingSince} partial={partialWeek(r)} />
                   <td
                     className={`${table.num} whitespace-nowrap ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
                     title={r.readers?.title}

@@ -3,12 +3,14 @@ import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import ArticleBody from '@/components/ArticleBody';
 import ArticleImage from '@/components/ArticleImage';
 import ArticleListItem from '@/components/ArticleListItem';
+import Breadcrumb from '@/components/Breadcrumb';
 import CompactArticleList from '@/components/CompactArticleList';
 import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
 import { kindNoun, topicHref, topicMediaHref } from '@/components/TopicCard';
 import { CONTENT_STATUS } from '@/lib/article-content';
 import { fetchFeatureContent, fetchTopicStories, type TopicKind } from '@/lib/pages';
+import { taipeiTime } from '@/lib/taipei-time';
 
 export default async function TopicStoriesView({ media, id, kind }: { media: string; id: string; kind: TopicKind }) {
   const data = await fetchTopicStories(id);
@@ -21,19 +23,13 @@ export default async function TopicStoriesView({ media, id, kind }: { media: str
   const content = kind === 'feature' && data.articleId ? await fetchFeatureContent(data.articleId) : null;
   return (
     <div className="space-y-5">
-      <nav aria-label="breadcrumb" className="flex flex-wrap gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-        <Link href={`/${kind}/`} className="hover:underline">
-          {noun}
-        </Link>
-        <span aria-hidden>/</span>
-        <Link href={topicMediaHref(media, kind)} className="hover:underline">
-          {data.mediaTitle}
-        </Link>
-        <span aria-hidden>/</span>
-        <span aria-current="page" className="max-w-[16rem] truncate text-zinc-900 dark:text-zinc-100">
-          {data.title}
-        </span>
-      </nav>
+      <Breadcrumb
+        items={[
+          { href: `/${kind}/`, label: kind === 'feature' ? '專題' : '議題表' },
+          { href: topicMediaHref(media, kind), label: data.mediaTitle },
+        ]}
+        current={data.title}
+      />
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold">
           <Phrases text={data.title} />
@@ -81,11 +77,7 @@ export default async function TopicStoriesView({ media, id, kind }: { media: str
       ) : kind === 'topic' ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">尚未取得這個{noun}的新聞清單，可先前往原站查看。</p>
       ) : null}
-      {data.checkedAt && (
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          最近檢查：{new Date(data.checkedAt).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })}。
-        </p>
-      )}
+      {data.checkedAt && <p className="text-xs text-zinc-600 dark:text-zinc-400">最近檢查：{taipeiTime(data.checkedAt, true)}。</p>}
     </div>
   );
 }

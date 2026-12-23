@@ -70,7 +70,7 @@ export default function OptOutToggle() {
     <section className="rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900" aria-live="polite">
       <p className="text-xs text-zinc-600 dark:text-zinc-400">這個瀏覽器目前</p>
       <p className="mt-1 flex items-center gap-2 text-xl font-semibold" data-analytics-status={state.block ?? 'counted'}>
-        <span className={`h-2.5 w-2.5 rounded-full ${state.block ? 'bg-zinc-400' : 'bg-emerald-500'}`} aria-hidden="true" />
+        <span className={`h-2.5 w-2.5 rounded-full ${state.block ? 'bg-zinc-400' : 'bg-zinc-500'}`} aria-hidden="true" />
         {status.label}
       </p>
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{status.note}</p>

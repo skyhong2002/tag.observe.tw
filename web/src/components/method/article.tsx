@@ -13,7 +13,7 @@ export function ArticleMethod({ feature = false }: { feature?: boolean }) {
   return (
     <>
       <h3 className={methodHeading}>{feature ? '專題' : '單篇文章'}</h3>
-      <p>文章頁只顯示內文或摘要的開頭約 150 字，以及收錄配圖。節錄下方顯示原站完整網址，可開啟原站文章，閱讀全文、其他圖片與影音。</p>
+      <p>文章頁只顯示內文或摘要的開頭約 150 字，以及收錄配圖。標題下方列出原站完整網址，可前往原站查看其餘內容、圖片與影音。</p>
       {feature && <p>專題是媒體一次刊出的新聞包，本站把專題頁本身當成一篇文章收錄，版面與單篇文章相同。</p>}
       <dl className={methodList}>
         {feature && (

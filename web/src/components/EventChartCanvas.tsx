@@ -16,13 +16,13 @@ export interface EventSeriesPoint {
 }
 // Tag lines skip the blue/green hues, which belong to the camps in the bars.
 const TAG_COLORS = {
-  light: ['#eb6834', '#4a3aa7', '#e87ba4', '#eda100', '#1baf7a', '#e34948'],
-  dark: ['#d95926', '#9085e9', '#d55181', '#c98500', '#199e70', '#e66767'],
+  light: ['#c2410c', '#7c3aed', '#be185d', '#a16207', '#57534e', '#b91c1c'],
+  dark: ['#fb923c', '#c4b5fd', '#f472b6', '#facc15', '#d6d3d1', '#f87171'],
 };
 const CAMPS = [
-  { key: 'blue', name: '藍營傾向', light: '#2563eb', dark: '#3b82f6' },
-  { key: 'green', name: '綠營傾向', light: '#059669', dark: '#10b981' },
-  { key: 'other', name: '其他媒體', light: '#a1a1aa', dark: '#71717a' },
+  { key: 'green', name: '偏綠', light: '#059669', dark: '#10b981' },
+  { key: 'other', name: '其他', light: '#52525b', dark: '#52525b' },
+  { key: 'blue', name: '偏藍', light: '#2563eb', dark: '#3b82f6' },
 ] as const;
 
 const label = (iso: string, span: 'day' | 'hour' = 'hour') => {
@@ -74,17 +74,15 @@ export default function EventChart({
   useEffect(() => {
     if (!ref.current) return;
     const chart = echarts.getInstanceByDom(ref.current) ?? echarts.init(ref.current);
-    // On a phone the legend would wrap over the axis names; keep it one
-    // scrolling row, and show only as many hour labels as fit.
+    // Leave room for the full legend to wrap above the axes.
     const width = ref.current.clientWidth;
-    const ink = dark ? '#a1a1aa' : '#71717a',
+    const ink = dark ? '#d4d4d8' : '#52525b',
       grid = dark ? '#27272a' : '#f4f4f5';
     const fmt = (iso: string) => label(iso, span);
     const labels = points.map((p) => fmt(p.t));
     const rankData = ranks ?? points.map(() => null);
     const hasRank = rankData.some((r) => r !== null);
-    // Violet, not sky: blue means the blue camp on this site.
-    const rankColor = dark ? '#a78bfa' : '#6d28d9';
+    const rankColor = dark ? '#fafafa' : '#18181b';
     // The axis stops at the last complete hour, so a thread still on the table
     // ends past it; ECharts misplaces an area whose edge is not a category.
     // Clamp both edges onto the axis, and drop the band if it falls outside.
@@ -121,13 +119,15 @@ export default function EventChart({
       minInterval: i === 1 ? 1 : undefined,
     });
     // Room for the direct labels at the end of each tag line.
-    const right = (tags.length <= 4 ? Math.min(110, 16 + 11 * Math.max(0, ...tags.map((t) => t.length))) : 16) + (hasRank ? 40 : 0);
+    const right =
+      (width >= 600 && tags.length <= 4 ? Math.min(110, 16 + 11 * Math.max(0, ...tags.map((t) => t.length))) : 16) + (hasRank ? 40 : 0);
     const colors = TAG_COLORS[dark ? 'dark' : 'light'];
     chart.setOption({
       animation: false,
       axisPointer: { link: [{ xAxisIndex: 'all' }] },
       tooltip: {
         trigger: 'axis',
+        confine: true,
         formatter: (items: Array<{ seriesName: string; value: number; marker: string; dataIndex: number; seriesIndex: number }>) => {
           const p = points[items[0]?.dataIndex ?? 0];
           const lines = items.map((it) => {
@@ -139,10 +139,10 @@ export default function EventChart({
           return [fmt(p.t), ...lines].join('<br/>');
         },
       },
-      legend: { type: 'scroll', top: 0, textStyle: { color: ink }, inactiveColor: ink, pageTextStyle: { color: ink } },
+      legend: { type: 'plain', top: 0, itemWidth: 18, itemGap: 8, textStyle: { color: ink, fontSize: 13 }, inactiveColor: ink },
       grid: [
-        { left: 44, right: right, top: 52, height: '42%' },
-        { left: 44, right: right, top: '66%', bottom: 28 },
+        { left: 44, right: right, top: width < 600 ? 144 : 76, height: width < 600 ? '32%' : '36%' },
+        { left: 44, right: right, top: width < 600 ? '74%' : '68%', bottom: 28 },
       ],
       xAxis: [axis(0), axis(1)],
       yAxis: [
@@ -174,10 +174,10 @@ export default function EventChart({
           xAxisIndex: 0,
           yAxisIndex: 0,
           symbol: 'none',
-          lineStyle: { width: 2 },
+          lineStyle: { width: 2, type: ['solid', 'dashed', 'dotted'][i % 3] },
           color: colors[i % colors.length],
           data: points.map((p) => p.tags?.[tag]?.score ?? null),
-          endLabel: { show: tags.length <= 4, formatter: tag, color: ink, fontSize: 11 },
+          endLabel: { show: width >= 600 && tags.length <= 4, formatter: tag, color: ink, fontSize: 12 },
           markArea: i === 0 ? markArea : undefined,
         })),
         ...(hasRank
@@ -218,6 +218,11 @@ export default function EventChart({
     };
   }, [points, tags, active, dark, ranks, span]);
   return (
-    <div ref={ref} className="h-96 w-full" role="img" aria-label={`事件主要標籤分數與${span === 'day' ? '每日' : '每小時'}報導篇數`} />
+    <div
+      ref={ref}
+      className="h-[32rem] sm:h-96 w-full"
+      role="img"
+      aria-label={`事件主要標籤分數與${span === 'day' ? '每日' : '每小時'}報導篇數`}
+    />
   );
 }

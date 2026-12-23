@@ -73,7 +73,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
   const camp = isCamp(sp.camp) ? sp.camp : null;
   const cursor = validCursor(sp.cursor);
   const span = hours % 24 === 0 ? `過去 ${hours / 24} 天` : `過去 ${hours} 小時`;
-  const link: ListingLink = (patch) => {
+  const link = (patch: Parameters<ListingLink>[0] & { hours?: string }) => {
     const next: Record<string, string | null> = {
       hours: hours === 72 ? null : String(hours),
       camp,
@@ -166,7 +166,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
           {[24, 72, 168].map((h) => (
             <Link
               key={h}
-              href={`/tag/${encodeURIComponent(tag)}?hours=${h}`}
+              href={link({ hours: String(h), cursor: null })}
               aria-current={h === hours ? 'page' : undefined}
               className={filterChipClass(h === hours)}
             >
@@ -197,7 +197,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
         id="report-trend"
         className="scroll-mt-20 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
       >
-        <h2 className="mb-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">報導趨勢</h2>
+        <h2 className="mb-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">全部媒體的報導趨勢</h2>
         <TagChart key={`${tag}:${hours}`} initial={series} />
       </section>
       {flowData && (

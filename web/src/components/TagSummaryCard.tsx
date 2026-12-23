@@ -38,7 +38,10 @@ export default function TagSummaryCard({
           {span}有 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{tagged.toLocaleString()}</strong> 篇標成這個標籤 ·{' '}
           {r ? (
             <>
-              關鍵字排行第 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{r.position}</strong> 名
+              <Link href={`/ranking/?category=${r.category}`} className="text-brand-700 hover:underline dark:text-brand-400">
+                新聞媒體排行
+              </Link>
+              第 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{r.position}</strong> 名
               {r.new && <span className="ml-1 text-brand-700 dark:text-brand-400">新上榜</span>}
             </>
           ) : (
@@ -49,7 +52,7 @@ export default function TagSummaryCard({
       {values.some((v) => v) && (
         <div className="space-y-0.5">
           <Sparkline values={values} className="h-10 w-40" />
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">過去 3 天每小時篇數</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">全部媒體 · 過去 3 天每小時篇數</p>
         </div>
       )}
       <Link href={href} className="ml-auto rounded-lg bg-brand-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-800">

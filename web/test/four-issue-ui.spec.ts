@@ -54,6 +54,7 @@ function component(path: string, imports: Record<string, unknown> = {}, states?:
 const chips = component('../src/components/TagGroupChips.tsx');
 const table = component('../src/components/MediaCrawlersTable.tsx', {
   'next/image': { default: noop },
+  '@/components/PhoneDisclosure': { default: component('../src/components/PhoneDisclosure.tsx') },
   '@/components/FilterSuggestInput': { default: noop },
   '@/lib/api': { taipei: (text: string) => text },
   '@/lib/media-crawlers.mts': crawlers,

@@ -17,6 +17,8 @@ export type SuggestItem = { value: string; label?: string; hint?: string; media?
 export type SuggestSource =
   /** Keywords from /api/v1/tags/suggest (articles in 14 days); `local` (e.g. this outlet's own terms) are listed first. */
   | { kind: 'tags'; local?: string[]; go?: boolean }
+  /** Outlets cited in the seven-day similarity graph. */
+  | { kind: 'sources' }
   /** Byline names of every kind from /api/v1/bylines. */
   | { kind: 'credits'; hours?: number }
   /** 議題／專題 titles from /api/v1/topics; picking opens the topic. */
@@ -35,6 +37,17 @@ export async function fetchTagSuggestions(typed: string) {
 }
 
 async function suggestionsFor(source: SuggestSource, typed: string): Promise<SuggestItem[]> {
+  // The seven-day graph is large. Fetch it only on demand and share the
+  // request between keystrokes. The article form works without suggestions.
+  if (source.kind === 'sources') {
+    const data = await suggestJson<{ nodes: Array<{ id: string; name: string; incoming: number }> }>(
+      '/api/v1/similarity?hours=168&threshold=0.65',
+    );
+    return data.nodes
+      .filter((n) => n.incoming > 0 && (includes(n.name, typed) || includes(n.id, typed)))
+      .sort((a, b) => b.incoming - a.incoming || a.name.localeCompare(b.name, 'zh-Hant'))
+      .map((n) => ({ value: n.id, label: n.name, hint: n.id }));
+  }
   if (source.kind === 'list')
     return source.items.filter((item) => includes(item.value, typed) || (item.label !== undefined && includes(item.label, typed)));
   if (source.kind === 'tags') {

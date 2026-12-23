@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AuthorCredits from '@/components/AuthorCredits';
+import Breadcrumb from '@/components/Breadcrumb';
 import FilterChips from '@/components/FilterChips';
 import SourceLink from '@/components/SourceLink';
 import { taipei } from '@/lib/api';
@@ -28,13 +29,10 @@ export default async function BylinePage({ params, searchParams }: Props) {
     `/byline/${encodeURIComponent(key)}/?${new URLSearchParams({ hours: String(hours), page: String(page), ...(media ? { media } : {}) })}`;
   return (
     <div className="space-y-5 pb-8">
-      <nav aria-label="麵包屑" className="text-xs text-zinc-600 dark:text-zinc-400">
-        <Link href={`/byline/?hours=${hours}&kind=${byline.kind}`} className="hover:underline">
-          署名 · {CREDIT_LABELS[byline.kind]}
-        </Link>
-        <span className="mx-2">/</span>
-        {byline.name}
-      </nav>
+      <Breadcrumb
+        items={[{ href: `/byline/?hours=${hours}&kind=${byline.kind}`, label: `署名 · ${CREDIT_LABELS[byline.kind]}` }]}
+        current={byline.name}
+      />
       <Link
         href={`/article/query/?credit=${encodeURIComponent(byline.name)}&days=${Math.min(hours / 24, 31)}`}
         className="inline-block text-sm text-brand-700 hover:underline dark:text-brand-400"
@@ -96,46 +94,53 @@ export default async function BylinePage({ params, searchParams }: Props) {
         符合 {data.total.toLocaleString('zh-TW')} 篇 · 依刊登時間排序
       </p>
       <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-        {data.articles.map((article) => (
-          <li key={article.id} className="space-y-2 py-4">
-            <div className="flex flex-wrap gap-3 text-xs text-zinc-600 dark:text-zinc-400">
-              <Link
-                href={`/media/${article.media}/?hours=${Math.min(hours, 168)}`}
-                className="text-brand-700 hover:underline dark:text-brand-400"
-              >
-                {article.mediaTitle}
-              </Link>
-              <time dateTime={article.publishedAt}>{taipei(article.publishedAt)}</time>
-            </div>
-            <h2 className="text-base font-medium leading-7">
-              <Link href={`/article/${article.id}/`} className="hover:text-brand-700 dark:hover:text-brand-400">
-                {article.title}
-              </Link>
-            </h2>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">原文署名：{article.credits.join('、')}</p>
-            {/* An outlet's own name in the byline leaves no author role; the raw line above already says it. */}
-            {authorCreditParts(article.credits, { media: article.media })[0].text !== '未署名' && (
-              <div className="text-xs">
-                <AuthorCredits credits={article.credits} media={article.media} hours={hours} />
-              </div>
-            )}
-            {article.attributions.length > 0 && (
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                明示引用：
-                {article.attributions.map((source) => (
+        {data.articles.map((article) => {
+          const parts = authorCreditParts(article.credits, { media: article.media });
+          const raw = article.credits.join('、');
+          return (
+            <li key={article.id} className="grid gap-2 py-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap gap-3 text-xs text-zinc-600 dark:text-zinc-400">
                   <Link
-                    key={source.media}
-                    href={`/media/${encodeURIComponent(source.media)}/?hours=${Math.min(hours, 168)}`}
-                    className="mr-3 text-brand-700 hover:underline dark:text-brand-400"
+                    href={`/media/${article.media}/?hours=${Math.min(hours, 168)}`}
+                    className="text-brand-700 hover:underline dark:text-brand-400"
                   >
-                    {source.name}
+                    {article.mediaTitle}
                   </Link>
-                ))}
-              </p>
-            )}
-            <SourceLink url={article.url} className="!min-h-6 !text-xs" />
-          </li>
-        ))}
+                  <time dateTime={article.publishedAt}>{taipei(article.publishedAt)}</time>
+                </div>
+                <h2 className="text-base font-medium leading-7">
+                  <Link href={`/article/${article.id}/`} className="hover:text-brand-700 dark:hover:text-brand-400">
+                    {article.title}
+                  </Link>
+                </h2>
+                <SourceLink url={article.url} showUrl />
+              </div>
+              <div className="min-w-0 space-y-1 break-words text-sm">
+                {parts.map((p) => p.text).join('、') !== raw && <p className="text-xs text-zinc-600 dark:text-zinc-400">原文署名：{raw}</p>}
+                {parts[0].text !== '未署名' && (
+                  <div className="text-xs">
+                    <AuthorCredits credits={article.credits} media={article.media} hours={hours} />
+                  </div>
+                )}
+                {article.attributions.length > 0 && (
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    明示引用：
+                    {article.attributions.map((source) => (
+                      <Link
+                        key={source.media}
+                        href={`/media/${encodeURIComponent(source.media)}/?hours=${Math.min(hours, 168)}`}
+                        className="mr-3 text-brand-700 hover:underline dark:text-brand-400"
+                      >
+                        {source.name}
+                      </Link>
+                    ))}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
       {!data.articles.length && <p className="py-8 text-center text-zinc-600 dark:text-zinc-400">這一頁沒有文章。</p>}
       <nav aria-label="署名文章分頁" className="flex justify-between text-sm">

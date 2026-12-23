@@ -16,18 +16,26 @@ declare global {
   }
 }
 
-type Platform = 'ios' | 'mac-safari' | 'android' | 'firefox' | 'desktop';
+type Platform = 'phone' | 'ios' | 'mac-safari' | 'android' | 'firefox' | 'desktop';
 function detect(): Platform {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   if (ios) return 'ios';
   if (/Android/.test(ua)) return 'android';
+  if (navigator.maxTouchPoints > 0 && matchMedia('(width < 40rem)').matches) return 'phone';
   if (/Firefox\//.test(ua)) return 'firefox';
   if (/Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua)) return 'mac-safari';
   return 'desktop';
 }
 
 const STEPS: Record<Platform, { title: string; steps: string[] }> = {
+  phone: {
+    title: '手機',
+    steps: [
+      'Android：在 Chrome 的「⋮」選單選「安裝應用程式」或「加到主畫面」。',
+      'iPhone：用 Safari 開啟本站，點「分享」→「加入主畫面」→「新增」。',
+    ],
+  },
   ios: {
     title: 'iPhone／iPad',
     steps: ['用 Safari 開啟 tag.observe.tw', '點畫面下方（iPad 在右上）的「分享」按鈕', '選「加入主畫面」，再點「新增」'],

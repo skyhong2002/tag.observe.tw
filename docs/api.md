@@ -1283,6 +1283,7 @@ curl -s 'https://tag.observe.tw/api/v1/articles/1/related'
 | `events[].sharedTags` | string[] |  |
 | `otherMedia` | object[] | 其他媒體的相關報導，最多 8 篇、每家最多 2 篇 |
 | `otherMedia[].id` | integer |  |
+| `otherMedia[].url` | string | 原站文章網址 |
 | `otherMedia[].media` | string |  |
 | `otherMedia[].mediaTitle` | string |  |
 | `otherMedia[].title` | string |  |
@@ -1291,6 +1292,7 @@ curl -s 'https://tag.observe.tw/api/v1/articles/1/related'
 | `otherMedia[].sharedTags` | string[] | 共同標籤，較少見的在前 |
 | `sameMedia` | object[] | 同一媒體的相關報導，最多 5 篇 |
 | `sameMedia[].id` | integer |  |
+| `sameMedia[].url` | string | 原站文章網址 |
 | `sameMedia[].media` | string |  |
 | `sameMedia[].mediaTitle` | string |  |
 | `sameMedia[].title` | string |  |

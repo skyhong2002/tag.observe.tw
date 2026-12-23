@@ -11,7 +11,7 @@ export const campChip = {
   blue: `${chip} bg-blue-50 text-blue-800 ring-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-800`,
   green: `${chip} bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800`,
 };
-const CAMP_LABELS = { blue: '藍營傾向', green: '綠營傾向' };
+const CAMP_LABELS = { blue: '偏藍', green: '偏綠' };
 const linkHover = 'hover:ring-zinc-400 dark:hover:ring-zinc-500';
 
 export default function MediaTagChips({

@@ -3,15 +3,32 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import EmptyState from '@/components/EmptyState';
 import LoadFailure from '@/components/LoadFailure';
+import { eventMediaColumns } from '@/lib/event-headline-picks.mts';
 import { eventThreadHeadline } from '@/lib/event-presentation.mts';
+import { CAMP_ORDER } from '@/lib/event-thread.mts';
 import { fetchThreadPart } from '@/lib/event-thread-api';
 import type { CompareArticle, CompareCoverage } from '@/lib/headline-compare.mts';
+import type { GroupHeadlinePart } from '@/lib/headline-group.mts';
 import { mediaNames } from '@/lib/media-names.mts';
 import { pageMetadata } from '@/lib/seo.mts';
-import HeadlineComparison from './HeadlineComparison';
+import HeadlineComparison, { type Compared } from './HeadlineComparison';
 import styles from './headlines.module.css';
 
 export const revalidate = 120;
+
+// Segment once on the server. Different browser dictionaries would otherwise
+// change text runs during hydration. Only send offsets for the marked phrases.
+function compact({ article, parts }: { article: CompareArticle; parts: GroupHeadlinePart[] }): Compared {
+  const { camp: _camp, ...row } = article;
+  const marks: [number, number][] = [];
+  let offset = 0;
+  for (const part of parts) {
+    if (part.different) marks.push([offset, offset + part.text.length]);
+    offset += part.text.length;
+  }
+  return marks.length ? { ...row, marks } : row;
+}
+
 interface ThreadData {
   thread: { id: number; majorTags: string[] };
   hours: Array<{
@@ -74,6 +91,13 @@ export default async function HeadlinesPage({ params }: { params: Promise<{ id: 
       publishedAt: '',
     }));
   const articles = coverageArticles.length ? coverageArticles : fallback;
+  const columns = eventMediaColumns(articles, eventThreadHeadline(data))
+    .filter((c) => coverageArticles.length || c.media.length)
+    .sort((a, b) => CAMP_ORDER.indexOf(a.camp) - CAMP_ORDER.indexOf(b.camp))
+    .map(({ camp, media }) => ({
+      camp,
+      media: media.map(({ media, lead, remaining }) => ({ media, lead: compact(lead), remaining: remaining.map(compact) })),
+    }));
   return (
     <div className={styles.page}>
       <nav className={styles.breadcrumb} aria-label="麵包屑">
@@ -92,7 +116,7 @@ export default async function HeadlinesPage({ params }: { params: Promise<{ id: 
         />
       )}
       {articles.length ? (
-        <HeadlineComparison articles={articles} focus={eventThreadHeadline(data)} partial={!coverageArticles.length} />
+        <HeadlineComparison columns={columns} partial={!coverageArticles.length} />
       ) : (
         coverage && (
           <EmptyState

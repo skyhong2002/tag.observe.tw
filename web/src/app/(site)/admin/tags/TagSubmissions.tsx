@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import ErrorState from '@/components/ErrorState';
+import { taipeiTime } from '@/lib/taipei-time';
 import AdminGate, { adminFetch } from '../AdminGate';
 
 type Status = 'pending' | 'approved' | 'revoked' | 'rejected';
@@ -88,7 +89,7 @@ function Queue({ kind }: { kind: Kind }) {
               setStatus(value);
               setBefore(null);
             }}
-            className={`${button} ${value === status ? 'border-brand-600 bg-brand-50 text-brand-800 dark:bg-brand-950 dark:text-brand-200' : ''}`}
+            className={`${button} ${value === status ? 'border-brand-700 bg-brand-700 text-white' : ''}`}
           >
             {labels[value]}
           </button>
@@ -158,17 +159,7 @@ function Row({ item, onDone }: { item: Submission; onDone: () => void }) {
     }
   };
   return (
-    <li aria-busy={busy} className="space-y-3 break-words p-4 text-sm">
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-        #{item.id} · {item.kind === 'picture' ? '圖片投稿' : '關係投稿'} · {item.createdBy ?? '帳號已移除'} ·{' '}
-        <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })}</time>
-      </p>
-      <p className="font-medium">
-        <Link className="text-brand-700 underline dark:text-brand-400" href={`/tag/${encodeURIComponent(item.tag)}/`}>
-          #{item.tag}
-        </Link>
-        {item.type && ` → ${TYPES[item.type]}：${item.target}`}
-      </p>
+    <li aria-busy={busy} className="flex flex-col items-start gap-3 p-4 text-sm [overflow-wrap:anywhere] sm:flex-row sm:gap-5">
       {item.imageUrl && (
         <img
           src={item.imageUrl}
@@ -176,76 +167,93 @@ function Row({ item, onDone }: { item: Submission; onDone: () => void }) {
           width={160}
           height={160}
           loading="lazy"
-          className="max-h-40 max-w-full rounded object-contain"
+          className="max-h-40 max-w-full rounded object-contain shrink-0"
         />
       )}
-      {item.kind === 'picture' && (
-        <p className="text-zinc-600 dark:text-zinc-400">
-          {item.rightsConfirmed ? '上傳者已確認具有使用與改作權利。' : '缺少上傳者的授權確認，請勿核准。'}
+      <div className="min-w-0 w-full space-y-1.5">
+        {' '}
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          #{item.id} · {item.kind === 'picture' ? '圖片投稿' : '關係投稿'} · {item.createdBy ?? '帳號已移除'} ·{' '}
+          <time dateTime={item.createdAt}>{taipeiTime(item.createdAt, true)}</time>
         </p>
-      )}
-      {item.reason && <p className="whitespace-pre-wrap">{item.reason}</p>}
-      {item.status === 'pending' ? (
-        <div className="space-y-2">
-          <label className="block">
-            {item.kind === 'relation' ? '鎖定理由' : '審核理由'}
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              maxLength={1000}
-              rows={2}
-              disabled={busy}
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700"
-              placeholder="記錄查證依據或未採納原因"
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={button}
-              disabled={busy || !reason.trim() || (item.kind === 'picture' && !item.rightsConfirmed)}
-              onClick={() => review('approved')}
-            >
-              {busy ? '處理中…' : item.kind === 'relation' ? '鎖定成立' : '通過並公開'}
-            </button>
-            <button type="button" className={button} disabled={busy || !reason.trim()} onClick={() => review('rejected')}>
-              {item.kind === 'relation' ? '鎖定不成立' : '不採納'}
-            </button>
-          </div>
-        </div>
-      ) : item.status === 'approved' ? (
-        <div className="space-y-2">
+        <p className="font-medium">
+          <Link className="text-brand-700 underline dark:text-brand-400" href={`/tag/${encodeURIComponent(item.tag)}/`}>
+            #{item.tag}
+          </Link>
+          {item.type && ` → ${TYPES[item.type]}：${item.target}`}
+        </p>
+        {item.kind === 'picture' && (
           <p className="text-zinc-600 dark:text-zinc-400">
-            已公開
+            {item.rightsConfirmed ? '上傳者已確認具有使用與改作權利。' : '缺少上傳者的授權確認，請勿核准。'}
+          </p>
+        )}
+        {item.reason && <p className="whitespace-pre-wrap">{item.reason}</p>}
+        {item.status === 'pending' ? (
+          <details className="space-y-2">
+            <summary className="w-fit cursor-pointer py-1 font-medium text-brand-700 dark:text-brand-400">審核投稿</summary>
+            <label className="block">
+              {item.kind === 'relation' ? '鎖定理由' : '審核理由'}
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                maxLength={1000}
+                rows={2}
+                disabled={busy}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700"
+                placeholder="記錄查證依據或未採納原因"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={button}
+                disabled={busy || !reason.trim() || (item.kind === 'picture' && !item.rightsConfirmed)}
+                onClick={() => review('approved')}
+              >
+                {busy ? '處理中…' : item.kind === 'relation' ? '鎖定成立' : '通過並公開'}
+              </button>
+              <button type="button" className={button} disabled={busy || !reason.trim()} onClick={() => review('rejected')}>
+                {item.kind === 'relation' ? '鎖定不成立' : '不採納'}
+              </button>
+            </div>
+          </details>
+        ) : item.status === 'approved' ? (
+          <div className="space-y-2">
+            <p className="text-zinc-600 dark:text-zinc-400">
+              已公開
+              {item.reviewReason && `：${item.reviewReason}`}
+            </p>
+            <details className="space-y-2">
+              <summary className="w-fit cursor-pointer py-1 font-medium text-brand-700 dark:text-brand-400">撤下投稿</summary>
+              <label className="block">
+                撤下理由
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  maxLength={1000}
+                  rows={2}
+                  disabled={busy}
+                  className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700"
+                  placeholder="為什麼撤下（例如授權不明、關係不正確）"
+                />
+              </label>
+              <button type="button" className={button} disabled={busy || !reason.trim()} onClick={() => review('revoked')}>
+                {busy ? '處理中…' : '撤下'}
+              </button>
+            </details>
+          </div>
+        ) : (
+          <p className="text-zinc-600 dark:text-zinc-400">
+            {STATUS[item.status]}
             {item.reviewReason && `：${item.reviewReason}`}
           </p>
-          <label className="block">
-            撤下理由
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              maxLength={1000}
-              rows={2}
-              disabled={busy}
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700"
-              placeholder="為什麼撤下（例如授權不明、關係不正確）"
-            />
-          </label>
-          <button type="button" className={button} disabled={busy || !reason.trim()} onClick={() => review('revoked')}>
-            {busy ? '處理中…' : '撤下'}
-          </button>
-        </div>
-      ) : (
-        <p className="text-zinc-600 dark:text-zinc-400">
-          {STATUS[item.status]}
-          {item.reviewReason && `：${item.reviewReason}`}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      )}
+        )}
+        {error && (
+          <p role="alert" className="text-red-700 dark:text-red-400">
+            {error}
+          </p>
+        )}
+      </div>
     </li>
   );
 }

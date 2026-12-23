@@ -2,9 +2,9 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { notify } from './notice';
-import { plainSpaces } from './plain-spaces';
 import { asRequestError, RequestError, requestError } from './request';
 import { authFetch, loadSession, onSession } from './session';
+import { taipeiTime } from './taipei-time';
 
 // A signed-in reader's own data, from the gateway's /auth/me/* routes
 // (app/src/reader/routes.ts, docs/login.md#讀者功能). Pages stay static: these
@@ -184,18 +184,7 @@ export async function setHiddenMedia(media: string, hide: boolean) {
   await savePrefs({ hiddenMedia: hide ? [...new Set([...now, media])] : now.filter((m) => m !== media) });
 }
 
-export const when = (iso: string) =>
-  plainSpaces(
-    new Date(iso).toLocaleString('zh-TW', {
-      timeZone: 'Asia/Taipei',
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }),
-  );
-
+export const when = (iso: string) => taipeiTime(iso);
 export const followHref = (f: Follow) =>
   f.kind === 'tag'
     ? `/tag/${encodeURIComponent(f.target)}/`

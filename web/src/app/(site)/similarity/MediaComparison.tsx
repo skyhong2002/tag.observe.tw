@@ -42,7 +42,7 @@ const relationshipFilters: Record<
 > = {
   sameByline: {
     label: '同署名跨站對象',
-    className: 'text-teal-700 dark:text-teal-400',
+    className: 'text-rose-700 dark:text-rose-400',
     matches: (edge) => edgeCategory(edge) === 'same-byline',
   },
   attributed: {
@@ -138,7 +138,7 @@ export default function MediaComparison({
         符合 {filtered.length} 家 · 沿用圖上媒體篩選 · <MethodLink />
       </p>
       <TableScroller card label="各家媒體關係表格，可左右捲動">
-        <table className="w-full min-w-[1040px] border-collapse text-sm">
+        <table className="w-full min-w-[1040px] border-collapse text-sm xl:[&_td]:px-1.5 xl:[&_th]:px-1.5">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-600 dark:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950">
             <tr>
               {columns.map((column) => (
@@ -170,7 +170,7 @@ export default function MediaComparison({
                     <span className="ml-2 font-normal">
                       <span className="text-amber-700 dark:text-amber-400">未辨識稿源</span> ·{' '}
                       <span className="text-violet-700 dark:text-violet-400">引用</span> ·{' '}
-                      <span className="text-teal-700 dark:text-teal-400">同署名</span>
+                      <span className="text-rose-700 dark:text-rose-400">同署名</span>
                     </span>
                   </>
                 )}
@@ -247,12 +247,12 @@ export default function MediaComparison({
                             title={`${name} · ${label} ${number(edge.count)} 篇`}
                             aria-label={`${row.name}與${name}：${label} ${number(edge.count)} 篇，比較兩家媒體`}
                             onClick={() => onSelect({ edge }, edge.kind, 'all')}
-                            className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs ${edgeCategory(edge) === 'same-byline' ? 'bg-teal-50 text-teal-800 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300' : edgeCategory(edge) === 'attributed' ? 'bg-violet-50 text-violet-800 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-300' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300'}`}
+                            className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs ${edgeCategory(edge) === 'same-byline' ? 'bg-rose-50 text-rose-800 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300' : edgeCategory(edge) === 'attributed' ? 'bg-violet-50 text-violet-800 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-300' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300'}`}
                           >
                             <span aria-hidden="true">{edgeHasArrow(edge) ? (outgoing ? '←' : '→') : '↔'}</span>
                             <MediaIcon media={other} title={name} size={14} />
-                            {name}
-                            <span className="tabular-nums opacity-70">{number(edge.count)}</span>
+                            <span className="max-w-16 truncate">{name}</span>
+                            <span className="tabular-nums">{number(edge.count)}</span>
                           </button>
                         );
                       })}

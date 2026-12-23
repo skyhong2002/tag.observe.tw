@@ -11,7 +11,7 @@ const LONG = 40;
 export const removedStyle =
   'rounded-sm bg-rose-100 px-0.5 text-rose-800 line-through decoration-rose-500/70 box-decoration-clone dark:bg-rose-950/70 dark:text-rose-300';
 export const addedStyle =
-  'rounded-sm bg-emerald-100 px-0.5 text-emerald-900 no-underline box-decoration-clone dark:bg-emerald-950/70 dark:text-emerald-300';
+  'rounded-sm bg-violet-100 px-0.5 text-violet-900 no-underline box-decoration-clone dark:bg-violet-950/70 dark:text-violet-300';
 
 /** The same changes read the other way round. */
 export function invertSegments(segments: DiffSegment[]): DiffSegment[] {
@@ -88,7 +88,7 @@ export function BodyChanges({
           {removed} {number(diff.removed)} 字
         </span>
         <span className="mx-1.5">·</span>
-        <span className="whitespace-nowrap text-emerald-700 dark:text-emerald-400">
+        <span className="whitespace-nowrap text-violet-700 dark:text-violet-400">
           {added} {number(diff.added)} 字
         </span>
       </p>
@@ -174,7 +174,7 @@ export function VersionCompare({
               {removed} {number(body.removed)} 字
             </span>
             <span className="mx-1.5">·</span>
-            <span className="whitespace-nowrap text-emerald-700 dark:text-emerald-400">
+            <span className="whitespace-nowrap text-violet-700 dark:text-violet-400">
               {added} {number(body.added)} 字
             </span>
           </p>

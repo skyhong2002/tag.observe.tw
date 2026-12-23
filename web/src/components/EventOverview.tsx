@@ -91,8 +91,8 @@ export function CampGap({ events, scope = '本小時' }: { events: EventItem[]; 
       .filter((e, i, list) => list.findIndex((o) => eventHeadline(o) === eventHeadline(e)) === i)
       .slice(0, 4);
   const cols = [
-    { camp: 'blue' as const, title: '藍營在推、綠營少報', items: pick('blue') },
-    { camp: 'green' as const, title: '綠營在推、藍營少報', items: pick('green') },
+    { camp: 'green' as const, title: '偏綠媒體多報、偏藍媒體少報', items: pick('green') },
+    { camp: 'blue' as const, title: '偏藍媒體多報、偏綠媒體少報', items: pick('blue') },
   ];
   if (cols.every((c) => c.items.length === 0))
     return (

@@ -18,9 +18,9 @@ export default async function LoginPage({
 }) {
   const { error, next } = await searchParams;
   return (
-    <div className="mx-auto max-w-md py-10">
-      <h1 className="text-2xl font-bold">登入新文易數</h1>
-      <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
+    <div className="task-panel">
+      <h1 className="text-2xl font-semibold tracking-tight">登入新文易數</h1>
+      <p className="mt-3 text-base text-zinc-600 dark:text-zinc-400">
         使用 Google 帳號登入。我們只取得你的名字與 Email，不會讀取其他 Google 資料。
       </p>
       {error && (

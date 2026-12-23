@@ -19,12 +19,13 @@ export const NAV_GROUPS: Array<{ label: string; links: NavLink[] }> = [
         href: '/article/',
         label: '最新文章',
         short: '文章',
+        also: ['/search/'],
         tabs: [
           { href: '/article/', label: '最新文章' },
           { href: '/article/query/', label: '進階查詢' },
         ],
       },
-      { href: '/event/', label: '事件表', short: '事件' },
+      { href: '/event/', label: '事件表', short: '事件', also: ['/eve/'] },
       {
         href: '/topic/',
         label: '議題表',
@@ -34,7 +35,7 @@ export const NAV_GROUPS: Array<{ label: string; links: NavLink[] }> = [
           { href: '/feature/', label: '專題' },
         ],
       },
-      { href: '/ranking/', label: '關鍵字排行', short: '關鍵字' },
+      { href: '/ranking/', label: '關鍵字排行', short: '關鍵字', also: ['/tag/', '/group/'] },
     ],
   },
   {
@@ -42,10 +43,10 @@ export const NAV_GROUPS: Array<{ label: string; links: NavLink[] }> = [
     links: [
       {
         href: '/media/',
-        label: '媒體來源',
+        label: '媒體收錄概況',
         short: '媒體',
         tabs: [
-          { href: '/media/', label: '收錄概況' },
+          { href: '/media/', label: '媒體收錄概況' },
           { href: '/media/traffic/', label: '流量與排名' },
         ],
       },
@@ -78,6 +79,14 @@ export const NAV_GROUPS: Array<{ label: string; links: NavLink[] }> = [
   },
 ];
 
+export const READER_TABS: NavTab[] = [
+  { href: '/my/', label: '我的動態' },
+  { href: '/my/following/', label: '追蹤清單' },
+  { href: '/my/saved/', label: '收藏' },
+  { href: '/my/reading/', label: '閱讀報告' },
+  { href: '/my/settings/', label: '設定' },
+];
+
 // Sections reached from the footer or the account menu rather than the header.
 const OTHER_SECTIONS: Array<{ label: string; tabs: NavTab[] }> = [
   {
@@ -96,13 +105,7 @@ const OTHER_SECTIONS: Array<{ label: string; tabs: NavTab[] }> = [
   },
   {
     label: '我的新文易數',
-    tabs: [
-      { href: '/my/', label: '我的動態' },
-      { href: '/my/following/', label: '追蹤清單' },
-      { href: '/my/saved/', label: '收藏' },
-      { href: '/my/reading/', label: '閱讀報告' },
-      { href: '/my/settings/', label: '設定' },
-    ],
+    tabs: READER_TABS,
   },
   {
     label: '管理後台',

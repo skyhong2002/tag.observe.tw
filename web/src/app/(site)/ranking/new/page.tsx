@@ -6,6 +6,7 @@ import MediaIcons from '@/components/MediaIcons';
 import MethodLink from '@/components/MethodLink';
 import NewKeywordCloud from '@/components/NewKeywordCloud';
 import PendingLabel from '@/components/PendingLabel';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import { TabRow } from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
 import TableScroller from '@/components/TableScroller';
@@ -81,14 +82,7 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
   );
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">新出現的關鍵字</h1>
-          <p className="mt-1 text-sm text-zinc-600">第一篇帶這個關鍵字的報導在最近 {days} 天內刊登，查遍本站全部收錄的報導</p>
-        </div>
-        <MethodLink className="text-sm" />
-      </div>
+    <div className="space-y-3 sm:space-y-5">
       <TabRow
         label="排行模式"
         tabs={[
@@ -97,6 +91,15 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
           { href: '/ranking/new/', label: '新出現', current: true },
         ]}
       />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">新出現的關鍵字</h1>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            第一篇帶這個關鍵字的報導在最近 {days} 天內刊登，查遍本站全部收錄的報導
+          </p>
+        </div>
+        <MethodLink className="text-sm" />
+      </div>
       <FilterChips
         label="首次出現"
         showLabel
@@ -107,7 +110,11 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
         showLabel
         items={MINS.map((m) => ({ href: href({ min: m }), label: `${m} 篇以上`, current: m === min }))}
       />
-      {cloud && cloud.keywords.length > 0 && <NewKeywordCloud keywords={cloud.keywords} now={renderedAt} />}
+      {cloud && cloud.keywords.length > 0 && (
+        <PhoneDisclosure label="查看新關鍵字雲">
+          <NewKeywordCloud keywords={cloud.keywords} now={renderedAt} />
+        </PhoneDisclosure>
+      )}
       {!data ? (
         <LoadFailure noindex title="新出現的關鍵字暫時無法載入" detail="資料來源沒有回應，不代表沒有新的關鍵字。可以重試一次。" />
       ) : (
@@ -152,8 +159,8 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
                   <tr>
                     <th className={`hidden w-12 text-right sm:table-cell ${table.cell}`}>#</th>
                     <th className={`whitespace-nowrap ${table.cell} ${table.leadHead}`}>關鍵字</th>
-                    <Th col="first" label="首次出現" className="w-40" />
                     <Th col="count" label="累計篇數" className="w-24 text-right" />
+                    <Th col="first" label="首次出現" className="w-40" />
                     <Th col="peak" label="單日高峰" className="w-40" />
                     <Th col="last" label="最近出現" className="w-32" />
                     <th className={`w-[22rem] whitespace-nowrap ${table.cell}`}>媒體</th>
@@ -167,17 +174,17 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
                         <div className={`${table.leadBox} whitespace-nowrap`}>
                           <Link
                             href={`/tag/${encodeURIComponent(k.tag)}`}
-                            className={`${table.leadText} font-medium text-brand-700 hover:underline dark:text-brand-400`}
+                            className={`${table.leadText} block font-medium text-brand-700 hover:underline dark:text-brand-400`}
                           >
                             {k.tag}
                           </Link>
                         </div>
                       </td>
+                      <td className={table.num}>{k.articleCount.toLocaleString()}</td>
                       <td className={`whitespace-nowrap tabular-nums ${table.cell}`}>
                         {taipeiDate(k.firstAt)}
                         <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{taipeiClock(k.firstAt)}</span>
                       </td>
-                      <td className={table.num}>{k.articleCount.toLocaleString()}</td>
                       <td
                         className={`whitespace-nowrap tabular-nums ${table.cell}`}
                         title={k.peakDay ? `報導最多的一天（台北時間）：${k.peakDay}，${k.peakCount} 篇` : '還沒逐日計算'}
@@ -188,14 +195,14 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
                             <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{k.peakCount} 篇</span>
                           </>
                         ) : (
-                          <span className="text-zinc-400">計算中</span>
+                          <span className="text-zinc-600 dark:text-zinc-400">計算中</span>
                         )}
                       </td>
-                      <td className={`whitespace-nowrap tabular-nums text-zinc-600 ${table.cell}`}>
-                        {k.lastAt ? taipeiDate(k.lastAt) : <span className="text-zinc-400">—</span>}
+                      <td className={`whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400 ${table.cell}`}>
+                        {k.lastAt ? taipeiDate(k.lastAt) : <span className="text-zinc-600 dark:text-zinc-400">—</span>}
                       </td>
-                      <td className={`max-w-0 ${table.cell}`}>
-                        <MediaIcons media={k.media ?? {}} info={media} />
+                      <td className={`min-w-[14rem] ${table.cell}`}>
+                        <MediaIcons tag={k.tag} media={k.media ?? {}} info={media} />
                       </td>
                     </tr>
                   ))}

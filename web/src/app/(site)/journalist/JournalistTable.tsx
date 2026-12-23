@@ -46,14 +46,19 @@ const number = (value: number) => value.toLocaleString('zh-TW');
 
 export default function JournalistTable({
   rows,
+  limit,
+  hours,
   initialQuery = '',
   initialMedia = '',
 }: {
   rows: JournalistSummary[];
+  limit: number;
+  hours: number;
   initialQuery?: string;
   initialMedia?: string;
 }) {
   const router = useRouter();
+  const personLink = (name: string) => `${journalistHref(name)}?hours=${hours}`;
   const id = useId();
   const [detailed, setDetailed] = useState(false);
   const displayMetrics = metrics.filter(({ key }) => detailed || ['firstSeen', 'matched', 'cited'].includes(key));
@@ -126,7 +131,7 @@ export default function JournalistTable({
       <td className={table.lead}>
         <div className={table.leadBox}>
           <Link
-            href={journalistHref(row.name)}
+            href={personLink(row.name)}
             className="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-400"
             title={row.name}
           >
@@ -157,8 +162,8 @@ export default function JournalistTable({
   );
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-end gap-3 text-xs">
-        <label htmlFor={`${id}-q`} className="flex flex-col gap-1">
+      <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-1 text-xs">
+        <label htmlFor={`${id}-q`} className="flex min-w-0 flex-col gap-1 max-sm:w-[calc(50%-0.375rem)]">
           <span className="text-zinc-600 dark:text-zinc-400">搜尋名字</span>
           <SuggestInput
             id={`${id}-q`}
@@ -169,12 +174,12 @@ export default function JournalistTable({
               setShown(PAGE);
             }}
             suggest={suggestNames}
-            onPick={(item) => router.push(journalistHref(item.key))}
+            onPick={(item) => router.push(personLink(item.key))}
             placeholder="例如 周辰陽"
-            className="w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+            className="w-full sm:w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
           />
         </label>
-        <label htmlFor={`${id}-media`} className="flex flex-col gap-1">
+        <label htmlFor={`${id}-media`} className="flex min-w-0 flex-col gap-1 max-sm:w-[calc(50%-0.375rem)]">
           <span className="text-zinc-600 dark:text-zinc-400">媒體</span>
           <OutletPicker
             id={`${id}-media`}
@@ -184,16 +189,16 @@ export default function JournalistTable({
               setMedia(value);
               setShown(PAGE);
             }}
-            className="w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+            className="w-full sm:w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
           />
         </label>
         <p role="status" className="py-2 text-zinc-600 dark:text-zinc-400">
-          符合 {number(filtered.length)} 人
+          清單最多列出 {number(limit)} 人 · 符合 {number(filtered.length)} 人
         </p>
         <span className="flex items-center gap-1">
-          <span className="mr-1 text-zinc-600 dark:text-zinc-400">排序</span>
+          <span className="mr-1 text-zinc-600 dark:text-zinc-400">比較單位</span>
           <TabButtons
-            label="排序依據"
+            label="比較單位"
             options={[
               ['count', '篇數'],
               ['share', '百分比 %'],
@@ -246,7 +251,7 @@ export default function JournalistTable({
             setShown(PAGE);
           }}
         />
-        <div className="mb-3 flex flex-wrap items-end gap-3 text-xs">
+        <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-1 text-xs">
           <label className="flex flex-col gap-1">
             最低篇數
             <input
@@ -335,7 +340,7 @@ export default function JournalistTable({
       {/* Phones: one card per journalist with the three headline figures, sorted by the same control as the table. */}
       <div className="sm:hidden">
         <label className="mb-2 flex items-center justify-end gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-          排序
+          排序欄位
           <select
             value={`${sort}:${descending ? 'desc' : 'asc'}`}
             onChange={(event) => {
@@ -357,10 +362,7 @@ export default function JournalistTable({
           {visible.map((row) => (
             <li key={row.name} className="px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-3">
-                <Link
-                  href={journalistHref(row.name)}
-                  className="min-w-0 truncate text-base font-medium hover:text-brand-700 hover:underline"
-                >
+                <Link href={personLink(row.name)} className="min-w-0 truncate text-base font-medium hover:text-brand-700 hover:underline">
                   {row.name}
                 </Link>
                 <span className="shrink-0 text-sm tabular-nums">

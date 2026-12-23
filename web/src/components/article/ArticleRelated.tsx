@@ -2,6 +2,7 @@ import Link from 'next/link';
 import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
+import SourceLink from '@/components/SourceLink';
 import { taipei } from '@/lib/api';
 import { readingTitle } from '@/lib/reading.mts';
 import type { ArticleRelated as Related, RelatedArticle } from '@/lib/related';
@@ -26,6 +27,7 @@ function RelatedList({ id, title, items }: { id: string; title: string; items: R
           {readingTitle(item.title).title}
         </Link>
       </p>
+      <SourceLink url={item.url} showUrl />
       <p className="text-[13px] text-zinc-600 dark:text-zinc-400">共同關鍵字：{item.sharedTags.map((tag) => `#${tag}`).join(' ')}</p>
     </li>
   );

@@ -14,11 +14,16 @@ const action = `inline-flex min-h-11 items-center rounded-md px-2 font-medium ho
 function ArticleSource({ article }: { article: Article }) {
   // Some historical articles no longer have a public reading page.
   return /^https?:\/\//i.test(article.url) ? (
-    <SourceLink
-      url={article.url}
-      label={article.title}
-      className="text-sm whitespace-normal! font-medium text-zinc-950! hover:underline dark:text-zinc-100!"
-    />
+    <div>
+      <SourceLink
+        url={article.url}
+        label={article.title}
+        className="text-sm whitespace-normal! font-medium text-zinc-950! hover:underline dark:text-zinc-100!"
+      />
+      <div>
+        <SourceLink url={article.url} showUrl />
+      </div>
+    </div>
   ) : (
     <span className="font-medium">{article.title}</span>
   );
@@ -193,8 +198,8 @@ export function EvidenceResults({ data, retry }: { data: EvidenceResponse; retry
     <div className="space-y-4">
       <div className={`space-y-1 text-[13px] leading-relaxed ${muted}`}>
         <p>
-          以新聞標題比對前後 24 小時的有影 AI
-          議題，可能誤配或漏配。同場活動的不同進展也可能被分在一起。議題時段由有影彙整，並非影片發布時間。先後順序不代表引用關係。
+          以新聞標題比對前後 24 小時的 YouTube 影片議題（由「有影」以 AI
+          彙整），可能誤配或漏配。同場活動的不同進展也可能被分在一起。議題時段由有影彙整，並非影片發布時間。先後順序不代表引用關係。
         </p>
         {data.dates.length > 0 && (
           <p>

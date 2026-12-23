@@ -5,6 +5,7 @@ import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
 import PendingLabel from '@/components/PendingLabel';
 import { threadHeadline, threadHref } from '@/components/PeriodEvents';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SourceLink from '@/components/SourceLink';
 import { type MediaInfo, taipei } from '@/lib/api';
 import { matchThread, sectionByTime, taipeiClock } from '@/lib/article-listing.mts';
@@ -85,85 +86,88 @@ export function ArticleFacets({
   if (facets.total <= 0) return null;
   const top = facets.media[0]?.count ?? 1;
   return (
-    <section
-      className="space-y-4 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
-      aria-label="文章的媒體分布"
+    <PhoneDisclosure
+      label={`${(camp ? facets.camps[camp] : facets.total).toLocaleString()} 篇${camp ? ' · ' + CAMPS.find((c) => c.key === camp)?.label : ''} · 查看媒體分布`}
     >
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        {subject}
-        {span}
-        <strong className="mx-1 block text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
-          {facets.total.toLocaleString()} 篇
-        </strong>
-        來自 {facets.media.length} 家媒體
-        <span className="block text-xs text-zinc-600 dark:text-zinc-400">本站收錄的全部媒體，首頁新聞量只算「新聞媒體」類別</span>
-      </p>
-      <div className="space-y-1.5">
-        <div className="flex items-baseline justify-between text-xs text-zinc-600 dark:text-zinc-400">
-          <span>藍綠分布（點選只看一邊）</span>
-          {camp && (
-            <Link href={link({ camp: null, cursor: null })} scroll={false} className="text-brand-700 hover:underline dark:text-brand-400">
-              看全部
-            </Link>
+      <section
+        className="space-y-4 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+        aria-label="文章的媒體分布"
+      >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          {subject}
+          {span}
+          <strong className="mx-1 block text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+            {facets.total.toLocaleString()} 篇
+          </strong>
+          來自 {facets.media.length} 家媒體
+          <span className="block text-xs text-zinc-600 dark:text-zinc-400">本站收錄的全部媒體，首頁新聞量只算「新聞媒體」類別</span>
+        </p>
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between text-xs text-zinc-600 dark:text-zinc-400">
+            <span>各陣營文章篇數占比（點選篩選）</span>
+            {camp && (
+              <Link href={link({ camp: null, cursor: null })} scroll={false} className="text-brand-700 hover:underline dark:text-brand-400">
+                看全部
+              </Link>
+            )}
+          </div>
+          <div className="flex h-11 w-full sm:h-7 pointer-coarse:h-11 gap-px overflow-hidden rounded text-xs font-medium">
+            {CAMPS.filter((c) => facets.camps[c.key] > 0).map((c) => {
+              const n = facets.camps[c.key];
+              const pct = Math.round((n / facets.total) * 100);
+              return (
+                <Link
+                  key={c.key}
+                  href={link({ camp: camp === c.key ? null : c.key, cursor: null })}
+                  scroll={false}
+                  aria-current={camp === c.key ? 'true' : undefined}
+                  title={`${c.label} ${n.toLocaleString()} 篇（${pct}%）`}
+                  className={`flex min-w-0 items-center justify-center overflow-hidden whitespace-nowrap ${c.bar} ${camp === c.key ? 'ring-2 ring-inset ring-current' : ''}`}
+                  style={{ flexGrow: n, flexBasis: 0 }}
+                >
+                  {pct >= 12 && `${pct}%`}
+                </Link>
+              );
+            })}
+          </div>
+          <ul className="flex flex-wrap gap-x-3 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
+            {CAMPS.map((c) => (
+              <li key={c.key}>
+                <Link
+                  href={link({ camp: camp === c.key ? null : c.key, cursor: null })}
+                  scroll={false}
+                  className={`hover:underline ${camp === c.key ? 'font-semibold text-zinc-900 dark:text-zinc-100' : ''}`}
+                >
+                  {c.label} {facets.camps[c.key].toLocaleString()}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="space-y-1.5">
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">發稿最多的媒體</p>
+          <ol className="space-y-1 text-xs">
+            {facets.media.slice(0, OUTLETS).map((m) => (
+              <li key={m.media} className="relative flex items-center gap-1.5 rounded px-1.5 py-1">
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 left-0 rounded bg-zinc-100 dark:bg-zinc-800"
+                  style={{ width: `${Math.max(4, (m.count / top) * 100)}%` }}
+                />
+                <MediaIcon media={m.media} title={media[m.media]?.title} className="relative" />
+                <Link href={`/media/${encodeURIComponent(m.media)}/`} className="relative min-w-0 flex-1 truncate hover:underline">
+                  {media[m.media]?.title ?? m.media}
+                </Link>
+                <span className="relative tabular-nums text-zinc-600 dark:text-zinc-400">{m.count.toLocaleString()}</span>
+              </li>
+            ))}
+          </ol>
+          {facets.media.length > OUTLETS && (
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">另有 {facets.media.length - OUTLETS} 家</p>
           )}
         </div>
-        <div className="flex h-7 w-full gap-px overflow-hidden rounded text-xs font-medium">
-          {CAMPS.filter((c) => facets.camps[c.key] > 0).map((c) => {
-            const n = facets.camps[c.key];
-            const pct = Math.round((n / facets.total) * 100);
-            return (
-              <Link
-                key={c.key}
-                href={link({ camp: camp === c.key ? null : c.key, cursor: null })}
-                scroll={false}
-                aria-current={camp === c.key ? 'true' : undefined}
-                title={`${c.label} ${n.toLocaleString()} 篇（${pct}%）`}
-                className={`flex min-w-0 items-center justify-center overflow-hidden whitespace-nowrap ${c.bar} ${camp === c.key ? 'ring-2 ring-inset ring-current' : ''}`}
-                style={{ flexGrow: n, flexBasis: 0 }}
-              >
-                {pct >= 12 && `${pct}%`}
-              </Link>
-            );
-          })}
-        </div>
-        <ul className="flex flex-wrap gap-x-3 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
-          {CAMPS.map((c) => (
-            <li key={c.key}>
-              <Link
-                href={link({ camp: camp === c.key ? null : c.key, cursor: null })}
-                scroll={false}
-                className={`hover:underline ${camp === c.key ? 'font-semibold text-zinc-900 dark:text-zinc-100' : ''}`}
-              >
-                {c.label} {facets.camps[c.key].toLocaleString()}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="space-y-1.5">
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">發稿最多的媒體</p>
-        <ol className="space-y-1 text-xs">
-          {facets.media.slice(0, OUTLETS).map((m, i) => (
-            // Above the list on phones, so only the first five there.
-            <li key={m.media} className={`relative items-center gap-1.5 rounded px-1.5 py-1 ${i >= 5 ? 'hidden lg:flex' : 'flex'}`}>
-              <span
-                aria-hidden
-                className="absolute inset-y-0 left-0 rounded bg-zinc-100 dark:bg-zinc-800"
-                style={{ width: `${Math.max(4, (m.count / top) * 100)}%` }}
-              />
-              <MediaIcon media={m.media} title={media[m.media]?.title} className="relative" />
-              <Link href={`/media/${encodeURIComponent(m.media)}/`} className="relative min-w-0 flex-1 truncate hover:underline">
-                {media[m.media]?.title ?? m.media}
-              </Link>
-              <span className="relative tabular-nums text-zinc-600 dark:text-zinc-400">{m.count.toLocaleString()}</span>
-            </li>
-          ))}
-        </ol>
-        {facets.media.length > OUTLETS && (
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">另有 {facets.media.length - OUTLETS} 家</p>
-        )}
-      </div>
-    </section>
+      </section>
+    </PhoneDisclosure>
   );
 }
 
@@ -187,7 +191,6 @@ function ArticleRow({ a, q, thread }: { a: Hit; q: string; thread: PeriodThread 
             {taipeiClock(a.publishedAt)}
           </time>
           {a.datePending && <span title="原站沒有標示刊登時間，這是本站第一次收到這篇的時間">首見</span>}
-          <SourceLink url={a.url} iconOnly className="!min-h-5" />
         </p>
         <h3 className="mt-1 text-[15px] font-medium leading-6">
           <Link href={href} className="line-clamp-2 hover:text-brand-700 dark:hover:text-brand-400">
@@ -199,6 +202,7 @@ function ArticleRow({ a, q, thread }: { a: Hit; q: string; thread: PeriodThread 
             <Highlight text={leftoverEntities(a.description)} q={q} />
           </p>
         )}
+        <SourceLink url={a.url} showUrl />
         {(thread || a.tags.length > 0) && (
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
             {thread && (

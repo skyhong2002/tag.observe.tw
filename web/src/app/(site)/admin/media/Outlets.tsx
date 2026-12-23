@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CopyButton from '@/components/CopyButton';
 import FilterButtons from '@/components/FilterButtons';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SortIndicator from '@/components/SortIndicator';
 import TableScroller from '@/components/TableScroller';
 import { requestJson } from '@/lib/request';
 import { table } from '@/lib/table-styles';
+import { taipeiTime } from '@/lib/taipei-time';
 import { useLoad } from '@/lib/use-load';
 import { adminFetch, note } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
@@ -28,7 +30,7 @@ export function Bookmarklet() {
       <h2 className="text-lg font-semibold">從新聞網站直接設定</h2>
       <p className={note}>
         把下面的按鈕拖到 Chrome
-        的書籤列。之後在任何新聞網站的文章頁按這個書籤，就會跳到這家媒體的設定頁，可以調整標籤（藍營、綠營、新聞、非主流…）、重抓這篇文章或馬上跑爬蟲。
+        的書籤列。之後在任何新聞網站的文章頁按這個書籤，就會跳到這家媒體的設定頁，可以調整標籤（偏藍、偏綠、新聞、非主流…）、重抓這篇文章或馬上跑爬蟲。
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <a
@@ -76,18 +78,7 @@ const STATUS: Record<Status | 'none', { label: string; color: string; path: stri
 };
 const STATUS_ORDER = ['ok', 'stale', 'failing', 'disabled', 'none'] as const;
 const collator = new Intl.Collator('zh-Hant-TW-u-co-stroke');
-// Short Taipei time (10/17 21:08); rendered after the fetch, so no hydration mismatch.
-const when = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleString('zh-TW', {
-        timeZone: 'Asia/Taipei',
-        month: 'numeric',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      })
-    : '—';
+const when = (iso: string | null, full = false) => (iso ? taipeiTime(iso, full) : '—');
 const who = (email: string) => email.split('@')[0];
 
 function StatusBadge({ status }: { status: Status | 'none' }) {
@@ -196,7 +187,7 @@ export function Outlets() {
     </th>
   );
   const plain = (text: string) => <th className={`${table.cell} !py-1.5 font-medium whitespace-nowrap`}>{text}</th>;
-  const muted = 'text-zinc-400 dark:text-zinc-600';
+  const muted = 'text-zinc-600 dark:text-zinc-400';
 
   return (
     <section className="space-y-3">
@@ -211,37 +202,41 @@ export function Outlets() {
         />
       </div>
       <p className={note}>
-        政治傾向（藍營、綠營）在這裡設定。其他標籤來自網站雷達，這裡只顯示；要修改請到網站雷達上該媒體網域的網站頁投票或覆寫，或到{' '}
+        政治傾向（偏藍、偏綠）在這裡設定。其他標籤來自網站雷達，這裡只顯示；要修改請到網站雷達上該媒體網域的網站頁投票或覆寫，或到{' '}
         <a href={`${data.trafficSite ?? 'https://site.observe.tw'}/sites/`} className="underline underline-offset-2">
           網站雷達管理頁
         </a>
         批次修改。
       </p>
-      <FilterButtons
-        label="標籤"
-        showLabel
-        value={label}
-        onChange={setLabel}
-        options={[
-          option('all', '全部', 'label', () => true),
-          option('none', '沒有標籤', 'label', (r) => !keysOf(r).length),
-          ...data.categories.map((d) => option(d.key, d.label, 'label', (r) => r.categories.includes(d.key))),
-          ...tagList.map((t) => option(`t:${t}`, t, 'label', (r) => !!r.tags?.includes(t))),
-        ]}
-      />
-      {!stats && crawl.error && <AdminLoad what="收錄狀態與文章數" error={crawl.error} retry={crawl.reload} />}
-      {stats && (
-        <FilterButtons
-          label="收錄狀態"
-          showLabel
-          value={status}
-          onChange={setStatus}
-          options={[
-            option('all', '全部', 'status', () => true),
-            ...STATUS_ORDER.map((s) => option(s, STATUS[s].label, 'status', (r) => statusOf(r) === s)),
-          ]}
-        />
-      )}
+      <PhoneDisclosure label={`按標籤與收錄狀態篩選 · ${[label, status].filter((v) => v !== 'all').length} 項已套用`}>
+        <div className="space-y-2">
+          <FilterButtons
+            label="標籤"
+            showLabel
+            value={label}
+            onChange={setLabel}
+            options={[
+              option('all', '全部', 'label', () => true),
+              option('none', '沒有標籤', 'label', (r) => !keysOf(r).length),
+              ...data.categories.map((d) => option(d.key, d.label, 'label', (r) => r.categories.includes(d.key))),
+              ...tagList.map((t) => option(`t:${t}`, t, 'label', (r) => !!r.tags?.includes(t))),
+            ]}
+          />
+          {!stats && crawl.error && <AdminLoad what="收錄狀態與文章數" error={crawl.error} retry={crawl.reload} />}
+          {stats && (
+            <FilterButtons
+              label="收錄狀態"
+              showLabel
+              value={status}
+              onChange={setStatus}
+              options={[
+                option('all', '全部', 'status', () => true),
+                ...STATUS_ORDER.map((s) => option(s, STATUS[s].label, 'status', (r) => statusOf(r) === s)),
+              ]}
+            />
+          )}
+        </div>
+      </PhoneDisclosure>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         顯示 {shown.length} / {rows.length} 家。點名稱打開這家媒體的設定。
       </p>

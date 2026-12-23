@@ -33,7 +33,7 @@ function HomeLink({ searchOpen, revealed }: { searchOpen: boolean; revealed: boo
       onPointerUp={unpress}
       onPointerCancel={unpress}
       onPointerLeave={unpress}
-      className={`${searchOpen ? 'hidden lg:block' : ''} ${revealed ? 'max-w-48 px-2' : 'invisible max-w-0 px-0 opacity-0'} -ml-2 shrink-0 overflow-hidden rounded-md py-1.5 transition-[max-width,opacity,background-color,transform] duration-300 [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 has-data-pending:animate-pulse has-data-pending:bg-brand-50 has-data-pending:text-brand-800 dark:has-data-pending:bg-brand-950 dark:has-data-pending:text-brand-300 ${
+      className={`${searchOpen ? 'hidden lg:block' : ''} ${revealed ? 'max-w-48 px-2' : 'max-w-48 px-2 lg:invisible lg:max-w-0 lg:px-0 lg:opacity-0'} -ml-2 shrink-0 overflow-hidden rounded-md py-1.5 transition-[max-width,opacity,background-color,transform] duration-300 [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 has-data-pending:animate-pulse has-data-pending:bg-brand-50 has-data-pending:text-brand-800 dark:has-data-pending:bg-brand-950 dark:has-data-pending:text-brand-300 ${
         pressed ? 'scale-95 bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-200' : 'hover:bg-zinc-100 dark:hover:bg-zinc-800'
       }`}
     >
@@ -47,7 +47,7 @@ export default function SiteHeader({ mastheadId }: { mastheadId?: string } = {})
   const [navPending, setNavPending] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   // When the page opens with its own big site mark (the home masthead), the header's
-  // wordmark stays hidden until that mark scrolls out of view, so only one logo shows.
+  // desktop wordmark stays hidden until the large mark scrolls out of view.
   const [revealed, setRevealed] = useState(!mastheadId);
   useEffect(() => {
     if (!mastheadId) return;
@@ -60,13 +60,10 @@ export default function SiteHeader({ mastheadId }: { mastheadId?: string } = {})
     observer.observe(mark);
     return () => observer.disconnect();
   }, [mastheadId]);
-  // While the wordmark is hidden, phones show the search box in the space it
-  // would take instead of a bare bar; it folds back into an icon once the
-  // wordmark returns. An explicit open outlives that.
-  // The results page has no search box of its own, so phones keep this one
-  // open there (without focusing it, which would pop the keyboard).
-  const onResults = isSearchPage(usePathname());
-  const autoSearch = (!revealed || onResults) && !searchOpen;
+  // At the top of home and on search results, put the field on its own
+  // line on phones. Keep the mark and navigation visible while searching.
+  const fullSearch = isSearchPage(usePathname()) || !revealed;
+  const autoSearch = fullSearch && !searchOpen;
   const searchToggle = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -82,12 +79,14 @@ export default function SiteHeader({ mastheadId }: { mastheadId?: string } = {})
         data-site-header
         className="sticky top-0 z-30 border-b border-zinc-300 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80"
       >
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2 lg:gap-3">
+        <div className={`mx-auto flex max-w-[88rem] items-center gap-2 px-4 py-2 lg:gap-3 ${fullSearch ? 'max-lg:flex-wrap' : ''}`}>
           <HomeLink searchOpen={searchOpen} revealed={revealed} />
           <div className="order-3 lg:order-none">
             <SiteNavigation />
           </div>
-          <div className={`ml-auto flex min-w-0 items-center gap-1 lg:w-44 lg:flex-none ${searchOpen || autoSearch ? 'flex-1' : ''}`}>
+          <div
+            className={`ml-auto flex min-w-0 items-center gap-1 lg:w-44 lg:flex-none ${fullSearch ? 'max-lg:order-4 max-lg:basis-full' : searchOpen || autoSearch ? 'flex-1' : ''}`}
+          >
             <button
               ref={searchToggle}
               type="button"
@@ -114,7 +113,7 @@ export default function SiteHeader({ mastheadId }: { mastheadId?: string } = {})
               </Suspense>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className={`flex shrink-0 items-center gap-1 ${fullSearch ? 'max-lg:ml-auto' : ''}`}>
             <ThemeToggle />
             <AccountMenu />
           </div>

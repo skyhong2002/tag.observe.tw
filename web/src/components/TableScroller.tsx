@@ -43,12 +43,31 @@ export default function TableScroller({
       const max = el.scrollWidth - el.clientWidth;
       setScroll(max <= 1 ? 'none' : el.scrollLeft <= 1 ? 'start' : el.scrollLeft >= max - 1 ? 'end' : 'middle');
     };
+    // On a phone anchor the active measure next to the sticky identity.
+    // Keep every earlier column reachable, including when sorting changes.
+    const revealSort = () => {
+      if (startAtEnd || el.clientWidth >= 640) return;
+      const sorted = el.querySelector<HTMLElement>('thead :is([aria-sort="ascending"],[aria-sort="descending"])');
+      const lead = el.querySelector<HTMLElement>('thead .table-lead');
+      if (!sorted || !lead) return;
+      if (sorted === lead) el.scrollLeft = 0;
+      else {
+        const left = sorted.getBoundingClientRect().left - el.getBoundingClientRect().left;
+        if (left < lead.offsetWidth - 1 || left + sorted.offsetWidth > el.clientWidth - 12) el.scrollLeft += left - lead.offsetWidth;
+      }
+      update();
+    };
+    revealSort();
+    const sortObserver = new MutationObserver(revealSort);
+    const head = el.querySelector('thead');
+    if (head) sortObserver.observe(head, { subtree: true, attributes: true, attributeFilter: ['aria-sort'] });
     update();
     el.addEventListener('scroll', update, { passive: true });
     const observer = new ResizeObserver(update);
     observer.observe(el);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
     return () => {
+      sortObserver.disconnect();
       el.removeEventListener('scroll', update);
       observer.disconnect();
     };
@@ -99,19 +118,33 @@ export default function TableScroller({
           never covers a column name. Phones show it until the table is measured (almost every wide
           table overflows there); larger screens only once it is known to. The button scrolls on. */}
       <div
-        aria-hidden="true"
-        className={`${more ? 'flex' : scroll === undefined ? 'flex sm:hidden' : 'hidden'} h-8 items-center justify-end gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-2 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400`}
+        className={`${more || scroll === 'end' ? 'flex' : scroll === undefined ? 'flex sm:hidden' : 'hidden'} min-h-9 items-center pointer-coarse:min-h-12 justify-end gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-2 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400`}
       >
-        <span className="sm:hidden">{scroll === 'middle' ? '還有更多欄，繼續滑動' : '這張表可以左右滑動'}</span>
-        <span className="hidden sm:inline">表格比畫面寬，右邊還有欄位</span>
-        <button
-          type="button"
-          tabIndex={-1}
-          onClick={() => ref.current?.scrollBy({ left: ref.current.clientWidth * 0.8, behavior: 'smooth' })}
-          className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 font-medium text-brand-800 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-200 dark:hover:bg-brand-900"
-        >
-          看更多欄 <span aria-hidden="true">→</span>
-        </button>
+        {(scroll === 'middle' || scroll === 'end') && (
+          <button
+            type="button"
+            className="mr-auto font-medium text-brand-700 dark:text-brand-300"
+            onClick={() => ref.current?.scrollTo({ left: 0, behavior: 'smooth' })}
+          >
+            ← 回到首欄
+          </button>
+        )}
+        <span className="sm:hidden">左右滑動查看各欄</span>
+        <span className="hidden sm:inline">{more ? '右側還有欄位' : '已到最後一欄'}</span>
+        {scroll !== 'end' && (
+          <button
+            type="button"
+            onClick={() =>
+              ref.current?.scrollBy({
+                left: (ref.current.clientWidth - (ref.current.querySelector<HTMLElement>('.table-lead')?.offsetWidth ?? 0)) * 0.85,
+                behavior: 'smooth',
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 font-medium text-brand-800 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-200 dark:hover:bg-brand-900"
+          >
+            看更多欄 <span aria-hidden="true">→</span>
+          </button>
+        )}
       </div>
       {/* Keyboard users can focus the region to scroll it sideways. */}
       <section
@@ -126,7 +159,7 @@ export default function TableScroller({
       </section>
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-(--table-bg) transition-opacity ${more ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-y-0 right-0 w-4 bg-linear-to-l from-(--table-bg) transition-opacity ${more ? 'opacity-100' : 'opacity-0'}`}
       />
       {footer}
     </div>

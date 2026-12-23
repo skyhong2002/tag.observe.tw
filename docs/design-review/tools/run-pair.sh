@@ -6,6 +6,7 @@ set -euo pipefail
 tools=$(cd "$(dirname "$0")" && pwd)
 export TAG_HC_ROOT=${TAG_HC_ROOT:-$HOME/.cache/tag-hc3}
 web=$(realpath "$1"); out=$2
+export UI_PROXY=$web/../app/src/ui-proxy.js
 first='^(nav-|search|account-|media|footer|install|pwa|touch|not-found|gateway|og-|home|event|eve|ranking)'
 second="^(?!${first#^}).*"
 work="$TAG_HC_ROOT/pair/$(basename "$out")"

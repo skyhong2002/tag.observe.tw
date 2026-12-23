@@ -13,7 +13,7 @@ export default function DiscoverySources({ sources }: { sources?: DiscoverySourc
             {source.title}
           </MediaHoverLink>{' '}
           發現
-          <SourceLink url={source.url} label={`${source.title}發現頁`} iconOnly className="!min-h-6 px-1" />
+          <SourceLink url={source.url} label={`${source.title}發現頁`} iconOnly className="px-1" />
         </span>
       ))}
     </nav>

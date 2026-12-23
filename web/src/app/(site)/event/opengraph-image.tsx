@@ -28,12 +28,12 @@ export default async function Image() {
         {(data?.events ?? []).slice(0, 4).map((e) => {
           const lead = selectEventLead(e.news, e.major);
           return (
-            <div key={e.rank} style={{ display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: `1px solid ${C.line}` }}>
+            <div key={e.rank} style={{ display: 'flex', alignItems: 'center', padding: '4px 0', borderBottom: `1px solid ${C.line}` }}>
               <span style={{ fontSize: 34, color: C.brand, width: 56 }}>{e.rank}</span>
-              <span style={{ fontSize: 28, flex: 1 }}>{clip(cleanEventHeadline(lead?.title ?? e.major.join('、')), 26)}</span>
+              <span style={{ fontSize: 27, flex: 1 }}>{clip(cleanEventHeadline(lead?.title ?? e.major.join('、')), 25)}</span>
               {e.coverage && (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', marginLeft: 16 }}>
-                  <span style={{ fontSize: 20, color: C.muted, marginBottom: 6 }}>
+                  <span style={{ fontSize: 18, color: C.muted, marginBottom: 0 }}>
                     {e.coverage.outlets.length} 家 · {e.coverage.articles} 篇
                   </span>
                   <CampSplit camps={e.coverage.camps} />

@@ -3,11 +3,15 @@ import FilterChips from '@/components/FilterChips';
 import FormSuggestInput from '@/components/FormSuggestInput';
 import LoadFailure from '@/components/LoadFailure';
 import MediaIcon from '@/components/MediaIcon';
+import MethodLink from '@/components/MethodLink';
 import SectionTabs from '@/components/SectionTabs';
+import SortHeading from '@/components/SortHeading';
+import TableScroller from '@/components/TableScroller';
 import { relationshipQuery } from '@/lib/relationship-query.mts';
 import { pageMetadata } from '@/lib/seo.mts';
 import { fetchSimilarity, periodQuery } from '@/lib/similarity';
 import { sourceRanking } from '@/lib/source-ranking.mts';
+import { table } from '@/lib/table-styles';
 import { similarityPeriod, similarityThreshold } from '../query';
 
 export const revalidate = 60;
@@ -23,24 +27,47 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
   const params = relationshipQuery(sp);
   for (const [key, value] of periodQuery(period, threshold)) params.set(key, value);
   const data = await fetchSimilarity(period, threshold).catch(() => null);
-  const rows = data
-    ? sourceRanking(data).filter(
-        (node) =>
-          (!sp.country || node.countryCode === sp.country) &&
-          (!sp.sourceQ || node.name.toLocaleLowerCase().includes(sp.sourceQ.toLocaleLowerCase())),
-      )
-    : [];
-  const countries = data ? [...new Map(sourceRanking(data).map((node) => [node.countryCode, node.country])).entries()] : [];
+  const ranked = data ? sourceRanking(data) : [];
+  const rows = ranked.filter(
+    (node) =>
+      (!sp.country || node.countryCode === sp.country) &&
+      (!sp.sourceQ || node.name.toLocaleLowerCase().includes(sp.sourceQ.toLocaleLowerCase())),
+  );
+  // Keep the graph's sort parameter intact when switching tabs.
+  const sort = sp.sourceSort === 'name' || sp.sourceSort === 'country' || sp.sourceSort === 'citing' ? sp.sourceSort : 'incoming';
+  const descending = sp.sourceDir ? sp.sourceDir === 'desc' : sort === 'incoming' || sort === 'citing';
+  rows.sort((a, b) => {
+    const diff =
+      sort === 'incoming'
+        ? a.incoming - b.incoming
+        : sort === 'citing'
+          ? a.citingMedia.length - b.citingMedia.length
+          : a[sort].localeCompare(b[sort], 'zh-Hant');
+    return descending ? -diff : diff;
+  });
+  const filters = new URLSearchParams(params);
+  if (sp.sourceSort) filters.set('sourceSort', sort);
+  if (sp.sourceDir) filters.set('sourceDir', descending ? 'desc' : 'asc');
+  const sortHref = (key: string) => {
+    const q = new URLSearchParams(filters);
+    if (sp.sourceQ) q.set('sourceQ', sp.sourceQ);
+    if (sp.country) q.set('country', sp.country);
+    q.set('sourceSort', key);
+    q.set('sourceDir', (key === sort ? !descending : key === 'incoming' || key === 'citing') ? 'desc' : 'asc');
+    return `/similarity/sources/?${q}`;
+  };
+  const countries = data ? [...new Map(ranked.map((node) => [node.countryCode, node.country])).entries()] : [];
   const detailQuery = new URLSearchParams(periodQuery(period, threshold));
   detailQuery.set('direction', 'incoming');
   return (
     <div className="space-y-5 pb-8">
       <SectionTabs here="/similarity/sources/" query={params.toString()} />
+      <h1 className="text-2xl font-semibold tracking-tight">來源排行</h1>
 
       <FilterChips
         label="來源排行期間"
         items={[24, 48, 72, 168].map((hours) => ({
-          href: `/similarity/sources/?${new URLSearchParams({ ...Object.fromEntries(params), from: '', to: '', hours: String(hours), ...(sp.sourceQ ? { sourceQ: sp.sourceQ } : {}), ...(sp.country ? { country: sp.country } : {}) })}`,
+          href: `/similarity/sources/?${new URLSearchParams({ ...Object.fromEntries(filters), from: '', to: '', hours: String(hours), ...(sp.sourceQ ? { sourceQ: sp.sourceQ } : {}), ...(sp.country ? { country: sp.country } : {}) })}`,
           label: hours < 48 ? `${hours} 小時` : `${hours / 24} 天`,
           current: data?.hours === hours,
         }))}
@@ -49,7 +76,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
         action="/similarity/sources/"
         className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
       >
-        {[...params].map(([key, value]) => (
+        {[...filters].map(([key, value]) => (
           <input key={key} type="hidden" name={key} value={value} />
         ))}
         <label htmlFor="sources-q" className="text-xs text-zinc-600 dark:text-zinc-400">
@@ -59,7 +86,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
             source={{
               kind: 'list',
               items: data
-                ? sourceRanking(data).map((node) => ({
+                ? ranked.map((node) => ({
                     value: node.name,
                     media: node.external ? undefined : node.id,
                     hint: `${node.incoming.toLocaleString('zh-TW')} 篇`,
@@ -97,17 +124,26 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
       ) : (
         <>
           <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
-            符合 {rows.length} 個來源 · 依被註明篇數排序
+            符合 {rows.length} 個來源 · 依{{ name: '來源', country: '所屬地區', incoming: '被註明篇數', citing: '註明來源的媒體數' }[sort]}
+            {descending ? '遞減' : '遞增'}排序 · <MethodLink />
           </p>
-          <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
-            <table className="w-full min-w-[640px] text-left text-sm">
+          <TableScroller card label="來源排行，可左右捲動">
+            <table className="w-full whitespace-nowrap text-left text-sm">
               <thead className="bg-zinc-50 text-xs text-zinc-600 dark:text-zinc-400 dark:bg-zinc-900">
                 <tr>
-                  {['來源', '所屬地區', '被註明篇數', '註明來源的媒體數', '查看'].map((label) => (
-                    <th key={label} className="px-4 py-3">
-                      {label}
-                    </th>
+                  {(
+                    [
+                      ['name', '來源', 'lead'],
+                      ['incoming', '被註明篇數', 'right'],
+                      ['citing', '註明來源的媒體數', 'right'],
+                      ['country', '所屬地區', 'left'],
+                    ] as const
+                  ).map(([key, label, align]) => (
+                    <SortHeading key={key} align={align} label={label} active={key === sort} descending={descending} href={sortHref(key)} />
                   ))}
+                  <th scope="col" className={table.cell}>
+                    查看
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -127,21 +163,24 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
                   graph.delete('q');
                   graph.delete('page');
                   return (
-                    <tr key={node.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/media/${encodeURIComponent(node.id)}/references/?${detailQuery}`}
-                          className="flex items-center gap-2 font-medium text-brand-700 hover:underline dark:text-brand-400"
-                        >
-                          <MediaIcon media={node.id} size={16} />
-                          {node.name}
-                        </Link>
-                        {node.external && <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">本期僅有來源／引用資料</p>}
+                    <tr key={node.id} className={table.row}>
+                      <td className={table.lead}>
+                        <div className={`${table.leadBox} flex items-center gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0`}>
+                          <Link
+                            href={`/media/${encodeURIComponent(node.id)}/references/?${detailQuery}`}
+                            title={node.name}
+                            className="flex min-w-0 max-w-full items-center gap-2 font-medium text-brand-700 hover:underline dark:text-brand-400"
+                          >
+                            <MediaIcon media={node.id} size={16} />
+                            <span className={table.leadText}>{node.name}</span>
+                          </Link>
+                          {node.external && <p className="table-lead-extra text-xs text-zinc-600 dark:text-zinc-400">本期僅列引用</p>}
+                        </div>
                       </td>
-                      <td className="px-4 py-3">{node.country}</td>
-                      <td className="px-4 py-3 tabular-nums">{node.incoming.toLocaleString('zh-TW')}</td>
-                      <td className="px-4 py-3 tabular-nums">{node.citingMedia.length}</td>
-                      <td className="px-4 py-3">
+                      <td className={table.num}>{node.incoming.toLocaleString('zh-TW')}</td>
+                      <td className={table.num}>{node.citingMedia.length}</td>
+                      <td className={table.cell}>{node.country}</td>
+                      <td className={table.cell}>
                         <Link href={`/similarity/?${graph}#graph-browser`} className="text-brand-700 hover:underline dark:text-brand-400">
                           關係圖 →
                         </Link>
@@ -152,7 +191,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
               </tbody>
             </table>
             {!rows.length && <p className="p-8 text-center text-zinc-600 dark:text-zinc-400">這段期間沒有符合篩選的明示來源或引用。</p>}
-          </div>
+          </TableScroller>
         </>
       )}
     </div>

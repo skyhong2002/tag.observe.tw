@@ -7,6 +7,8 @@ export TMPDIR=${TMPDIR:-$HOME/.cache/tmp}
 export API_PORT=${API_PORT:-18560} FRONT_PORT=${FRONT_PORT:-18561} NEXT_PORT=${NEXT_PORT:-18562}
 web=$(realpath "${1:?usage: run.sh WEB_DIR SET_DIR [ID_REGEX]}")
 out=${2:?supply an output directory}
+# The gateway code of the same checkout answers when its page server is down.
+export UI_PROXY=${UI_PROXY:-$web/../app/src/ui-proxy.js}
 mkdir -p "$TMPDIR" "$TAG_HC_ROOT/logs" "$out"
 for port in "$API_PORT" "$FRONT_PORT" "$NEXT_PORT"; do
   [[ $port =~ ^[0-9]+$ ]] && ((port > 1024 && port < 65536)) || exit 2

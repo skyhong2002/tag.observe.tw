@@ -16,6 +16,7 @@ import {
   type TimedArticle,
 } from '@/lib/event-thread.mts';
 import { articleHref } from '@/lib/reading.mts';
+import { CampJump, CampRows } from './CampComparison';
 import HeadlineRowView from './HeadlineRowView';
 
 // Presentational pieces of the event thread page. Pure shaping lives in
@@ -108,7 +109,7 @@ export function LeadStories({ items }: { items: TimedArticle[] }) {
               </p>
             )}
             {/* The article page only keeps an excerpt; the full text is on the outlet's site. */}
-            <SourceLink url={a.url} label="原站全文" showUrl className="!min-h-5" />
+            <SourceLink url={a.url} label="原站全文" showUrl />
           </div>
           {a.image && /^https?:\/\//.test(a.image) && (
             <Link href={articleHref(a)} tabIndex={-1} aria-hidden="true" className="flex-none">
@@ -229,7 +230,7 @@ export function Timeline({ groups, rankAt, span }: { groups: HourGroup[]; rankAt
 export function CampColumns({ groups, rankAt, span }: { groups: HourGroup[]; rankAt: Map<number, ThreadHour>; span: GroupSpan }) {
   const head = (c: Camp, n: number) => (
     <p className={`mb-1 flex items-center gap-1.5 text-xs font-medium ${CAMP_TEXT[c]}`}>
-      <CampDot camp={c} />
+      <CampDot camp={c} labelled={false} />
       {CAMP_LONG[c]}
       <span className="font-normal text-zinc-600 dark:text-zinc-400">{n ? `${n} 篇` : '沒有報導'}</span>
     </p>
@@ -239,19 +240,21 @@ export function CampColumns({ groups, rankAt, span }: { groups: HourGroup[]; ran
       {groups.map((g) => (
         <li key={g.key}>
           <HourHeading g={g} rankAt={rankAt} span={span} />
+          <CampJump prefix={`camp-${g.key}`} camps={CAMP_ORDER} />
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {CAMP_ORDER.map((c) => (
               <div
                 key={c}
-                className={`${card} px-3 py-2 ${g.byCamp[c].length === 0 ? 'border-dashed bg-transparent dark:bg-transparent' : ''}`}
+                id={`camp-${g.key}-${c}`}
+                className={`${card} scroll-mt-32 px-3 py-2 ${g.byCamp[c].length === 0 ? 'border-dashed bg-transparent dark:bg-transparent' : ''}`}
               >
                 {head(c, g.byCamp[c].length)}
                 {g.byCamp[c].length > 0 && (
-                  <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
+                  <CampRows label="篇" className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
                     {g.byCamp[c].map((a) => (
                       <HeadlineRow key={a.id} a={a} showCamp={false} time={false} />
                     ))}
-                  </ul>
+                  </CampRows>
                 )}
               </div>
             ))}

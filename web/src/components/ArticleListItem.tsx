@@ -49,7 +49,11 @@ export default function ArticleListItem({
         <div className="min-w-0 flex-1">
           <h3 className="text-[15px] font-medium leading-6">
             {href ? (
-              <Link prefetch={false} href={href} className="hover:text-brand-700 dark:hover:text-brand-400">
+              <Link
+                prefetch={false}
+                href={href}
+                className="block content-center hover:text-brand-700 pointer-coarse:min-h-11 dark:hover:text-brand-400"
+              >
                 {title}
               </Link>
             ) : (
@@ -73,7 +77,7 @@ export default function ArticleListItem({
               <span>報導日期不明</span>
             )}
             <AuthorCredits credits={article.authors} media={article.media} className="max-w-40 truncate" />
-            <SourceLink url={article.url} showUrl className="!min-h-5 !text-xs" />
+            <SourceLink url={article.url} showUrl />
           </div>
           {article.tags.length > 0 && (
             <ul aria-label="關鍵字" className="mt-0.5 flex flex-wrap gap-x-2 text-xs leading-5">
@@ -82,7 +86,7 @@ export default function ArticleListItem({
                   <Link
                     prefetch={false}
                     href={`/tag/${encodeURIComponent(tag)}/`}
-                    className="text-zinc-600 hover:text-brand-700 hover:underline dark:text-zinc-400 dark:hover:text-brand-400"
+                    className="inline-flex items-center text-zinc-600 hover:text-brand-700 hover:underline dark:text-zinc-400 dark:hover:text-brand-400"
                   >
                     #{tag}
                   </Link>

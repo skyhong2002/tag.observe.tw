@@ -4,9 +4,9 @@ import type { CampOutlet, DemoCamp } from './camp-share.mts';
 // server render and by the panel that recovers in the browser.
 
 export const DEMO_CAMPS: Array<{ key: DemoCamp; label: string; short: string }> = [
-  { key: 'green', label: '綠營傾向', short: '綠' },
+  { key: 'green', label: '偏綠', short: '綠' },
   { key: 'other', label: '其他', short: '其他' },
-  { key: 'blue', label: '藍營傾向', short: '藍' },
+  { key: 'blue', label: '偏藍', short: '藍' },
 ];
 
 /** The rows of /api/v1/media-stats this needs. */

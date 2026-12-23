@@ -21,7 +21,7 @@ export default function TagDiscoveryBadges({
           {
             text: '新上榜',
             title: '24 小時前的完整榜單未出現，現在上榜。',
-            tone: 'bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
+            tone: 'bg-zinc-50 text-zinc-800 dark:bg-zinc-950 dark:text-zinc-300',
           },
         ]
       : []),
@@ -30,7 +30,7 @@ export default function TagDiscoveryBadges({
           {
             text: '首次收錄',
             title: `本站現存收錄紀錄首次見到：${taipei(firstCollection.at)}；沒有更早刊登的已收錄報導。`,
-            tone: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+            tone: 'bg-zinc-50 text-zinc-800 dark:bg-zinc-950 dark:text-zinc-300',
           },
         ]
       : []),
@@ -46,7 +46,7 @@ export default function TagDiscoveryBadges({
     ...(growth == null || jump === null
       ? [
           {
-            text: '歷史不足',
+            text: '缺少過往資料',
             title:
               growth == null
                 ? '缺少可比較的歷史，無法確認升溫或降溫；不把缺值當成零。'

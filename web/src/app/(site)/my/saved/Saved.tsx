@@ -57,7 +57,7 @@ function SavedRow({ save }: { save: Save }) {
   const a = save.article;
   const e = save.event;
   return (
-    <li className="px-3 py-3">
+    <li className="p-4">
       <p className="text-xs text-zinc-600 dark:text-zinc-400">
         {save.kind === 'article'
           ? a
@@ -71,16 +71,16 @@ function SavedRow({ save }: { save: Save }) {
       {save.kind === 'article' ? (
         a ? (
           <>
-            <Link href={`/article/${a.id}/`} className="mt-1 block font-medium hover:underline">
+            <Link href={`/article/${a.id}/`} className="mt-1 block text-base font-medium hover:underline">
               {a.title}
             </Link>
-            <SourceLink url={a.url} showUrl className="!min-h-5 !text-xs" />
+            <SourceLink url={a.url} showUrl />
           </>
         ) : (
           <p className="mt-1 text-zinc-600 dark:text-zinc-400">這篇文章已不在本站。</p>
         )
       ) : e ? (
-        <Link href={`/eve/${e.id}/`} className="mt-1 block font-medium hover:underline">
+        <Link href={`/eve/${e.id}/`} className="mt-1 block text-base font-medium hover:underline">
           {e.tags.join('、') || `事件 #${e.id}`}
         </Link>
       ) : (

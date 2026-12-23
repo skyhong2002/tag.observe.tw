@@ -13,11 +13,11 @@ import { button, card, field, Loading, note, primary } from '../ReaderGate';
 
 export default function Settings() {
   return (
-    <div className="space-y-10">
+    <div className="grid gap-5 xl:grid-cols-2 [&_section]:min-w-0 [&>section]:rounded-xl [&>section]:border [&>section]:border-zinc-300 [&>section]:p-4 dark:[&>section]:border-zinc-800">
       <PrivateFeed />
+      <ApiKeys />
       <HiddenMedia />
       <Synced />
-      <ApiKeys />
       <MyReports />
     </div>
   );
@@ -293,7 +293,7 @@ function MyReports() {
     reload,
   } = useLoad('reports', () => readerFetch<{ reports: Report[] }>('/auth/me/reports').then((body) => body.reports));
   return (
-    <section id="reports" className="scroll-mt-20">
+    <section id="reports" className="scroll-mt-20 xl:col-span-2">
       <h2 className="text-lg font-semibold">我的回報</h2>
       <p className={note}>在文章頁按「回報錯誤」送出的內容與處理結果。</p>
       {!reports && <Waiting what="回報紀錄" error={error} reload={reload} />}

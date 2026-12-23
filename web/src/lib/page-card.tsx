@@ -4,6 +4,7 @@ import { ImageResponse } from 'next/og';
 import type { ReactNode } from 'react';
 import Wordmark from '@/components/Wordmark';
 import { API_ORIGIN } from './api';
+import { taipeiTime } from './taipei-time';
 
 // Light share cards for the site's section pages (header and footer links):
 // the real wordmark, the page name, and either a small live snapshot of the
@@ -23,7 +24,7 @@ export const C = {
   brandSoft: '#fff7ed',
   blue: '#2563eb',
   green: '#059669',
-  other: '#a1a1aa',
+  other: '#52525b',
 };
 
 export async function cardJson<T>(path: string, revalidate = 900): Promise<T | null> {
@@ -42,13 +43,7 @@ export const clip = (s: string, n: number) =>
         .join('')}…`
     : s;
 export const taipeiDay = (offsetDays = 0) => new Date(Date.now() + 8 * 3600e3 + offsetDays * 86400e3).toISOString().slice(0, 10);
-const stamp = (d: Date) =>
-  `${d.toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric' })} ${d.toLocaleTimeString('zh-TW', {
-    timeZone: 'Asia/Taipei',
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-  })}`;
+const stamp = (d: Date) => taipeiTime(d.toISOString());
 
 /** A figure with its label above, for a card's side column. */
 export function Figure({ label, value, unit }: { label: string; value: number | null | undefined; unit: string }) {
@@ -115,10 +110,15 @@ export function CampSplit({ camps }: { camps: { blue: number; green: number; oth
   const total = camps.blue + camps.green + camps.other;
   if (!total) return null;
   return (
-    <div style={{ display: 'flex', height: 12, width: 220, borderRadius: 6, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', width: `${(camps.green / total) * 100}%`, background: C.green }} />
-      <div style={{ display: 'flex', width: `${(camps.other / total) * 100}%`, background: C.other }} />
-      <div style={{ display: 'flex', width: `${(camps.blue / total) * 100}%`, background: C.blue }} />
+    <div style={{ display: 'flex', flexDirection: 'column', width: 256 }}>
+      <span
+        style={{ fontSize: 16, whiteSpace: 'nowrap', marginBottom: 0 }}
+      >{`偏綠 ${camps.green} · 其他 ${camps.other} · 偏藍 ${camps.blue} 家`}</span>
+      <div style={{ display: 'flex', height: 9, width: 256, borderRadius: 6, overflow: 'hidden' }}>
+        <div style={{ display: 'flex', width: `${(camps.green / total) * 100}%`, background: C.green }} />
+        <div style={{ display: 'flex', width: `${(camps.other / total) * 100}%`, background: C.other }} />
+        <div style={{ display: 'flex', width: `${(camps.blue / total) * 100}%`, background: C.blue }} />
+      </div>
     </div>
   );
 }

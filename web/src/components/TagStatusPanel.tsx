@@ -39,14 +39,22 @@ export default function TagStatusPanel({ status }: { status: TagStatus }) {
       className="space-y-3 rounded-xl border border-zinc-300 bg-white p-4 text-sm dark:border-zinc-800 dark:bg-zinc-900"
     >
       {r ? (
-        <dl className="grid grid-cols-3 gap-3 sm:grid-cols-6">
-          {tiles.map((t) => (
-            <div key={t.label} title={t.title}>
-              <dt className="text-xs text-zinc-600 dark:text-zinc-400">{t.label}</dt>
-              <dd className={`text-lg font-semibold tabular-nums ${t.tone ?? ''}`}>{t.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <>
+          <Link
+            href={`/ranking/?category=${r.category}`}
+            className="inline-flex items-center font-medium text-brand-700 hover:underline dark:text-brand-400"
+          >
+            新聞媒體排行 →
+          </Link>
+          <dl className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+            {tiles.map((t) => (
+              <div key={t.label} title={t.title}>
+                <dt className="text-xs text-zinc-600 dark:text-zinc-400">{t.label}</dt>
+                <dd className={`text-lg font-semibold tabular-nums ${t.tone ?? ''}`}>{t.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
       ) : (
         <p className="text-zinc-600 dark:text-zinc-300">目前不在新聞媒體排行榜上。</p>
       )}
@@ -80,7 +88,7 @@ export default function TagStatusPanel({ status }: { status: TagStatus }) {
           title="全部收錄報導中，這個關鍵字字串完全相同的第一篇，以及報導最多的一天（台北時間）"
         >
           首次出現：{taipeiDate(status.archive.firstAt)}
-          {status.archive.peakDay && ` · 全部歷史單日高峰：${status.archive.peakDay}（${status.archive.peakCount} 篇）`}
+          {status.archive.peakDay && ` · 全部歷史單日高峰：${taipeiDate(status.archive.peakDay)}（${status.archive.peakCount} 篇）`}
         </p>
       )}
       {status.firstCollection && (

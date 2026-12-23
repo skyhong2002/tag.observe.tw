@@ -2,6 +2,7 @@ import Link from 'next/link';
 import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
+import SourceLink from '@/components/SourceLink';
 import { taipei } from '@/lib/api';
 import { clipHeadline } from '@/lib/event-presentation.mts';
 import { describeGap } from '@/lib/journalists';
@@ -72,6 +73,7 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
                     {clipHeadline(headline.title)}
                   </Link>
                 </p>
+                <SourceLink url={other.url} showUrl />
                 {match.evidence && (
                   <details className="mt-0.5 text-xs">
                     <summary className="cursor-pointer py-1 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200">

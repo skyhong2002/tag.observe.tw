@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import ArticleListItem from '@/components/ArticleListItem';
+import Breadcrumb from '@/components/Breadcrumb';
 import CompactArticleList from '@/components/CompactArticleList';
 import FilterChips from '@/components/FilterChips';
 import FormSuggestInput from '@/components/FormSuggestInput';
@@ -28,6 +29,7 @@ import { PageDataError } from '@/lib/pages';
 import { type ReadingParams, readingQuery, withReadingQuery } from '@/lib/reading.mts';
 import { canonicalQuery, pageMetadata, pageSchema } from '@/lib/seo.mts';
 import { fetchSimilarity } from '@/lib/similarity';
+import { taipeiDayLabel } from '@/lib/taipei-time';
 import { radarText, shortMonth } from '@/lib/traffic-comparison.mts';
 import { fetchMediaWriting } from '@/lib/writing';
 import { outletIdentity } from '../../../../../../app/src/similarity/attribution';
@@ -125,21 +127,11 @@ export default async function MediaPage({
     else next.delete('hours');
     return withReadingQuery(base, next);
   };
-  const since = profile?.collectingSince
-    ? new Date(profile.collectingSince).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })
-    : null;
+  const since = profile?.collectingSince ? taipeiDayLabel(profile.collectingSince) : null;
   return (
     <div className="pb-4">
       <StructuredData data={pageSchema(canonicalQuery(base, { cursor: cursor ?? undefined }), data.title, [['/media/', '媒體']])} />
-      <nav aria-label="麵包屑" className="mb-3 text-xs text-zinc-600 dark:text-zinc-400">
-        <Link href="/media/" className="hover:text-brand-700 dark:hover:text-brand-400">
-          媒體
-        </Link>
-        <span className="mx-2" aria-hidden="true">
-          /
-        </span>
-        {data.title}
-      </nav>
+      <Breadcrumb className="mb-3" items={[{ href: '/media/', label: '媒體' }]} current={data.title} />
       <header className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-zinc-300 pb-4 dark:border-zinc-700">
         <div>
           <div className="flex items-center gap-2.5">
@@ -269,11 +261,7 @@ export default async function MediaPage({
                   <dt className="text-zinc-600 dark:text-zinc-400">開始收錄</dt>
                   <dd>{since ?? '暫無資料'}</dd>
                   <dt className="text-zinc-600 dark:text-zinc-400">最新報導</dt>
-                  <dd>
-                    {profile?.lastArticle
-                      ? new Date(profile.lastArticle).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })
-                      : '暫無資料'}
-                  </dd>
+                  <dd>{profile?.lastArticle ? taipeiDayLabel(profile.lastArticle) : '暫無資料'}</dd>
                 </>
               )}
               <dt className="text-zinc-600 dark:text-zinc-400">最近更新</dt>
@@ -288,7 +276,7 @@ export default async function MediaPage({
                   <dd>
                     <Link href="/crawlers/traffic/" className="hover:underline">
                       {outlet.trafficFetchedAt
-                        ? `${new Date(outlet.trafficFetchedAt).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })} 更新`
+                        ? `${taipeiDayLabel(outlet.trafficFetchedAt)} 更新`
                         : outlet.sharedWith
                           ? `列在${outlet.sharedWith}`
                           : '等待抓取'}

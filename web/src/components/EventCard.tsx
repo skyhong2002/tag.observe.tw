@@ -13,6 +13,7 @@ import { headlineDiff } from '@/lib/headline-compare.mts';
 import { isAllowedImage } from '@/lib/images';
 import type { Camp, EventCoverage, EventItem, EventNews } from '@/lib/pages';
 import { articleHref } from '@/lib/reading.mts';
+import { CampDot } from './EventCampDot';
 
 // One event of the hourly table, in three weights: `hero` for the top of the
 // page, `card` for the next tier, and `row` for the long tail. All three lead
@@ -45,7 +46,7 @@ export function Movement({ e, className = '' }: { e: EventItem; className?: stri
     parts.push({
       text: `${up ? '↑' : '↓'}${n}`,
       // Green and blue mean the camps on this site; a rise takes the brand colour.
-      tone: up ? 'text-brand-700 dark:text-brand-400' : 'text-zinc-600 dark:text-zinc-400',
+      tone: up ? 'text-rose-700 dark:text-rose-400' : 'text-zinc-600 dark:text-zinc-400',
       label: `較前一小時${up ? '上升' : '下降'} ${n} 名`,
     });
   }
@@ -198,25 +199,24 @@ function Headlines({
     <ul className="space-y-1 text-sm">
       {list.map((n, i) => (
         <li key={n.url + String(i)} className="flex items-start gap-1.5">
-          <CampDot camp={n.camp} />
+          {n.camp && <CampDot camp={n.camp} />}
           <MediaHoverLink media={n.media} icon={14} className="mt-0.5 shrink-0">
             <span className="sr-only">{media[n.media]?.title ?? n.media}</span>
           </MediaHoverLink>
           <div className="min-w-0 flex-1">
-            <Link prefetch={false} href={articleHref(n)} className="line-clamp-1 hover:underline">
+            <Link
+              prefetch={false}
+              href={articleHref(n)}
+              className="line-clamp-1 max-lg:line-clamp-2 max-lg:min-h-11 pointer-coarse:min-h-11 hover:underline"
+            >
               {n.title}
             </Link>
-            <SourceLink url={n.url} showUrl className="!min-h-5" />
+            <SourceLink url={n.url} showUrl />
           </div>
         </li>
       ))}
     </ul>
   );
-}
-
-function CampDot({ camp }: { camp?: Camp }) {
-  if (!camp) return null;
-  return <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${CAMP_FILL[camp]}`} title={CAMP_LABEL[camp]} aria-hidden />;
 }
 
 /** Same story, one headline from each camp, differing words underlined: the
@@ -247,12 +247,13 @@ function CampHeadlines({ pair: { blue, green }, media }: { pair: { blue: EventNe
           </span>
         ))}
       </Link>
+      <SourceLink url={n.url} showUrl />
     </div>
   );
   return (
     <div className="grid grid-cols-1 gap-3 rounded-lg bg-zinc-50 p-3 sm:grid-cols-2 dark:bg-zinc-800/60">
-      {side(blue, b, 'blue')}
       {side(green, g, 'green')}
+      {side(blue, b, 'blue')}
     </div>
   );
 }
@@ -342,7 +343,7 @@ export default function EventCard({
             href={articleHref(img)}
             tabIndex={-1}
             aria-hidden
-            className="aspect-video overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
+            className="aspect-video max-sm:order-last overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800"
           >
             <SafeImage src={img.image as string} alt="" width={640} height={360} className="h-full w-full object-cover" />
           </Link>

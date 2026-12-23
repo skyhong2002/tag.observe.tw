@@ -79,9 +79,9 @@ function Live({ live }: { live: NonNullable<Observation['live']> }) {
       <p className="flex items-center gap-2 text-sm">
         <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
           {live.activeUsers > 0 && (
-            <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-emerald-500 opacity-60" />
+            <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-zinc-500 opacity-60" />
           )}
-          <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${live.activeUsers > 0 ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+          <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${live.activeUsers > 0 ? 'bg-zinc-500' : 'bg-zinc-400'}`} />
         </span>
         最近 30 分鐘
       </p>
@@ -171,7 +171,7 @@ function series(data: Observation, pick: (d: NonNullable<Observation['traffic']>
 
 function Vitals({ vitals }: { vitals: NonNullable<Observation['vitals']> }) {
   const parts = [
-    { key: 'good', label: '良好', className: 'bg-emerald-600 dark:bg-emerald-500' },
+    { key: 'good', label: '良好', className: 'bg-zinc-600 dark:bg-zinc-500' },
     { key: 'needsImprovement', label: '需改善', className: 'bg-amber-500 dark:bg-amber-400' },
     { key: 'poor', label: '不佳', className: 'bg-red-600 dark:bg-red-500' },
   ] as const;
@@ -183,7 +183,7 @@ function Vitals({ vitals }: { vitals: NonNullable<Observation['vitals']> }) {
           <li key={v.name}>
             <div className="flex justify-between gap-3">
               <span>
-                <span className="font-medium">{v.name}</span> {VITALS[v.name]}
+                <span className="font-medium">{VITALS[v.name]}</span>（{v.name}）
               </span>
               <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{n(total)} 份樣本</span>
             </div>

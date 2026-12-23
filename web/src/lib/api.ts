@@ -1,5 +1,5 @@
-import { plainSpaces } from './plain-spaces';
 import type { TagFlow } from './tag-flow-history.mts';
+import { taipeiDayLabel, taipeiTime } from './taipei-time';
 
 export type { TagFlow } from './tag-flow-history.mts';
 
@@ -238,7 +238,10 @@ async function get<T>(path: string, revalidate = 60): Promise<T> {
   throw new ApiError(path, last.status, last.failure);
 }
 // Ten minutes, so label edits at /admin/media/ show up soon.
-export const fetchCategories = () => get<Category[]>('/api/v1/categories', 600);
+export const fetchCategories = async () =>
+  (await get<Category[]>('/api/v1/categories', 600)).map((c) =>
+    c.key === 'blue' || c.key === 'green' ? { ...c, label: c.key === 'blue' ? '偏藍媒體' : '偏綠媒體' } : c,
+  );
 export const fetchMedia = () => get<MediaInfo>('/api/v1/media', 600);
 export const fetchRanking = (
   category: string,
@@ -351,23 +354,7 @@ export const fetchTagSeries = (tag: string, category = 'all', hours = 72) =>
 export const fetchTagFlow = (tag: string, hours = 336, span: 'day' | 'hour' = 'hour') =>
   get<TagFlow>(`/api/v1/tags/${encodeURIComponent(tag)}/flow?hours=${hours}&span=${span}`, 300);
 
-const taipeiYear = (date: Date) => new Date(date.getTime() + 8 * 3600e3).getUTCFullYear();
-// Month/day alone reads as this year: an old article from 2017 dated "10/27"
-// looked like a future date. Show the year whenever it is not this year.
-export const taipei = (iso: string) => {
-  const date = new Date(iso);
-  return plainSpaces(
-    date.toLocaleString('zh-TW', {
-      timeZone: 'Asia/Taipei',
-      hour12: false,
-      ...(taipeiYear(date) !== taipeiYear(new Date()) && { year: 'numeric' }),
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
-  );
-};
+export const taipei = (iso: string) => taipeiTime(iso);
 // Without minutes, zh-TW renders the hour as "18時"; format with minutes instead.
 export const taipeiHour = (iso: string) => taipei(iso).replace(/:\d\d$/, ':00');
 
@@ -391,8 +378,8 @@ export interface TagRelations {
   truncated?: boolean;
 }
 export const fetchTagRelations = (tag: string) => get<TagRelations>(`/api/v1/tags/${encodeURIComponent(tag)}/relations`, 60);
-/** Taipei calendar date with the year, YYYY-MM-DD. */
-export const taipeiDate = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
+/** Display-only Taipei date, YYYY/MM/DD. */
+export const taipeiDate = taipeiDayLabel;
 /** Taipei time of day, HH:MM. */
 export const taipeiClock = (iso: string) =>
   new Date(iso).toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, hour: '2-digit', minute: '2-digit' });

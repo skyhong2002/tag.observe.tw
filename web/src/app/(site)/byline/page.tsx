@@ -3,6 +3,8 @@ import BylineKinds from '@/components/BylineKinds';
 import FilterChips from '@/components/FilterChips';
 import LoadFailure from '@/components/LoadFailure';
 import MediaIcon from '@/components/MediaIcon';
+import MethodLink from '@/components/MethodLink';
+import SortHeading from '@/components/SortHeading';
 import TableScroller from '@/components/TableScroller';
 import { taipei } from '@/lib/api';
 import { BYLINE_HOURS, bylineHours, bylineHref, CREDIT_KINDS, fetchBylines, periodLabel } from '@/lib/bylines';
@@ -17,7 +19,7 @@ export const metadata = pageMetadata(
   '探索個人、筆名、編輯部、團隊與機構署名，查看文章、刊登媒體與原文標示的角色。',
 );
 export const revalidate = 120;
-type Query = { kind?: string; hours?: string; q?: string; media?: string; page?: string };
+type Query = { kind?: string; hours?: string; q?: string; media?: string; page?: string; sort?: string; dir?: string };
 export default async function BylineIndexPage({ searchParams }: { searchParams: Promise<Query> }) {
   const sp = await searchParams;
   const selectedHours = bylineHours(sp.hours);
@@ -30,6 +32,8 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
         <JournalistOverview hours={hours} initialQuery={sp.q?.trim().slice(0, 120)} initialMedia={sp.media} />
       </div>
     );
+  const sort = sp.sort === 'name' || sp.sort === 'outlet' ? sp.sort : 'articles';
+  const descending = sp.dir ? sp.dir === 'desc' : sort === 'articles';
   const query = {
     hours: String(hours),
     kind: kind ?? 'all',
@@ -39,9 +43,22 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
   };
   const result = await fetchBylines('', { ...query, kind });
   const data = result && result !== 'missing' ? result : null;
+  // The API paginates by article count. Never imply a local reordering
+  // includes bylines that were not returned in this page.
+  const rows = data?.bylines.slice().sort((a, b) => {
+    const diff =
+      sort === 'articles'
+        ? a.articles - b.articles
+        : sort === 'name'
+          ? a.name.localeCompare(b.name, 'zh-Hant')
+          : (a.outlets[0]?.name ?? '').localeCompare(b.outlets[0]?.name ?? '', 'zh-Hant');
+    return descending ? -diff : diff;
+  });
   const href = (patch: Partial<Query>) => {
     const params = new URLSearchParams(
-      Object.entries({ ...query, page: undefined, ...patch }).filter((entry): entry is [string, string] => !!entry[1]),
+      Object.entries({ ...query, sort: sp.sort, dir: sp.dir, page: undefined, ...patch }).filter(
+        (entry): entry is [string, string] => !!entry[1],
+      ),
     );
     return `/byline/?${params}`;
   };
@@ -67,36 +84,49 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
       ) : (
         <>
           <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
-            符合 {data.total.toLocaleString('zh-TW')} 個署名 · 本期 {data.credited.toLocaleString('zh-TW')} 篇可辨識署名文章 ·{' '}
-            {taipei(data.generatedAt)} 更新
+            符合 {data.total.toLocaleString('zh-TW')} 個署名 · 本期 {data.credited.toLocaleString('zh-TW')} 篇可辨識署名文章 · 更新於{' '}
+            {taipei(data.generatedAt)} · 點欄名排序本頁署名 · <MethodLink />
           </p>
-          <TableScroller label="署名表格，可左右捲動">
-            <table className="w-full min-w-[32rem] border-collapse text-left text-sm [&_td]:py-1 [&_th]:py-1">
+          <TableScroller card label="署名表格，可左右捲動">
+            <table className="w-full whitespace-nowrap text-left text-sm">
               <thead className="text-xs text-zinc-600 dark:text-zinc-400">
                 <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                  {['署名', '刊登媒體', '篇數'].map((label) => (
-                    <th
-                      key={label}
-                      className={`${label === '篇數' ? table.num : label === '署名' ? table.leadHead : table.cell} font-medium`}
-                    >
-                      {label}
-                    </th>
+                  {(
+                    [
+                      ['name', '署名', 'lead'],
+                      ['articles', '篇數', 'right'],
+                      ['outlet', '刊登媒體', 'left'],
+                    ] as const
+                  ).map(([key, label, align]) => (
+                    <SortHeading
+                      key={key}
+                      align={align}
+                      label={label}
+                      active={key === sort}
+                      descending={descending}
+                      href={href({ page: query.page, sort: key, dir: (key === sort ? !descending : key === 'articles') ? 'desc' : 'asc' })}
+                    />
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {data.bylines.map((entry) => (
+                {rows?.map((entry) => (
                   <tr key={entry.key} className={table.row}>
                     <td className={table.lead}>
                       <div className={table.leadBox}>
                         <Link
                           href={bylineHref(entry.key, hours)}
+                          title={entry.name}
                           className="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-400"
                         >
                           {entry.name}
+                          {entry.kind === 'desk' && entry.outlets.length === 1 && (
+                            <span className="ml-1.5 text-xs font-normal text-zinc-600 dark:text-zinc-400">· {entry.outlets[0].name}</span>
+                          )}
                         </Link>
                       </div>
                     </td>
+                    <td className={table.num}>{entry.articles.toLocaleString('zh-TW')}</td>
                     <td className={table.cell}>
                       {entry.outlets.slice(0, 2).map((outlet) => (
                         <Link
@@ -112,7 +142,6 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
                         <span className="text-xs text-zinc-600 dark:text-zinc-400">另 {entry.outlets.length - 2} 家</span>
                       )}
                     </td>
-                    <td className={table.num}>{entry.articles.toLocaleString('zh-TW')}</td>
                   </tr>
                 ))}
               </tbody>

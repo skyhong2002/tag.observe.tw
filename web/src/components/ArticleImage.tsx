@@ -28,7 +28,7 @@ export default function ArticleImage({
         height={800}
         sizes="(max-width: 736px) calc(100vw - 32px), 704px"
         loading="eager"
-        className="h-auto w-full rounded-lg"
+        className="h-auto max-h-[min(50svh,30rem)] w-full rounded-lg bg-zinc-100 object-contain dark:bg-zinc-900"
         onError={() => setFailedSrc(src)}
       />
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-zinc-600 dark:text-zinc-400">

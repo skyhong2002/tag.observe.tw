@@ -125,6 +125,10 @@ async function shoot(page, file, size, options = {}) {
 
 async function shootOnce(page, file, size, { viewportOnly } = {}) {
   if (viewportOnly) return page.screenshot({ path: file });
+  // The page is back at the top, where a table header sits in its own row.
+  // Chromium resizes the page for a full-page shot and then draws this
+  // scroll-driven header partly moved, which no reader ever sees.
+  await page.addStyleTag({ content: '.table-head-follow { animation: none !important; }' });
   const full = await page.evaluate(() => document.documentElement.scrollHeight);
   const height = Math.max(size.height, Math.min(full, size.maxHeight));
   return page.screenshot({ path: file, fullPage: true, clip: { x: 0, y: 0, width: size.width, height } });
@@ -201,8 +205,15 @@ if (mode === 'site') {
             log.failed.push({ url: req.url(), error: req.failure()?.errorText });
         });
         if (state.warm) {
-          await fetch(url, { redirect: 'error' }).then((r) => r.text());
-          await page.waitForTimeout(1800);
+          // The first request gets the stored page and starts its regeneration;
+          // photograph the regenerated one, however long that takes.
+          for (let tries = 0; ; tries++) {
+            const stored = await fetch(url, { redirect: 'error' });
+            await stored.text();
+            if (stored.headers.get('x-nextjs-cache') === 'HIT') break;
+            if (tries > 30) throw Error('The home page was not regenerated');
+            await page.waitForTimeout(1000);
+          }
         }
         if (state.og) {
           const html = await (await fetch(url, { redirect: 'error' })).text();

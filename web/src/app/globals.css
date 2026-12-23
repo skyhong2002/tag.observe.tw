@@ -10,6 +10,8 @@
 }
 
 @theme inline {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
   /* Brand accent: the logo's vermilion. Kept off blue/green, which mean camps on this site. */
   --color-brand-50: var(--color-orange-50);
   --color-brand-100: var(--color-orange-100);
@@ -113,19 +115,14 @@ select:not([multiple]):not([size]) {
 [data-theme="dark"] .table-scroller[data-scroll-x="end"] .table-lead {
   box-shadow: 6px 0 8px -6px rgb(0 0 0 / 0.7);
 }
-/* Phones: cap the sticky lead column, and collapse it further once the table is scrolled sideways. */
+/* Keep identities intact while the numerical columns scroll past. */
 @media (width < 40rem) {
-  .table-lead-box {
-    max-width: 9.5rem;
-    transition: max-width 0.2s ease;
-  }
-  .table-scroller[data-scroll-x="middle"] .table-lead-box,
-  .table-scroller[data-scroll-x="end"] .table-lead-box {
-    max-width: 5.5rem;
-  }
-  .table-scroller[data-scroll-x="middle"] .table-lead-extra,
-  .table-scroller[data-scroll-x="end"] .table-lead-extra {
-    display: none;
+  .table-lead-box { width: 8rem; max-width: 8rem; }
+  .table-lead { min-width: 9rem; }
+  .table-frame thead th { white-space: nowrap; }
+  .table-lead-box .truncate, .table-lead-box.truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 /* Narrow text tables stack each row on phones, printing the column heading before the cell. */
@@ -190,4 +187,104 @@ select:not([multiple]):not([size]) {
 }
 [data-theme="dark"] .tag-trend-chart {
   --tag-chart-label: var(--color-zinc-300);
+}
+
+/* A common frame for single tasks and recovery screens. */
+@layer components {
+  .task-panel {
+    margin-inline: auto;
+    max-width: 64rem;
+    border: 1px solid var(--color-zinc-300);
+    border-radius: 0.75rem;
+    padding: clamp(1rem, 3vw, 2rem);
+    overflow-wrap: anywhere;
+    background: var(--background);
+  }
+  [data-theme="dark"] .task-panel {
+    border-color: var(--color-zinc-800);
+    background: var(--color-zinc-900);
+  }
+  /* Under a page's own heading the panel is part of that page: same left edge, same width. */
+  .task-panel:not(:has(h1)) {
+    margin-inline: 0;
+    max-width: none;
+  }
+  .task-panel > p, .task-panel header, .task-panel > ul:not(.grid) {
+    max-width: 46rem;
+    line-height: 1.7;
+  }
+}
+
+/* Smaller labels still carry counts, dates and table headings. */
+.table-frame :is(th,td) {
+  height: 2.625rem;
+  vertical-align: middle;
+}
+.table-frame thead {
+  color: var(--color-zinc-700);
+}
+[data-theme="dark"] .table-frame thead {
+  color: var(--color-zinc-300);
+}
+.table-frame tbody tr:nth-child(5n):not(:last-child) {
+  border-bottom: 1px solid var(--color-zinc-300);
+}
+[data-theme="dark"] .table-frame tbody tr:nth-child(5n):not(:last-child) {
+  border-bottom-color: var(--color-zinc-700);
+}
+.table-frame tbody tr:focus-within, .table-frame tbody tr:focus-within .table-lead {
+  background: var(--table-hover-bg);
+}
+.table-scroller {
+  scroll-padding-inline-start: 10rem;
+}
+:focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+[data-theme="dark"] :focus-visible {
+  outline-color: var(--color-brand-300);
+}
+:is(.table-scroller, .table-scroller a, nav a, .table-scroller button):focus-visible {
+  outline-offset: -2px;
+}
+@media (pointer: coarse), (width < 64rem) {
+  button, select, textarea, input:not([type="hidden"],[type="radio"],[type="checkbox"],[type="range"]),
+  summary, label:has(> input:is([type="checkbox"],[type="radio"])),
+  nav a, footer a, a:is(.inline-flex,.rounded-full,.rounded-lg), .table-frame a {
+    min-height: 2.75rem;
+  }
+  button, nav a, footer a, a.inline-flex, a.rounded-full, .table-frame a {
+    min-width: 2.75rem;
+  }
+  .breadcrumb a { min-width: 0; }
+  a.rounded-full:not(.hidden,.block,.flex) { display:inline-flex; align-items:center; justify-content:center; }
+  .source-link {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  :where(nav,footer,.table-frame) a:not(.hidden,.block,.flex), a.source-link {
+    display: inline-flex;
+    align-items: center;
+  }
+  .table-frame :is(th,td):has(a,button) {
+    padding-block: 0.125rem !important;
+  }
+  .table-frame :is(th,td) {
+    height: 3rem;
+  }
+}
+
+/* Disabled actions keep their labels readable even on a bright surface. */
+button:disabled:not(.sr-only), label:has(>input[type="file"]:disabled) {
+  color: var(--color-zinc-700);
+  background-color: var(--color-zinc-200);
+  border-color: var(--color-zinc-300);
+  opacity: 1;
+  cursor: not-allowed;
+}
+[data-theme="dark"] :is(button:disabled:not(.sr-only), label:has(>input[type="file"]:disabled)) {
+  color: var(--color-zinc-300);
+  background-color: var(--color-zinc-800);
+  border-color: var(--color-zinc-700);
 }

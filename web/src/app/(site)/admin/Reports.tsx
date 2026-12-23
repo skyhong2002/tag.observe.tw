@@ -5,6 +5,7 @@ import { useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import FilterButtons from '@/components/FilterButtons';
 import SourceLink from '@/components/SourceLink';
+import { taipeiTime } from '@/lib/taipei-time';
 import { useLoad } from '@/lib/use-load';
 import { adminFetch } from './AdminGate';
 import AdminLoad from './AdminLoad';
@@ -28,7 +29,7 @@ type Report = {
 };
 const KIND: Record<Report['kind'], string> = { tags: '標籤', byline: '署名', media: '媒體歸屬', other: '其他' };
 const STATUS: Record<Status, string> = { open: '待處理', accepted: '已採納', rejected: '未採納' };
-const when = (iso: string) => new Date(iso).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => taipeiTime(iso, true);
 const button =
   'min-h-8 rounded-full border border-zinc-300 px-3 text-xs hover:border-brand-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 pointer-coarse:min-h-11 dark:border-zinc-700';
 
@@ -87,8 +88,8 @@ function ReportRow({ report: r, onDone }: { report: Report; onDone: () => void }
   const current = new Set(r.currentTags);
   const suggested = new Set(r.tags ?? []);
   return (
-    <li className="space-y-1.5 px-3 py-3">
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+    <li className="space-y-1.5 p-4 [overflow-wrap:anywhere]">
+      <p className="text-xs text-zinc-600 dark:text-zinc-400">
         #{r.id} · {KIND[r.kind]} · {r.reporter.name ?? r.reporter.email ?? '已刪除帳號'} · {when(r.createdAt)}
       </p>
       {r.article ? (
@@ -96,19 +97,20 @@ function ReportRow({ report: r, onDone }: { report: Report; onDone: () => void }
           <Link href={`/article/${r.article.id}/`} className="block font-medium hover:underline">
             【{r.article.mediaTitle}】{r.article.title}
           </Link>
-          <SourceLink url={r.article.url} showUrl className="!min-h-5 !text-[11px]" />
+          <SourceLink url={r.article.url} showUrl />
         </div>
       ) : (
-        <p className="text-zinc-500 dark:text-zinc-400">文章已不在本站。</p>
+        <p className="text-zinc-600 dark:text-zinc-400">文章已不在本站。</p>
       )}
       {r.tags && (
         <p className="flex flex-wrap gap-1 text-xs">
           {[...new Set([...r.currentTags, ...r.tags])].map((t) => (
             <span
               key={t}
-              className={`rounded px-1.5 py-px ${!current.has(t) ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : !suggested.has(t) ? 'bg-red-100 text-red-900 line-through dark:bg-red-950 dark:text-red-200' : 'bg-zinc-100 dark:bg-zinc-800'}`}
+              className={`rounded px-1.5 py-px ${!current.has(t) ? 'bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200' : !suggested.has(t) ? 'bg-red-100 text-red-900 line-through dark:bg-red-950 dark:text-red-200' : 'bg-zinc-100 dark:bg-zinc-800'}`}
               title={!current.has(t) ? '建議新增' : !suggested.has(t) ? '建議移除' : '不變'}
             >
+              {!current.has(t) && '＋'}
               {t}
             </span>
           ))}
@@ -116,36 +118,39 @@ function ReportRow({ report: r, onDone }: { report: Report; onDone: () => void }
       )}
       {r.message && <p className="whitespace-pre-wrap">{r.message}</p>}
       {r.status === 'open' ? (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <input
-            value={reply}
-            onChange={(e) => setReply(e.target.value)}
-            maxLength={255}
-            placeholder="給讀者的說明（選填）"
-            className="min-w-48 flex-1 rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700"
-          />
-          {r.tags && r.article && (
-            <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted', true)}>
-              套用建議標籤並採納
+        <details>
+          <summary className="w-fit cursor-pointer py-1 text-sm font-medium text-brand-700 dark:text-brand-400">處理回報</summary>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <input
+              value={reply}
+              onChange={(e) => setReply(e.target.value)}
+              maxLength={255}
+              placeholder="給讀者的說明（選填）"
+              className="min-w-48 flex-1 rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700"
+            />
+            {r.tags && r.article && (
+              <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted', true)}>
+                套用建議標籤並採納
+              </button>
+            )}
+            <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted')}>
+              採納
             </button>
-          )}
-          <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted')}>
-            採納
-          </button>
-          <button type="button" className={button} disabled={busy} onClick={() => resolve('rejected')}>
-            不採納
-          </button>
-          {r.article && (
-            <Link
-              href={`/admin/media/?url=${encodeURIComponent(`${location.origin}/article/${r.article.id}/`)}&report=${r.id}`}
-              className={`${button} inline-flex items-center`}
-            >
-              打開編輯（標籤、署名、重抓）
-            </Link>
-          )}
-        </div>
+            <button type="button" className={button} disabled={busy} onClick={() => resolve('rejected')}>
+              不採納
+            </button>
+            {r.article && (
+              <Link
+                href={`/admin/media/?url=${encodeURIComponent(`${location.origin}/article/${r.article.id}/`)}&report=${r.id}`}
+                className={`${button} inline-flex items-center`}
+              >
+                打開編輯（標籤、署名、重抓）
+              </Link>
+            )}
+          </div>
+        </details>
       ) : (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
           {STATUS[r.status]}
           {r.resolution && `：${r.resolution}`}
           <button type="button" className={button} disabled={busy} onClick={() => resolve('open')}>

@@ -31,10 +31,10 @@ export default function TopicCover({ src, href }: { src: string | null; href: st
     };
   }, []);
   if (!isAllowedImage(src) || failed) {
-    return <span aria-hidden className="w-28 shrink-0" />;
+    return <span aria-hidden className="w-28 max-sm:w-20 shrink-0" />;
   }
   return (
-    <span ref={box} className="aspect-video w-28 shrink-0 self-start overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800">
+    <span ref={box} className="aspect-video w-28 max-sm:w-20 shrink-0 self-start overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-800">
       <Link href={href} tabIndex={-1} aria-hidden className="block h-full w-full">
         <Image src={src} alt="" width={224} height={126} className="h-full w-full object-cover" />
       </Link>

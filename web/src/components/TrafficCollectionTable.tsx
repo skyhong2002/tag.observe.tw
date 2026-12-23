@@ -29,7 +29,7 @@ export interface CollectionRow {
 
 const stateText: Record<CollectionState, string> = { ok: '已取得', nodata: '無資料', waiting: '等待抓取', shared: '共用網域' };
 const stateTone: Record<CollectionState, string> = {
-  ok: 'text-emerald-700 dark:text-emerald-400',
+  ok: 'text-zinc-700 dark:text-zinc-400',
   nodata: 'text-amber-700 dark:text-amber-400',
   waiting: 'text-zinc-600 dark:text-zinc-400',
   shared: 'text-zinc-600 dark:text-zinc-400',

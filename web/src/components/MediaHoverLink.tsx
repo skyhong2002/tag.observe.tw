@@ -17,7 +17,7 @@ type Profile = {
   collectingSince: string | null;
   sourceKind: 'publisher' | 'discovery';
 };
-const camps = { green: '綠營傾向', blue: '藍營傾向', other: '其他' };
+const camps = { green: '偏綠', blue: '偏藍', other: '其他' };
 // Share in-flight requests across links, but let failed requests retry next time.
 // A cold API (just after a deploy) can take ~7 s for media-stats, so wait longer than that.
 const requests = new Map<string, { expires: number; value: Promise<unknown> }>();

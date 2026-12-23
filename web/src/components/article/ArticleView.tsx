@@ -110,6 +110,15 @@ export default function ArticleView({
               </span>
             )}
           </div>
+          <section
+            className="mt-4 border-l-2 border-brand-600 pl-3 text-sm leading-6 text-zinc-700 dark:text-zinc-300"
+            aria-label="內文狀態"
+          >
+            <p>
+              <strong>{state.label}</strong> · {state.detail}
+            </p>
+            <SourceLink url={article.url} label="原站文章" showUrl />
+          </section>
           <div className="mt-3">
             <DiscoverySources sources={article.discoverySources} />
           </div>
@@ -153,23 +162,10 @@ export default function ArticleView({
         <ArticleImage src={article.image} title={headline.title} mediaTitle={article.mediaTitle} />
         <AdminFullText id={article.id} sourceUrl={article.url}>
           {content.body ? (
-            <>
-              {content.status !== 'ok' && (
-                <p className="mb-6 border-l-2 border-amber-500 pl-4 text-sm leading-7 text-zinc-600 dark:text-zinc-400">{state.detail}</p>
-              )}
-              <ArticleBody body={content.body} sourceUrl={article.url} repeats={summary} />
-            </>
+            <ArticleBody body={content.body} repeats={summary} />
           ) : !summary && article.description ? (
-            <ArticleBody body={article.description} sourceUrl={article.url} label="文章摘要" />
-          ) : (
-            <section className="my-8 rounded-lg bg-zinc-50 p-6 dark:bg-zinc-900" aria-label="內文狀態">
-              <h2 className="font-medium">{state.label}</h2>
-              <p className="mt-2 text-sm leading-7 text-zinc-600 dark:text-zinc-400">{state.detail}</p>
-              <div className="mt-4">
-                <SourceLink url={article.url} label="原站文章" showUrl />
-              </div>
-            </section>
-          )}
+            <ArticleBody body={article.description} label="文章摘要" />
+          ) : null}
         </AdminFullText>
       </article>
       <footer className="mt-12 min-w-0 space-y-7 border-t border-zinc-200 pt-7 xl:mt-0 xl:border-t-0 xl:border-l xl:pt-1 xl:pl-8 dark:border-zinc-800">

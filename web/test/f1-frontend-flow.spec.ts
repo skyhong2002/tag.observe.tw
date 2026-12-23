@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { asRequestError, requestError } from '../src/lib/request.ts';
+import { taipeiTime } from '../src/lib/taipei-time.ts';
 
 const requireWeb = createRequire(new URL('../package.json', import.meta.url));
 const React = requireWeb('react');
@@ -31,7 +32,7 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
     useRef: (initial: unknown) => ({ current: initial }),
     useEffect: (effect: () => undefined | (() => void)) => effects.push(effect),
   };
-  const allowed = { react: hooks, 'react/jsx-runtime': jsx, ...imports };
+  const allowed = { '@/lib/taipei-time': { taipeiTime }, react: hooks, 'react/jsx-runtime': jsx, ...imports };
   const code = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   }).outputText;

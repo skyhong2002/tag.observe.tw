@@ -1,50 +1,32 @@
 'use client';
 
 import Link from 'next/link';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import MediaIcon from '@/components/MediaIcon';
 import SourceLink from '@/components/SourceLink';
-import { eventMediaColumns } from '@/lib/event-headline-picks.mts';
 import type { CompareArticle, HeadlineCamp } from '@/lib/headline-compare.mts';
-import type { GroupHeadlinePart } from '@/lib/headline-group.mts';
+
 import { articleHref } from '@/lib/reading.mts';
+import { taipeiTime as time } from '@/lib/taipei-time';
+import { CampJump, CampRows } from '../CampComparison';
 import styles from './headlines.module.css';
 
 const labels: Record<HeadlineCamp, string> = { blue: '偏藍媒體', green: '偏綠媒體', other: '其他媒體' };
-const columnOrder: Record<HeadlineCamp, number> = { blue: 0, other: 1, green: 2 };
-const time = (iso: string) =>
-  iso
-    ? new Intl.DateTimeFormat('zh-TW', {
-        timeZone: 'Asia/Taipei',
-        month: 'numeric',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      })
-        .format(new Date(iso))
-        // ICU versions use different spaces between date and time.
-        .replace(/\s+/g, ' ')
-    : '';
+export type Compared = Omit<CompareArticle, 'camp'> & { marks?: [number, number][] };
+export type Column = { camp: HeadlineCamp; media: { media: string; lead: Compared; remaining: Compared[] }[] };
 
-function HighlightedText({ parts }: { parts: GroupHeadlinePart[] }) {
-  return parts.map((part, i) =>
-    // biome-ignore lint/suspicious/noArrayIndexKey: Stateless text runs are regenerated together for each comparison.
-    part.different ? <mark key={`${i}-${part.text}`}>{part.text}</mark> : part.text,
-  );
+function HighlightedText({ article }: { article: Compared }) {
+  const runs = [];
+  let last = 0;
+  for (const [start, end] of article.marks ?? []) {
+    runs.push(article.title.slice(last, start), <mark key={start}>{article.title.slice(start, end)}</mark>);
+    last = end;
+  }
+  runs.push(article.title.slice(last));
+  return runs;
 }
 
-function HeadlineRow({
-  article,
-  parts,
-  highlight,
-  children,
-}: {
-  article: CompareArticle;
-  parts: GroupHeadlinePart[];
-  highlight: boolean;
-  children?: ReactNode;
-}) {
+function HeadlineRow({ article, highlight, children }: { article: Compared; highlight: boolean; children?: ReactNode }) {
   return (
     <li>
       <div className={styles.articleMeta}>
@@ -56,34 +38,24 @@ function HeadlineRow({
       </div>
       <p className={styles.headline}>
         <Link prefetch={false} href={articleHref(article)}>
-          {highlight ? <HighlightedText parts={parts} /> : article.title}
+          {highlight ? <HighlightedText article={article} /> : article.title}
         </Link>
       </p>
-      <SourceLink url={article.url} showUrl className="!min-h-5 !text-xs" />
+      <SourceLink url={article.url} showUrl />
       {children}
     </li>
   );
 }
 
 export default function HeadlineComparison({
-  articles,
-  focus,
+  columns,
   partial = false,
 }: {
-  articles: CompareArticle[];
-  focus: string;
+  columns: Column[];
   /** Only the snapshot's picks, whose outlets' camps were not read. */
   partial?: boolean;
 }) {
   const [highlight, setHighlight] = useState(true);
-  const columns = useMemo(
-    () =>
-      eventMediaColumns(articles, focus)
-        // An empty 偏藍 column would say no such outlet reported it.
-        .filter((column) => !partial || column.media.length > 0)
-        .sort((a, b) => columnOrder[a.camp] - columnOrder[b.camp]),
-    [articles, focus, partial],
-  );
   const selected = columns.reduce((n, c) => n + c.media.length, 0);
   return (
     <section className={styles.compare} aria-labelledby="headlines-heading">
@@ -96,29 +68,33 @@ export default function HeadlineComparison({
           標出用詞差異
         </label>
       </div>
+      <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">比較這起事件中各家媒體的標題，標出其他媒體少用的短語，每則最多兩處。</p>
+      {!partial && <CampJump prefix="camp" camps={columns.map((c) => c.camp)} />}
       <div className={styles.columns} style={partial ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
         {columns.map(({ camp, media }) => (
           <section key={camp} className={styles.column} data-camp={camp} aria-labelledby={`camp-${camp}`}>
             <header className={styles.campHeading}>
-              <h3 id={`camp-${camp}`}>{partial ? '尚未分類的媒體' : labels[camp]}</h3>
+              <h3 className="scroll-mt-32" id={`camp-${camp}`}>
+                {partial ? '尚未分類的媒體' : labels[camp]}
+              </h3>
               <span>{media.length} 家</span>
             </header>
-            <ul className={styles.picks}>
+            <CampRows className={styles.picks} label="家">
               {media.map(({ media: id, lead, remaining }) => (
-                <HeadlineRow key={id} article={lead.article} parts={lead.parts} highlight={highlight}>
+                <HeadlineRow key={id} article={lead} highlight={highlight}>
                   {remaining.length > 0 && (
                     <details className={styles.additional}>
                       <summary>這家媒體的其他 {remaining.length} 則標題</summary>
                       <ul className={styles.headlines}>
-                        {remaining.map(({ article, parts }) => (
-                          <HeadlineRow key={article.id} article={article} parts={parts} highlight={highlight} />
+                        {remaining.map((article) => (
+                          <HeadlineRow key={article.id} article={article} highlight={highlight} />
                         ))}
                       </ul>
                     </details>
                   )}
                 </HeadlineRow>
               ))}
-            </ul>
+            </CampRows>
             {!media.length && <p className={styles.emptyColumn}>目前沒有收錄這類媒體的標題。</p>}
           </section>
         ))}

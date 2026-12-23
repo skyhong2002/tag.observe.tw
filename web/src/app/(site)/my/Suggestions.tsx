@@ -25,7 +25,7 @@ export type SuggestionData = {
   reading: { tags: Suggestion[]; otherSide: OtherSide | null } | null;
 };
 
-const CAMP = { blue: '藍營', green: '綠營' } as const;
+const CAMP = { blue: '偏藍', green: '偏綠' } as const;
 const OTHER = { blue: 'green', green: 'blue' } as const;
 
 export const useSuggestions = () => useLoad('suggestions', () => readerFetch<SuggestionData>('/auth/me/suggestions'));
@@ -128,7 +128,7 @@ export function OtherSideReports({ other }: { other: OtherSide }) {
               </Link>
               <SaveButton kind="article" id={a.id} className="shrink-0 !min-h-7 !px-2 !text-xs pointer-coarse:!min-h-11" />
             </div>
-            <SourceLink url={a.url} showUrl className="!min-h-5 !text-xs" />
+            <SourceLink url={a.url} showUrl />
           </li>
         ))}
       </ul>

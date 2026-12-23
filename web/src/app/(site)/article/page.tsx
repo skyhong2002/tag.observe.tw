@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { ArticleFacets, ArticleList, ArticlePager, type ListingLink, RangeChips } from '@/components/ArticleResults';
 import LoadFailure from '@/components/LoadFailure';
 import PeriodEvents from '@/components/PeriodEvents';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
 import { fetchMedia, type MediaInfo } from '@/lib/api';
 import { fetchArticleListing, isCamp, periodLabel, rangeDays, validCursor } from '@/lib/article-search';
@@ -49,8 +50,13 @@ export default async function ArticleIndexPage({ searchParams }: { searchParams:
   return (
     <div className="space-y-6">
       <SectionTabs here="/article/" />
+      <h1 className="text-2xl font-semibold tracking-tight">最新文章</h1>
       <RangeChips days={days} defaultDays={DEFAULT_DAYS} link={link} />
-      {!cursor && <PeriodEvents threads={threads} days={days} media={media} />}
+      {!cursor && threads.length > 0 && (
+        <PhoneDisclosure label="這段期間的焦點事件">
+          <PeriodEvents threads={threads} days={days} media={media} />
+        </PhoneDisclosure>
+      )}
       {!page ? (
         <LoadFailure noindex title="文章列表暫時無法載入" />
       ) : (

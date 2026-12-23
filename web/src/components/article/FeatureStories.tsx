@@ -1,6 +1,7 @@
 import ArticleListItem from '@/components/ArticleListItem';
 import CompactArticleList from '@/components/CompactArticleList';
 import type { TopicStoryIndex } from '@/lib/pages';
+import { taipeiTime } from '@/lib/taipei-time';
 
 /** The stories the outlet lists on its 專題 page: the feature's own reading list. */
 export default function FeatureStories({ data }: { data: TopicStoryIndex }) {
@@ -24,11 +25,7 @@ export default function FeatureStories({ data }: { data: TopicStoryIndex }) {
           ))}
         </ul>
       </CompactArticleList>
-      {data.checkedAt && (
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          最近檢查：{new Date(data.checkedAt).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })}。
-        </p>
-      )}
+      {data.checkedAt && <p className="text-xs text-zinc-600 dark:text-zinc-400">最近檢查：{taipeiTime(data.checkedAt, true)}。</p>}
     </section>
   );
 }
