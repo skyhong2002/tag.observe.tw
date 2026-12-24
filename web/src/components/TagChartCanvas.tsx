@@ -253,35 +253,32 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
       }}
       className="focus-visible:outline-2 focus-visible:outline-brand-500"
     >
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 text-xs">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            disabled={!ready || loading || (!data.hasMore && range.start === 0)}
-            onClick={() => (range.start > 0 ? pan(range.start - initial.hours) : void loadEarlier(true))}
-            className="min-h-9 font-medium text-zinc-600 hover:text-brand-700 disabled:text-zinc-400 dark:text-zinc-300 dark:hover:text-brand-400"
-          >
-            {loading ? '載入中…' : error ? '重試載入' : data.hasMore || range.start > 0 ? '← 更早' : '已到最早'}
-          </button>
-          <span className="whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400">
-            {label(range.start)} — {label(range.end)}
-          </span>
-        </div>
+      {/* The chart is dragged with a finger, so what stands above it keeps one height through every state:
+          on phones the dates have a line of their own, and a failed load takes their place. */}
+      <div className="flex min-h-10 flex-wrap items-center gap-x-3 text-xs">
+        <button
+          type="button"
+          disabled={!ready || loading || (!data.hasMore && range.start === 0)}
+          onClick={() => (range.start > 0 ? pan(range.start - initial.hours) : void loadEarlier(true))}
+          className="min-h-9 font-medium text-zinc-600 hover:text-brand-700 disabled:text-zinc-400 dark:text-zinc-300 dark:hover:text-brand-400"
+        >
+          {loading ? '載入中…' : error ? '重試載入' : data.hasMore || range.start > 0 ? '← 更早' : '已到最早'}
+        </button>
+        <span
+          role={error ? 'status' : undefined}
+          className={`h-5 truncate leading-5 tabular-nums max-sm:order-last max-sm:basis-full ${error ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'}`}
+        >
+          {error ? '歷史資料載入失敗，請點「重試載入」。' : `${label(range.start)} — ${label(range.end)}`}
+        </span>
         <button
           type="button"
           onClick={() => pan(data.points.length - initial.hours)}
-          // Already there: nothing to go back to, so no button. Its place stays, or the chart would
-          // move down under the finger that drags it.
-          className={`${!ready || atLatest ? 'invisible' : ''} min-h-9 rounded-lg border border-zinc-300 px-3 font-medium text-zinc-700 hover:border-brand-700 hover:text-brand-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-brand-400`}
+          // Already there: nothing to go back to, so no button. Its place stays.
+          className={`${!ready || atLatest ? 'invisible' : ''} ml-auto min-h-9 rounded-lg border border-zinc-300 px-3 font-medium text-zinc-700 hover:border-brand-700 hover:text-brand-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-brand-400`}
         >
           回到最新
         </button>
       </div>
-      {error && (
-        <p role="status" className="py-1 text-xs text-amber-700 dark:text-amber-400">
-          歷史資料載入失敗，請點「重試載入」。
-        </p>
-      )}
       <div
         ref={ref}
         className="tag-trend-chart h-[27rem] w-full"
