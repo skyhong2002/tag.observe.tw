@@ -777,21 +777,25 @@ export default function SimilarityExplorer({
           </div>
           {!fullscreen && (
             <div className="shrink-0 border-t border-zinc-200 px-4 py-2 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                <strong className="tabular-nums">
+              {/* One height with or without a selection: the graph fills what is left above, and a taller
+                  line would squeeze it, moving every outlet under the pointer that just picked one. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:h-11 sm:flex-nowrap">
+                <strong className="shrink-0 tabular-nums">
                   顯示 {nodes.length ? visibleCount : 0}／{edges.length} 條連線
                 </strong>
                 {selection ? (
                   <>
-                    <span>
+                    <span className="min-w-0 sm:truncate">
                       已選取 {selectedTitle} · 相關連線 {highlightedCount} 條
                     </span>
-                    <button type="button" onClick={() => select(null)} className={quietAction}>
+                    <button type="button" onClick={() => select(null)} className={`${quietAction} shrink-0`}>
                       清除選取
                     </button>
                   </>
                 ) : (
-                  <span>{!showAll && '先看篇數或配對數最多的 14 條。'}點媒體看其他連線與原文，放大可分開靠近的圖示。</span>
+                  <span className="min-w-0 sm:truncate">
+                    {!showAll && '先看篇數或配對數最多的 14 條。'}點媒體看其他連線與原文，放大可分開靠近的圖示。
+                  </span>
                 )}
               </div>
               <dl className="mt-2 grid gap-x-5 gap-y-2 text-xs leading-5 sm:grid-cols-3">
