@@ -75,6 +75,9 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
               <p className="text-sm text-zinc-600 dark:text-zinc-400">開頭轉述社群貼文（{totals.social.toLocaleString('zh-TW')} 篇）</p>
               {values.length > 1 && (
                 <div className="mt-3">
+                  <p className="mb-1 text-xs text-zinc-600 dark:text-zinc-400">
+                    每天轉述貼文的比例，{(100 * Math.min(...values)).toFixed(1)}%–{(100 * Math.max(...values)).toFixed(1)}%
+                  </p>
                   {/* From zero to the busiest day, both printed: a line without a scale says nothing about how much it moved. */}
                   <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
                     <span className="flex flex-col justify-between text-right leading-none">
@@ -91,7 +94,6 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
                     <span />
                     <span className="mt-1 flex justify-between">
                       <span>{dayText(overview.from)}</span>
-                      <span>每天轉述貼文的比例，最低 {(100 * Math.min(...values)).toFixed(1)}%</span>
                       <span>{dayText(overview.daily.at(-1)?.day ?? overview.from)}</span>
                     </span>
                   </div>

@@ -59,7 +59,7 @@ export function pairHeadlineParts(left: string, right: string, words: readonly s
       if (!c.only) return;
       const last = runs.at(-1);
       // A pause between two words ends the phrase.
-      const goesOn = last?.to === at - 1 && /[\p{L}\p{N}]$/u.test(chunks[at - 1].text);
+      const goesOn = last?.to === at - 1 && /[\p{L}\p{N}]$/u.test(chunks[at - 1].text) && /^[\p{L}\p{N}]/u.test(c.text);
       if (last && goesOn) {
         last.to = at;
         last.size += c.plain.length;
@@ -78,7 +78,9 @@ export function pairHeadlineParts(left: string, right: string, words: readonly s
     const marked = new Set<number>();
     let used = 0;
     let picked = 0;
-    for (const run of runs.sort((a, b) => b.size - a.size || a.from - b.from)) {
+    // Two characters rarely say anything on their own (網見, 真的有).
+    const telling = runs.filter((run) => run.size > 2);
+    for (const run of (telling.length ? telling : runs).sort((a, b) => b.size - a.size || a.from - b.from)) {
       if (picked === 2) break;
       if (used + run.size > budget) continue;
       picked++;

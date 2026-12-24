@@ -66,7 +66,7 @@ function CellItems({ items, label }: { items: ReactNode[]; label: string }) {
       {items[0]}
       <details className="group/more">
         <summary
-          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center px-1 font-medium text-brand-700 dark:text-brand-400"
+          className="inline-flex min-h-8 min-w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-lg:min-h-11 max-lg:min-w-11 cursor-pointer items-center justify-center px-1 font-medium text-brand-700 dark:text-brand-400"
           aria-label={`其他${label}（${items.length - 1}）`}
         >
           <span className="group-open/more:hidden">+{items.length - 1}</span>

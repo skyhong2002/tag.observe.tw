@@ -15,6 +15,7 @@ export interface CompareEventInput {
   tags: Array<{ tag: string }>;
   news: Array<{ title: string }>;
   relatedEventPk: string | null;
+  threadTags?: string[] | null;
 }
 export interface CompareCoverage {
   from: string;
@@ -29,6 +30,8 @@ export interface CompareCoverage {
 export interface CompareEvent {
   id: string;
   label: string;
+  /** The event's own keywords, as every page names it; `focusTags` are the ones this headline uses. */
+  name: string[];
   seedTitle: string;
   focusTags: string[];
   political: boolean;
@@ -154,6 +157,7 @@ export function makeComparison(
   return {
     id: event.relatedEventPk,
     label: (focusTags.length ? focusTags : event.major).join(' · '),
+    name: event.threadTags?.length ? event.threadTags : event.major,
     seedTitle,
     focusTags,
     political: politicsPriority(event) > 0,

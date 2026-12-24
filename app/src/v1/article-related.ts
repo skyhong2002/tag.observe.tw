@@ -237,6 +237,7 @@ export async function loadArticleRelated(db: Db, id: number): Promise<ArticleRel
       title: headline ?? thread.majorTags.join('、'),
       firstTime: thread.firstTime.toISOString(),
       lastTime: thread.lastTime.toISOString(),
+      majorTags: thread.majorTags,
       sharedTags: thread.overlap,
     });
   }

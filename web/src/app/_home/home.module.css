@@ -110,7 +110,7 @@
 .story h3 { font-size: 16px; line-height: 1.65; font-weight: 500; }
 .story h3 a { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .storyTags, .story .source { overflow-wrap: anywhere; }
-.thumbnail { width: 27%; aspect-ratio: 1.25; position: relative; flex-shrink: 0; margin-top: 3px; border-radius: 6px; overflow: hidden; }
+.thumbnail { width: 22%; aspect-ratio: 1.25; position: relative; flex-shrink: 0; margin-top: 3px; border-radius: 6px; overflow: hidden; }
 .compactDistribution { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
 .compactDistribution .bar { width: 64px; height: 6px; }
 .muted { font-size: 13px; color: var(--muted); }
@@ -122,7 +122,7 @@
 .headlinePair { padding: 14px; }
 .headlineMore { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 10px 14px; font-size: 13px; color: var(--accent); }
 .notice { padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font-size: 13px; line-height: 1.8; margin-bottom: 18px; }
-.empty { padding: 60px 20px; border: 1px dashed var(--line); border-radius: 12px; background: var(--panel); text-align: center; }
+.empty { padding: 28px 20px; border: 1px dashed var(--line); border-radius: 12px; background: var(--panel); text-align: center; }
 .empty > span { font-size: 36px; color: var(--accent); }
 .empty h2 { font-size: 20px; font-weight: 600; margin-top: 15px; }
 .empty p { font-size: 13px; color: var(--muted); line-height: 1.8; margin: 12px 0 24px; }
@@ -307,6 +307,8 @@
 .recoveryAll { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
 .recoveryAll strong { color: var(--ink); font-weight: 600; }
 .recovery p + p { display: flex; flex-wrap: wrap; align-items: center; justify-content: inherit; gap: 0 12px; }
+.recovery .rankingRetry { justify-content: flex-start; }
+.empty .rankingRetry { justify-content: center; }
 .recovery a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
 .empty .recovery { padding: 0; border: 0; background: none; margin: 0; }
 .empty .recovery p { margin: 0; }

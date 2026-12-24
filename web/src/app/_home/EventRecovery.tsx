@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CampBadge, SplitBar } from '@/components/CampBar';
 import { eventHeadline, eventHref } from '@/components/EventCard';
 import EventId from '@/components/EventId';
+import { eventName } from '@/lib/event-types.mts';
 import { fetchHomeEvents } from '@/lib/home-events.mts';
 import { count } from '@/lib/numbers';
 import styles from './home.module.css';
@@ -37,7 +38,7 @@ export default function EventRecovery() {
             <div className={styles.storyBody}>
               <p className={styles.storyTags}>
                 <span className={styles.storyIndex}>{event.rank}</span>
-                <EventId id={event.relatedEventPk} tags={event.major} />
+                <EventId id={event.relatedEventPk} tags={eventName(event)} />
               </p>
               <h3>
                 <Link prefetch={false} href={eventHref(event) ?? `/event/#event-${event.rank}`}>

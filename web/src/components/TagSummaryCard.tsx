@@ -52,7 +52,7 @@ export default function TagSummaryCard({
       </div>
       {values.some((v) => v) && (
         <div className="space-y-0.5">
-          <Sparkline values={values} className="h-10 w-40" />
+          <Sparkline values={values} className="h-10 w-40 text-zinc-600 dark:text-zinc-400" />
           <p className="text-xs text-zinc-600 dark:text-zinc-400">全部媒體 · 過去 3 天每小時篇數</p>
         </div>
       )}

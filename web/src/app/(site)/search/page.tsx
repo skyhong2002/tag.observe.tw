@@ -13,6 +13,7 @@ import TagSummaryCard from '@/components/TagSummaryCard';
 import { fetchMedia, fetchTagSeries, fetchTagStatus, type MediaInfo } from '@/lib/api';
 import { countArticles, fetchArticleListing, isCamp, periodLabel, rangeDays, validCursor } from '@/lib/article-search';
 import { clipHeadline, selectEventLead } from '@/lib/event-presentation.mts';
+import { eventName } from '@/lib/event-types.mts';
 import { fetchEvents } from '@/lib/pages';
 
 // Site search over every stored article: title, summary and exact tag (we do
@@ -103,7 +104,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                               href={`/eve/${e.relatedEventPk}/`}
                               className="block h-full rounded-xl border border-zinc-300 bg-white p-3 text-sm hover:border-brand-700 dark:border-zinc-800 dark:bg-zinc-900"
                             >
-                              <EventId id={e.relatedEventPk} tags={e.major} />
+                              <EventId id={e.relatedEventPk} tags={eventName(e)} />
                               <span className="mt-1 line-clamp-2 block font-medium">
                                 <Phrases text={lead ? clipHeadline(lead.title) : e.major.join('、')} words={e.major} />
                               </span>

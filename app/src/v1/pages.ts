@@ -102,6 +102,7 @@ export function registerPageApis(app: FastifyInstance, db: Db) {
             .map((n) => ({ id: n.id ?? null, media: n.media, camp: campOf(n.media), title: n.title, url: n.url, image: n.image })),
           relatedEventPk: e.threadId ? String(e.threadId) : null,
           threadId: e.threadId,
+          threadTags: thread?.majorTags ?? null,
           // null when the story was not on the previous snapshot (new this hour).
           prevRank: matchPrevRank(e, prevEvents),
           hours: e.threadId ? (hours.get(e.threadId) ?? null) : null,

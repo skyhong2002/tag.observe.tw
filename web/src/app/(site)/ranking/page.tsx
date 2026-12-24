@@ -271,7 +271,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               <dd>名次和 24 小時前相比</dd>
             </div>
             <div className="flex items-center gap-1">
-              <dt className="font-semibold text-zinc-900 dark:text-zinc-100">深黑</dt>
+              <dt className="font-semibold text-zinc-900 dark:text-zinc-100">粗體</dt>
               <dd>正在升溫的數字與走勢；文字雲裡是橘色</dd>
             </div>
           </dl>

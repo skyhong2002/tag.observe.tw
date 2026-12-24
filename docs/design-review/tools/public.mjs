@@ -434,7 +434,11 @@ export function publicData(data) {
           })
           .filter((t) => t.articles);
         const events = get('articles/103767383/related')
-          .events.map((e) => ({ ...e, sharedTags: e.sharedTags.filter((t) => a.tags?.includes(t)) }))
+          .events.map((e) => ({
+            ...e,
+            majorTags: period.threads.find((t) => t.id === e.id)?.majorTags ?? e.sharedTags,
+            sharedTags: e.sharedTags.filter((t) => a.tags?.includes(t)),
+          }))
           .filter((e) => e.sharedTags.length);
         return {
           articleId: a.id,
@@ -731,7 +735,10 @@ export function publicData(data) {
     if (resource === 'events') {
       if (!id) {
         const base = get('events?limit=30');
-        return { ...base, events: base.events.slice(0, limit) };
+        // The recording predates threadTags; the same threads were recorded with their keywords elsewhere.
+        const tagsOf = new Map([...data.values()].flatMap((d) => d?.threads ?? []).map((t) => [String(t.id), t.majorTags]));
+        const events = base.events.slice(0, limit).map((e) => ({ ...e, threadTags: tagsOf.get(e.relatedEventPk) ?? null }));
+        return { ...base, events };
       }
       if (id === 'threads' && /^\d+$/.test(part)) {
         const thread =

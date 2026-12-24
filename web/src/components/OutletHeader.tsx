@@ -47,7 +47,7 @@ export default function OutletHeader({
         {profile && <MediaTagChips camp={profile.camp} labels={profile.labels} domains={profile.tagDomains} />}
       </div>
       {shown.length > 0 && (
-        <dl className="flex gap-5 text-right sm:gap-7">
+        <dl className="flex gap-5 sm:gap-7 sm:text-right">
           {shown.map((item) => (
             <div key={item.label}>
               <dt className="text-xs text-zinc-600 dark:text-zinc-400">{item.label}</dt>

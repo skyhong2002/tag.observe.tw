@@ -145,7 +145,7 @@ export function EventIndex({ events, scope = '本小時' }: { events: EventItem[
       <h2 className="font-semibold">
         {scope} {events.length} 件事
       </h2>
-      <ol className="mt-2 max-h-[calc(100vh-9rem)] divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-800">
+      <ol className="mt-2 max-h-[calc(100vh-9rem)] divide-y pb-6 [mask-image:linear-gradient(to_bottom,#000_calc(100%-2rem),transparent)] divide-zinc-100 overflow-y-auto dark:divide-zinc-800">
         {events.map((e) => (
           <li key={e.rank}>
             <a

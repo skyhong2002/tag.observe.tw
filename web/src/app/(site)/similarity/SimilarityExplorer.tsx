@@ -18,7 +18,7 @@ import TabButtons from '@/components/TabButtons';
 import { VersionCompare } from '@/components/VersionDiff';
 import { primaryAction, quietAction, secondaryAction } from '@/lib/action-styles';
 import { ATTRIBUTION_RELATION_LABEL, attributionRole } from '@/lib/author-display.mts';
-import { edgeHasArrow } from '@/lib/graph-edge-style.mts';
+import { edgeCategory, edgeHasArrow } from '@/lib/graph-edge-style.mts';
 import { type CitationDirection, type GraphSelection, highlightedRelationship } from '@/lib/graph-evidence.mts';
 import { availableGraphTags, filterGraphMedia, type GraphFilters, graphEvidenceScope, type MediaTag } from '@/lib/graph-filters.mts';
 import { type MediaCamps, nodeArticleCounts } from '@/lib/media-graph.mts';
@@ -395,6 +395,13 @@ function ThresholdControl({ data }: { data: SimilarityData }) {
 
 type EvidenceState = { key: string; data: SimilarityEvidence | null; error: boolean };
 const emptyEvidence: SimilarityEvidence = { total: 0, page: 0, pageSize: 20, hiddenSources: 0, items: [], articles: {}, groups: {} };
+
+/** What a line stands for, in the words of the legend under the graph. */
+const PAIR_KIND = {
+  unattributed: '內文相近，沒有寫來源',
+  attributed: '內文相近或引用，有寫來源',
+  'same-byline': '不同媒體刊登同一署名',
+} as const;
 
 export default function SimilarityExplorer({
   data,
@@ -785,11 +792,11 @@ export default function SimilarityExplorer({
           {!fullscreen && phone && busiest.length > 0 && (
             <section aria-labelledby="busiest-pairs" className="border-b border-zinc-200 px-3 py-3 dark:border-zinc-800">
               <h2 id="busiest-pairs" className="text-sm font-semibold">
-                關係最多的 {busiest.length} 對媒體
+                最多的 {busiest.length} 組關係
               </h2>
               <ol className="mt-1 divide-y divide-zinc-200 dark:divide-zinc-800">
                 {busiest.map((edge) => (
-                  <li key={`${edge.kind}:${edge.source}:${edge.target}`}>
+                  <li key={`${edge.kind}:${edge.relation}:${edge.source}:${edge.target}`}>
                     <button
                       type="button"
                       onClick={() => select({ edge })}
@@ -799,9 +806,7 @@ export default function SimilarityExplorer({
                         <span className="font-medium">
                           {nodeName(edge.source)} {edge.kind === 'citation' ? '引用' : '和'} {nodeName(edge.target)}
                         </span>
-                        <span className="block text-xs text-zinc-600 dark:text-zinc-400">
-                          {edge.kind === 'citation' ? '寫明引用來源' : '內文相似'}
-                        </span>
+                        <span className="block text-xs text-zinc-600 dark:text-zinc-400">{PAIR_KIND[edgeCategory(edge)]}</span>
                       </span>
                       <span className="shrink-0 tabular-nums">
                         {edge.count.toLocaleString('zh-TW')} {edge.kind === 'citation' ? '篇' : '組'}

@@ -31,7 +31,7 @@ export default async function HeadlineSidebar({ query }: { query: string }) {
           return (
             <article key={event.id} className={styles.headlineCard}>
               <h3>
-                <EventId id={event.id} tags={event.focusTags.length ? event.focusTags : [event.label]} />
+                <EventId id={event.id} tags={event.name} />
               </h3>
               <div className={styles.headlinePair}>
                 <CampPair green={side('green')} blue={side('blue')} words={event.focusTags} stacked />

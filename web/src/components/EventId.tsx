@@ -16,7 +16,14 @@ export default function EventId({
   return (
     <span className={`text-[13px] leading-5 text-zinc-600 dark:text-zinc-400 ${className}`}>
       {id && <span className="mr-1.5 whitespace-nowrap tabular-nums">事件 #{id}</span>}
-      <span className="font-medium text-zinc-800 dark:text-zinc-200">{names.join('、')}</span>
+      <span className="font-medium text-zinc-800 dark:text-zinc-200">
+        {names.map((name, i) => (
+          <span key={name} className="inline-block">
+            {name}
+            {i < names.length - 1 && '、'}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }

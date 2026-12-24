@@ -93,7 +93,7 @@ function Live({ live }: { live: NonNullable<Observation['live']> }) {
         <span className="text-2xl font-semibold tabular-nums tracking-tight">{n(live.views)}</span> 次瀏覽
       </p>
       <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-1 sm:justify-end">
-        <Sparkline values={live.perMinute} className="h-8 w-40 max-w-full" />
+        <Sparkline values={live.perMinute} className="h-8 w-40 max-w-full text-zinc-600 dark:text-zinc-400" />
         <span className="shrink-0 text-xs text-zinc-600 dark:text-zinc-400">每分鐘瀏覽 · {time}</span>
       </div>
       {live.activeUsers === 0 && live.views > 0 && (

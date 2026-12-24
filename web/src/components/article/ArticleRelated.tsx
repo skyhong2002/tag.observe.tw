@@ -92,7 +92,7 @@ export default function ArticleRelated({ data, mediaTitle }: { data: Related | n
           <ul className="mt-2 space-y-2 text-sm">
             {data.events.map((event) => (
               <li key={event.id} className="border-l-2 border-zinc-300 pl-3 dark:border-zinc-700">
-                <EventId id={event.id} tags={event.sharedTags} className="block" />
+                <EventId id={event.id} tags={event.majorTags ?? event.sharedTags} className="block" />
                 <Link href={`/eve/${event.id}/`} className={`${linkStyle} leading-7`}>
                   <Phrases text={readingTitle(event.title).title} words={event.sharedTags} />
                 </Link>

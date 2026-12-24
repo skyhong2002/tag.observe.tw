@@ -1281,7 +1281,8 @@ curl -s 'https://tag.observe.tw/api/v1/articles/1/related'
 | `events[].title` | string | 事件代表標題 |
 | `events[].firstTime` | string (ISO 時間) |  |
 | `events[].lastTime` | string (ISO 時間) |  |
-| `events[].sharedTags` | string[] |  |
+| `events[].majorTags` | string[] | 事件串的主要標籤，各頁都用這一組稱呼事件 |
+| `events[].sharedTags` | string[] | 其中本篇也有的標籤 |
 | `otherMedia` | object[] | 其他媒體的相關報導，最多 8 篇、每家最多 2 篇 |
 | `otherMedia[].id` | integer |  |
 | `otherMedia[].url` | string | 原站文章網址 |
@@ -2705,6 +2706,7 @@ curl -s 'https://tag.observe.tw/api/v1/events?limit=10'
 | `events[].news[].camp` | string | 媒體陣營 blue／green／other（只在 /api/v1/events 回傳） |
 | `events[].relatedEventPk` | string \| null | = threadId 的字串形式（相容舊版） |
 | `events[].threadId` | integer \| null | 事件串 id，可查 /api/v1/events/threads/{id} |
+| `events[].threadTags` | string[] \| null | 事件串整段期間的主要標籤，各頁都用這一組稱呼事件；`major` 只看這個小時 |
 | `events[].prevRank` | integer \| null | 前一個快照的名次（依事件串或主要標籤比對）；null 表示本小時新上榜 |
 | `events[].hours` | integer \| null | 事件串到這個小時為止已出現的小時數 |
 | `events[].rankTrail` | integer \| null[] \| null | 事件串在截至本小時的 24 個快照小時的名次（最舊在前）；不在榜上的小時為 null |

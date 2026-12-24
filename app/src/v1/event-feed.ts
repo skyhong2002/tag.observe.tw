@@ -264,14 +264,14 @@ export async function rankTrail(
   return out;
 }
 
-export async function threadInfo(db: Db, ids: number[]): Promise<Map<number, { hours: number; firstTime: Date }>> {
-  const out = new Map<number, { hours: number; firstTime: Date }>();
+export async function threadInfo(db: Db, ids: number[]): Promise<Map<number, { hours: number; firstTime: Date; majorTags: string[] }>> {
+  const out = new Map<number, { hours: number; firstTime: Date; majorTags: string[] }>();
   if (ids.length === 0) return out;
   const rows = await db
-    .select({ id: eventThreads.id, hours: eventThreads.hours, firstTime: eventThreads.firstTime })
+    .select({ id: eventThreads.id, hours: eventThreads.hours, firstTime: eventThreads.firstTime, majorTags: eventThreads.majorTags })
     .from(eventThreads)
     .where(inArray(eventThreads.id, ids));
-  for (const r of rows) out.set(r.id, { hours: r.hours, firstTime: r.firstTime });
+  for (const r of rows) out.set(r.id, { hours: r.hours, firstTime: r.firstTime, majorTags: r.majorTags });
   return out;
 }
 

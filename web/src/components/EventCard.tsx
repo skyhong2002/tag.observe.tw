@@ -12,6 +12,7 @@ import SourceLink from '@/components/SourceLink';
 import Sparkline from '@/components/Sparkline';
 import type { MediaInfo } from '@/lib/api';
 import { cleanEventHeadline, clipHeadline, selectEventCover, selectEventLead } from '@/lib/event-presentation.mts';
+import { eventName } from '@/lib/event-types.mts';
 import { isAllowedImage } from '@/lib/images';
 import { count } from '@/lib/numbers';
 import type { Camp, EventCoverage, EventItem, EventNews } from '@/lib/pages';
@@ -324,7 +325,7 @@ export default function EventCard({
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {rank}
-              <EventId id={e.relatedEventPk} tags={e.major} />
+              <EventId id={e.relatedEventPk} tags={eventName(e)} />
             </div>
             <Title e={e} at={at} className="text-lg font-semibold leading-snug sm:text-xl md:text-2xl md:leading-snug" />
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -364,7 +365,7 @@ export default function EventCard({
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {rank}
-        <EventId id={e.relatedEventPk} tags={e.major} />
+        <EventId id={e.relatedEventPk} tags={eventName(e)} />
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <ScoreBar score={e.score} max={max} width="w-16 max-sm:w-12" label={scoreLabel} />

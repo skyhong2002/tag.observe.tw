@@ -11,6 +11,7 @@ import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
 import { type MediaInfo, taipei } from '@/lib/api';
 import { type DemoStory, loadDemo, loadHomeGraph, loadHomeJournalists, loadHomeTopics } from '@/lib/demo';
+import { eventName } from '@/lib/event-types.mts';
 import { homeRankingRows, rankingReady } from '@/lib/home-ranking.mts';
 import { count } from '@/lib/numbers';
 import type { EventCoverage } from '@/lib/pages';
@@ -88,7 +89,7 @@ function LeadStory({ story, media }: { story: DemoStory; media: MediaInfo }) {
   return (
     <article className={styles.hero} data-vital-region="home-hero">
       <div className={styles.heroHead}>
-        <EventId id={story.event.relatedEventPk} tags={story.event.major} className="mb-1.5 block" />
+        <EventId id={story.event.relatedEventPk} tags={eventName(story.event)} className="mb-1.5 block" />
         <h3>
           <Link prefetch={false} href={story.href} className={styles.heroLink}>
             <Phrases text={story.title} words={story.tags} />
@@ -215,7 +216,7 @@ export default async function HomePage() {
                       <div className={styles.storyBody}>
                         <p className={styles.storyTags}>
                           <span className={styles.storyIndex}>{i + 2}</span>
-                          <EventId id={s.event.relatedEventPk} tags={s.event.major} />
+                          <EventId id={s.event.relatedEventPk} tags={eventName(s.event)} />
                         </p>
                         <h3>
                           <Link prefetch={false} href={s.href}>

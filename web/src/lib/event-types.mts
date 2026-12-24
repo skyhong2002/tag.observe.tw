@@ -27,6 +27,9 @@ export interface CampBaseline {
   outlets: Record<Camp, number>;
   articles: Record<Camp, number>;
 }
+/** What the event is called: the same words on every page, whichever hour it was read for. */
+export const eventName = (e: Pick<EventItem, 'major' | 'threadTags'>): string[] => (e.threadTags?.length ? e.threadTags : e.major);
+
 export interface EventItem {
   rank: number;
   score: number;
@@ -34,6 +37,8 @@ export interface EventItem {
   tags: { tag: string; burst: number | null }[];
   news: EventNews[];
   relatedEventPk: string | null;
+  /** The whole thread's main keywords, which name the event; `major` is only this hour's. */
+  threadTags?: string[] | null;
   /** Rank in the previous snapshot; null when the thread is new this hour. */
   prevRank?: number | null;
   /** Hours the thread has been on the table so far. */
