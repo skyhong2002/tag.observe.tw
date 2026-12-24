@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { pairHeadlineParts } from '../../web/src/lib/headline-emphasis.mts';
+import { distinctivePairParts } from '../../web/src/lib/headline-emphasis.mts';
 
 const marks = (parts: Array<{ text: string; different: boolean }>) => parts.filter((p) => p.different).map((p) => p.text);
 const pairs: Array<[string, string, string[]]> = [
@@ -10,7 +10,7 @@ const pairs: Array<[string, string, string[]]> = [
 
 it('marks at most two whole phrases, at most a third of a headline, and keeps every character', () => {
   for (const [left, right, words] of pairs) {
-    const parts = pairHeadlineParts(left, right, words);
+    const parts = distinctivePairParts(left, right, words);
     [left, right].forEach((title, i) => {
       expect(parts[i].map((p) => p.text).join('')).toBe(title);
       const own = marks(parts[i]);
@@ -25,13 +25,24 @@ it('marks at most two whole phrases, at most a third of a headline, and keeps ev
 });
 
 it('never cuts a name or a list of figures in half', () => {
-  const [, right] = pairHeadlineParts(...pairs[1]);
+  const [, right] = distinctivePairParts(...pairs[1]);
   for (const mark of marks(right)) expect(mark).not.toMatch(/6死$/);
-  const [left] = pairHeadlineParts(...pairs[2]);
+  const [left] = distinctivePairParts(...pairs[2]);
   for (const mark of marks(left)) expect(mark).not.toMatch(/王$|^大師/);
 });
 
 it('marks nothing when the headlines say the same', () => {
   const title = '總統府公布新人事案';
-  expect(pairHeadlineParts(title, title).flatMap(marks)).toEqual([]);
+  expect(distinctivePairParts(title, title).flatMap(marks)).toEqual([]);
+});
+
+it('ignores punctuation, and leaves empty or very long titles whole', () => {
+  expect(distinctivePairParts('相同標題！', '相同標題？').flatMap(marks)).toEqual([]);
+  expect(distinctivePairParts('', '')).toEqual([[], []]);
+  const long = '字𠮷'.repeat(400);
+  expect(
+    distinctivePairParts(long, '短標題')[0]
+      .map((p) => p.text)
+      .join(''),
+  ).toBe(long);
 });

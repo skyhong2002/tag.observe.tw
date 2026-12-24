@@ -12,7 +12,8 @@ export const campChip = {
   green: `${chip} bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800`,
 };
 /** Tags from site.observe.tw; its 泛藍／泛綠 is not this site's 偏藍／偏綠. */
-export const externalTag = (label: string) => label;
+export const isLeaningTag = (label: string) => /^泛[藍綠]$/.test(label);
+export const externalTag = (label: string) => (isLeaningTag(label) ? `${label}（網站雷達）` : label);
 const CAMP_LABELS = { blue: '偏藍', green: '偏綠' };
 const linkHover = 'hover:ring-zinc-400 dark:hover:ring-zinc-500';
 

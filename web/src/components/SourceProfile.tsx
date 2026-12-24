@@ -74,7 +74,7 @@ export default async function SourceProfile({ media, query }: { media: string; q
         title={name}
         country={node?.country ?? outletIdentity(media).country}
         profile={profile}
-        note={!profile && (node?.external ? '本期僅有來源／引用資料，未收錄可比對內文' : '刊登媒體與新聞來源')}
+        note={node?.external ? '本期僅有來源／引用資料，未收錄可比對內文' : !profile && '刊登媒體與新聞來源'}
       />
       <TabRow
         label="機構資料"

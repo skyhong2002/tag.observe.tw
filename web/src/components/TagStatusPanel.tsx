@@ -7,8 +7,7 @@ import TagDiscoveryBadges from './TagDiscoveryBadges';
 
 // The details behind TagScopes' two ranks: 爆發力 and its place in the
 // 新聞媒體 ranking, spread across outlets, co-occurring tags and long-term
-// history. Orange marks a rise and nothing else. What the numbers mean is in
-// the footer (TagMethod).
+// history. What the numbers mean is in the footer (TagMethod).
 // Orange is what can be pressed; a rise is the darker ink.
 const rising = 'font-medium text-zinc-900 dark:text-zinc-100';
 export default function TagStatusPanel({ status }: { status: TagStatus }) {

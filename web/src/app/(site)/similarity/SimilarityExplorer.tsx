@@ -32,6 +32,7 @@ import {
   periodQuery,
   type SimilarityArticle,
   type SimilarityData,
+  type SimilarityEdge,
   type SimilarityEvidence,
   type SimilarityPeriod,
 } from '@/lib/similarity';
@@ -396,12 +397,18 @@ function ThresholdControl({ data }: { data: SimilarityData }) {
 type EvidenceState = { key: string; data: SimilarityEvidence | null; error: boolean };
 const emptyEvidence: SimilarityEvidence = { total: 0, page: 0, pageSize: 20, hiddenSources: 0, items: [], articles: {}, groups: {} };
 
-/** What a line stands for, in the words of the legend under the graph. */
-const PAIR_KIND = {
-  unattributed: '內文相近，沒有寫來源',
-  attributed: '內文相近或引用，有寫來源',
-  'same-byline': '不同媒體刊登同一署名',
-} as const;
+type EdgeKey = { kind: string; source: string; target: string; relation?: string; directed?: boolean };
+const sameEdge = (a: EdgeKey, b: EdgeKey) =>
+  a.kind === b.kind && a.source === b.source && a.target === b.target && a.relation === b.relation && a.directed === b.directed;
+
+/** What one line stands for, in words: the kinds of the legend, and for two outlets joined by several lines, which one this is. */
+function tieText(edge: SimilarityEdge, name: (id: string) => string) {
+  if (edge.kind === 'citation') return '寫明引用來源';
+  const category = edgeCategory(edge);
+  if (category === 'same-byline') return '不同媒體刊登同一署名';
+  if (category === 'attributed') return edge.directed ? `內文相近，${name(edge.source)}有寫來源` : '內文相近，都引用第三家';
+  return edge.directed ? `內文相近，沒有寫來源，${name(edge.target)}先刊` : '內文相近，沒有寫來源，先後不明';
+}
 
 export default function SimilarityExplorer({
   data,
@@ -568,6 +575,7 @@ export default function SimilarityExplorer({
       .join(' · ') || '篩選';
   const edges = useMemo(() => graph.edges.filter((e) => mode === 'all' || e.kind === mode), [graph.edges, mode]);
   const busiest = useMemo(() => [...edges].sort((x, y) => y.count - x.count).slice(0, 5), [edges]);
+  const isBusiest = (edge: (typeof edges)[number]) => !!selection && 'edge' in selection && sameEdge(edge, selection.edge);
   const nodeName = (id: string) => data.nodes.find((node) => node.id === id)?.name ?? id;
   const [visibleCount, setVisibleCount] = useState(0);
   const selectionPatch = (value: GraphSelection) => ({
@@ -796,17 +804,18 @@ export default function SimilarityExplorer({
               </h2>
               <ol className="mt-1 divide-y divide-zinc-200 dark:divide-zinc-800">
                 {busiest.map((edge) => (
-                  <li key={`${edge.kind}:${edge.relation}:${edge.source}:${edge.target}`}>
+                  <li key={`${edge.kind}:${edge.relation}:${edge.directed}:${edge.source}:${edge.target}`}>
                     <button
                       type="button"
+                      aria-pressed={isBusiest(edge)}
                       onClick={() => select({ edge })}
-                      className="flex min-h-11 w-full items-center gap-2 py-1.5 text-left text-sm"
+                      className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm aria-pressed:bg-brand-50 aria-pressed:text-brand-800 dark:aria-pressed:bg-brand-950 dark:aria-pressed:text-brand-300"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="font-medium">
                           {nodeName(edge.source)} {edge.kind === 'citation' ? '引用' : '和'} {nodeName(edge.target)}
                         </span>
-                        <span className="block text-xs text-zinc-600 dark:text-zinc-400">{PAIR_KIND[edgeCategory(edge)]}</span>
+                        <span className="block text-xs text-zinc-600 dark:text-zinc-400">{tieText(edge, nodeName)}</span>
                       </span>
                       <span className="shrink-0 tabular-nums">
                         {edge.count.toLocaleString('zh-TW')} {edge.kind === 'citation' ? '篇' : '組'}
@@ -815,6 +824,11 @@ export default function SimilarityExplorer({
                   </li>
                 ))}
               </ol>
+              {busiest.some(isBusiest) && (
+                <button type="button" onClick={openBrowser} className={`${quietAction} mt-1`}>
+                  看選取這組的文章對照 ↓
+                </button>
+              )}
             </section>
           )}
           <div

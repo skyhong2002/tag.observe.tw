@@ -10,25 +10,28 @@ export default function OutletHeader({
   title,
   country,
   profile,
+  followable = !!profile,
   note,
   figures,
 }: {
   media: string;
   title: string;
   country?: string | null;
-  /** Absent for a source that is only quoted, never collected. */
+  /** Absent for a source that is only quoted, never collected, and while the counts cannot be read. */
   profile: Awaited<ReturnType<typeof loadMediaProfile>>;
+  /** This outlet's reports are collected, whether or not its counts could be read. */
+  followable?: boolean;
   note?: ReactNode;
   /** Instead of the outlet's own article counts. */
   figures?: Array<{ label: string; value: number | null | undefined }>;
 }) {
   const shown =
     figures ??
-    (profile
+    (followable
       ? [
-          { label: '今日收錄', value: profile.today },
-          { label: '近 24 小時', value: profile.last24h },
-          { label: '近 7 天', value: profile.last7d },
+          { label: '今日收錄', value: profile?.today },
+          { label: '近 24 小時', value: profile?.last24h },
+          { label: '近 7 天', value: profile?.last7d },
         ]
       : []);
   return (
@@ -37,7 +40,7 @@ export default function OutletHeader({
         <div className="flex items-center gap-2.5">
           <MediaIcon media={media} title={title} size={28} className="rounded" />
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          {profile && <FollowButton kind="media" target={media} className="ml-1" />}
+          {followable && <FollowButton kind="media" target={media} className="ml-1" />}
         </div>
         <p className="meta-dots mt-1.5 text-xs text-zinc-600 dark:text-zinc-400">
           {country && <span>{country}</span>}

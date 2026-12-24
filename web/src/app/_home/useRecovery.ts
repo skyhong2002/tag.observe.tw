@@ -1,9 +1,30 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /** Fired by RecoveryAll: every panel still waiting tries again. */
 export const RETRY_ALL = 'home-retry-all';
+// How many panels are still without their data. RecoveryAll shows while there are any.
+let waiting = 0;
+let counted = false;
+const listeners = new Set<() => void>();
+function count(by: 1 | -1) {
+  waiting += by;
+  counted = true;
+  for (const listener of listeners) listener();
+}
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+/** True until the panels have reported and none of them is waiting any more. */
+export const useAnyWaiting = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => !counted || waiting > 0,
+    () => true,
+  );
+
 const TRIES = 3;
 const TIMEOUT_MS = 8000;
 
@@ -55,8 +76,12 @@ export function useRecovery<T>(load: (signal: AbortSignal) => Promise<T>, { need
   }, []);
   useEffect(() => {
     if (done) return;
+    count(1);
     window.addEventListener(RETRY_ALL, retry);
-    return () => window.removeEventListener(RETRY_ALL, retry);
+    return () => {
+      count(-1);
+      window.removeEventListener(RETRY_ALL, retry);
+    };
   }, [done, retry]);
   return { data, pending, waiting: pending || tries < TRIES, asked: asked > 0, retry };
 }

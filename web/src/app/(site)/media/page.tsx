@@ -5,7 +5,7 @@ import EmptyState from '@/components/EmptyState';
 import FilterChips from '@/components/FilterChips';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
-import { campChip, externalTag, tagChip } from '@/components/MediaTagChips';
+import { campChip, externalTag, isLeaningTag, tagChip } from '@/components/MediaTagChips';
 import MethodLink from '@/components/MethodLink';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
@@ -243,6 +243,8 @@ export default async function MediaStatsPage({
     tag && externalTag(carried.get(tag)?.label ?? tag),
   ].filter(Boolean);
   const max = Math.max(1, ...rows.map((r) => r.last24h));
+  // Unless the reader filters by one, when the row has to say why it is here.
+  const shownLabels = (r: MediaRow) => r.labels.filter(({ key, label }) => key === tag || !isLeaningTag(label));
   const link = (patch: Record<string, string | null>) => {
     const q = new URLSearchParams();
     const next = { sort, dir, status, tag, camp, scope, ...patch };
@@ -472,17 +474,15 @@ export default async function MediaStatsPage({
                     {r.readers?.perArticle ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.perArticle.visits)}` : '—'}
                   </td>
                   <td className={`${table.cell} whitespace-nowrap`}>
-                    {r.labels.length || r.sourceKind === 'discovery' ? (
+                    {shownLabels(r).length || r.sourceKind === 'discovery' ? (
                       <span className="flex gap-1">
                         {r.sourceKind === 'discovery' && <span className={discoveryBadge}>發現來源</span>}
                         {/* 傾向 has a column of its own; site.observe.tw’s 泛藍／泛綠 would read as a second verdict here. */}
-                        {r.labels
-                          .filter(({ label }) => !/^泛[藍綠]$/.test(label))
-                          .map(({ key, label }) => (
-                            <span key={key} className={tagChip}>
-                              {externalTag(label)}
-                            </span>
-                          ))}
+                        {shownLabels(r).map(({ key, label }) => (
+                          <span key={key} className={tagChip}>
+                            {externalTag(label)}
+                          </span>
+                        ))}
                       </span>
                     ) : (
                       <span className="text-zinc-600 dark:text-zinc-400">—</span>

@@ -19,7 +19,13 @@ export default function RecoveryNotice({
         {what}還沒有載入{state.waiting ? '，正在重試…' : state.asked ? '，剛才重試過還是沒有成功。' : '。'}
       </p>
       <p>
-        <button className={styles.rankingRetry} type="button" aria-label={`重新載入${what}`} disabled={state.pending} onClick={state.retry}>
+        <button
+          className={styles.rankingRetry}
+          type="button"
+          aria-label={`${state.pending ? '載入中' : '重試'}：${what}`}
+          disabled={state.pending}
+          onClick={state.retry}
+        >
           {state.pending ? '載入中…' : '重試'}
         </button>
         {children}

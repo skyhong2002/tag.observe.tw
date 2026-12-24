@@ -140,6 +140,7 @@ export default async function MediaPage({
         title={data.title}
         country={discovery ? '文章發現來源' : data.publisher?.country}
         profile={discovery ? null : profile}
+        followable={!discovery}
         figures={discovery ? [{ label: '本頁收錄', value: data.count }] : undefined}
       />
       {!discovery && (

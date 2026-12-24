@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  type CompareCoverage,
-  type CompareEventInput,
-  headlineDiff,
-  makeComparison,
-  politicsPriority,
-} from '../../web/src/lib/headline-compare.mts';
+import { type CompareCoverage, type CompareEventInput, makeComparison, politicsPriority } from '../../web/src/lib/headline-compare.mts';
 
 const seed: CompareEventInput = {
   rank: 1,
@@ -176,34 +170,5 @@ describe('headline comparisons', () => {
     const cov = coverage([...rejected, article(1, seed.news[0].title)], [article(2, seed.news[0].title)]);
     expect(makeComparison(seed, cov)?.pair).toEqual([1, 2]);
     expect(makeComparison(seed, cov)?.articles.map((a) => a.id)).toEqual([1, 2]);
-  });
-});
-
-describe('literal headline differences', () => {
-  it('preserves the exact original strings including punctuation and Unicode', () => {
-    const titles = ['鞭刑入法！最高12下𠮷', '鞭刑入法？綠委籲討論𠮷'];
-    const result = headlineDiff(titles[0], titles[1]);
-    result.forEach((parts, i) => {
-      expect(parts.map((p) => p.text).join('')).toBe(titles[i]);
-    });
-    expect(result[0].some((p) => p.different && p.text.includes('最高12下'))).toBe(true);
-    expect(result[1].some((p) => p.different && p.text.includes('綠委籲討論'))).toBe(true);
-  });
-  it('does not highlight identical text or punctuation-only differences', () => {
-    expect(
-      headlineDiff('相同標題', '相同標題')
-        .flat()
-        .some((p) => p.different),
-    ).toBe(false);
-    expect(
-      headlineDiff('相同標題！', '相同標題？')
-        .flat()
-        .some((p) => p.different),
-    ).toBe(false);
-    expect(headlineDiff('', '')).toEqual([[], []]);
-  });
-  it('bounds work for unexpectedly long input without truncating it', () => {
-    const long = '字'.repeat(601);
-    expect(headlineDiff(long, '短標題')[0]).toEqual([{ text: long, different: false }]);
   });
 });

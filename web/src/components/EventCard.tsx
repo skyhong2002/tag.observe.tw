@@ -166,7 +166,7 @@ function Tags({ e, limit, size = 'text-xs' }: { e: EventItem; limit: number; siz
           prefetch={false}
           key={t}
           href={`/tag/${encodeURIComponent(t)}`}
-          className="rounded-full bg-brand-50 px-2.5 py-0.5 font-medium text-brand-800 hover:underline dark:bg-brand-950 dark:text-brand-300"
+          className="rounded-full bg-zinc-100 px-2.5 py-0.5 font-medium text-zinc-900 hover:underline dark:bg-zinc-800 dark:text-zinc-100"
         >
           {t}
         </Link>
@@ -346,6 +346,7 @@ export default function EventCard({
           {pair && (pair.green || pair.blue) && <CampPair green={named(pair.green)} blue={named(pair.blue)} words={e.major} />}
           <MoreOnPhone e={e}>
             <Headlines e={e} media={media} limit={2} skip={shown} wide />
+            <Tags e={e} limit={6} />
             {e.coverage && <OutletStrip c={e.coverage} media={media} max={16} />}
             <PhoneTrail e={e} span={trailSpan} />
             {footer}
@@ -385,6 +386,7 @@ export default function EventCard({
       <Headlines e={e} media={media} only={leading} />
       <MoreOnPhone e={e}>
         <Headlines e={e} media={media} limit={3 - leading.length} skip={[img, ...leading]} />
+        <Tags e={e} limit={5} />
         {e.coverage && <OutletStrip c={e.coverage} media={media} />}
         <PhoneTrail e={e} span={trailSpan} />
         {footer}

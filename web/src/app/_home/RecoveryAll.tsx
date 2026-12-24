@@ -1,10 +1,12 @@
 'use client';
 
 import styles from './home.module.css';
-import { RETRY_ALL } from './useRecovery';
+import { RETRY_ALL, useAnyWaiting } from './useRecovery';
 
-/** Most of the page came back empty: one explanation and one button, so the panels below only say what they lack. */
+/** Most of the page came back empty: one explanation and one button, so the panels below only say what they lack.
+ *  Gone once every panel has its data. */
 export default function RecoveryAll() {
+  if (!useAnyWaiting()) return null;
   return (
     <div className={`${styles.notice} ${styles.recoveryAll}`}>
       <p role="status">

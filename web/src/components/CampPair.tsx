@@ -3,7 +3,7 @@ import { CAMP_LABEL } from '@/components/CampBar';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
-import { pairHeadlineParts } from '@/lib/headline-emphasis.mts';
+import { distinctivePairParts } from '@/lib/headline-emphasis.mts';
 import { partRanges } from '@/lib/phrases.mts';
 import { articleHref } from '@/lib/reading.mts';
 
@@ -87,7 +87,7 @@ export default function CampPair({
   words?: readonly string[];
 }) {
   if (!green && !blue) return null;
-  const diff = green && blue ? pairHeadlineParts(green.title, blue.title, words) : null;
+  const diff = green && blue ? distinctivePairParts(green.title, blue.title, words) : null;
   return (
     <div className={`grid grid-cols-1 gap-x-5 gap-y-4 ${stacked ? '' : 'sm:grid-cols-2'}`}>
       <Side camp="green" side={green} parts={diff?.[0]} words={words} />

@@ -47,7 +47,11 @@ const LONGEST = 10;
  * Two headlines of one story: in each, at most two whole-word phrases the other does not have, and
  * never more than a third of the headline. Marking every difference would underline most of both.
  */
-export function pairHeadlineParts(left: string, right: string, words: readonly string[] = []): [GroupHeadlinePart[], GroupHeadlinePart[]] {
+export function distinctivePairParts(
+  left: string,
+  right: string,
+  words: readonly string[] = [],
+): [GroupHeadlinePart[], GroupHeadlinePart[]] {
   const side = (own: string, other: string): GroupHeadlinePart[] => {
     const elsewhere = letters(other);
     const chunks = phraseChunks(own, words).map((text) => {

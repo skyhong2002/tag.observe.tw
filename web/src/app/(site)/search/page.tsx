@@ -82,20 +82,30 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <>
           <RangeChips days={days} defaultDays={31} link={link} />
 
-          {/* On phones the matches come first; what surrounds them follows the list. */}
-          <div className="flex flex-col gap-5">
-            {(tagged || relatedEvents.length > 0) && (
-              <div className="space-y-4 max-sm:order-1">
+          {/* The matches come first at every width; what surrounds them stands beside the list or, on phones, after it. */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6">
+            <div className="min-w-0 space-y-4">
+              <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-tight">
+                符合的報導
+                <ListScope facets={facets} span={periodLabel(days)} camp={camp} link={link} />
+              </h2>
+              <ArticleList page={page} q={q} empty={<NoResults q={q} days={days} camp={!!camp} link={link} />} />
+              <ArticlePager page={page} cursor={cursor} link={link} />
+            </div>
+            {(tagged || relatedEvents.length > 0 || (facets && facets.total > 0)) && (
+              <aside className="space-y-4" aria-label="搜尋結果的概況">
                 {tagged ? (
                   <PhoneDisclosure label={`「${q}」的關鍵字趨勢`}>
                     <TagSummaryCard tag={q} tagged={tagged} span={periodLabel(days)} status={status} points={series?.points ?? null} />
                   </PhoneDisclosure>
                 ) : null}
-
+                {facets && facets.total > 0 && (
+                  <ArticleFacets facets={facets} subject={`「${q}」`} span={periodLabel(days)} camp={camp} link={link} media={media} />
+                )}
                 {relatedEvents.length > 0 && (
                   <section className="space-y-2" aria-label="相關焦點事件">
                     <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">相關焦點事件</h2>
-                    <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                    <ul className="grid grid-cols-1 gap-2 sm:max-lg:grid-cols-3">
                       {relatedEvents.map((e) => {
                         const lead = selectEventLead(e.news, e.major);
                         return (
@@ -115,25 +125,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     </ul>
                   </section>
                 )}
-              </div>
+              </aside>
             )}
-            <div className="grid grid-cols-1 gap-3 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-              {facets && facets.total > 0 && (
-                <aside className="max-lg:order-1 lg:order-2">
-                  <div className="lg:sticky lg:top-20">
-                    <ArticleFacets facets={facets} subject={`「${q}」`} span={periodLabel(days)} camp={camp} link={link} media={media} />
-                  </div>
-                </aside>
-              )}
-              <div className="min-w-0 space-y-4">
-                <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold tracking-tight">
-                  符合的報導
-                  <ListScope facets={facets} span={periodLabel(days)} camp={camp} link={link} />
-                </h2>
-                <ArticleList page={page} q={q} empty={<NoResults q={q} days={days} camp={!!camp} link={link} />} />
-                <ArticlePager page={page} cursor={cursor} link={link} />
-              </div>
-            </div>
           </div>
         </>
       )}
