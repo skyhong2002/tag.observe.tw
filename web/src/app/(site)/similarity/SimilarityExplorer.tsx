@@ -568,21 +568,17 @@ export default function SimilarityExplorer({
     target: value && 'edge' in value ? value.edge.target : undefined,
     edgeRelation: value && 'edge' in value ? value.edge.relation : undefined,
     edgeDirected: value && 'edge' in value && value.edge.directed !== undefined ? String(value.edge.directed) : undefined,
+    // A link to a small outlet shows every outlet so that it is there. Keep that when the selection
+    // changes: dropping back to the first 30 would rebuild the graph and take most outlets away.
+    ...(filters.limit !== initialFilters.limit && { limit: filters.limit }),
   });
   const select = (value: GraphSelection) =>
     updateUrl({
       ...selectionPatch(value),
-      // A link to a small outlet shows every outlet so that it is there. Keep that when another is
-      // picked: dropping back to the first 30 would rebuild the graph and take most outlets away.
-      ...(filters.limit !== initialFilters.limit && { limit: filters.limit }),
       page: undefined,
       view: 'evidence',
     });
-  // Stable lists: a new array makes the suggestion box search again and drop the row the keyboard is on.
-  const pickable = useMemo(
-    () => graph.nodes.map((node) => ({ media: node.id, name: node.name, count: node.articles, noIcon: node.external })),
-    [graph.nodes],
-  );
+  // A new array makes a suggestion box search again and drop the row the keyboard is on.
   const suggested = useMemo(
     () => graph.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id, hint: '媒體' })),
     [graph.nodes],
@@ -657,6 +653,15 @@ export default function SimilarityExplorer({
       : selection && 'edge' in selection
         ? `${byId.get(selection.edge.target)?.name} ${edgeHasArrow(selection.edge) ? '→' : '↔'} ${byId.get(selection.edge.source)?.name}`
         : '圖上全部媒體';
+  const pickedPair = linkedEdge ? selectedTitle : undefined;
+  const pickable = useMemo(
+    () => [
+      // A pair picked on the graph stays listed so the box can show it.
+      ...(pickedPair ? [{ media: '__edge__', name: pickedPair, noIcon: true }] : []),
+      ...graph.nodes.map((node) => ({ media: node.id, name: node.name, count: node.articles, noIcon: node.external })),
+    ],
+    [graph.nodes, pickedPair],
+  );
   const highlightedCount = selection ? edges.filter((edge) => highlightedRelationship(edge, selection)).length : 0;
   const openBrowser = () => browser.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   const selectedNode = selection && 'node' in selection ? data.nodes.find((node) => node.id === selection.node) : null;
@@ -894,11 +899,7 @@ export default function SimilarityExplorer({
                         placeholder="圖上全部媒體"
                         unit="篇"
                         value={selection && 'node' in selection ? selection.node : selection ? '__edge__' : ''}
-                        outlets={[
-                          // A pair picked on the graph stays listed so the box can show it.
-                          ...(selection && 'edge' in selection ? [{ media: '__edge__', name: selectedTitle ?? '', noIcon: true }] : []),
-                          ...pickable,
-                        ]}
+                        outlets={pickable}
                         onChange={(value) => {
                           if (value !== '__edge__') select(value ? { node: value } : null);
                         }}

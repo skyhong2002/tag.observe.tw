@@ -102,6 +102,10 @@ export default function MediaComparison({
     }));
   }, [data, readers]);
   const focus = sort in relationshipFilters ? relationshipFilters[sort as RelationshipKey] : null;
+  const suggested = useMemo(
+    () => data.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id })),
+    [data.nodes],
+  );
   const names = useMemo(() => new Map(data.nodes.map((node) => [node.id, node.name])), [data.nodes]);
   const filtered = useMemo(
     () =>
@@ -126,7 +130,7 @@ export default function MediaComparison({
             id="media-comparison-q"
             type="search"
             value={query}
-            items={data.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id }))}
+            items={suggested}
             onValueChange={setQuery}
             placeholder="媒體名稱"
             wrapperClassName="mt-1"
