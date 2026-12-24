@@ -13,5 +13,6 @@ it('keeps a short ending whole, so an article number never breaks', () => {
 
 it('lets a long ending wrap, counting Chinese characters as two', () => {
   expect(kept('https://example.com/a/abcdefghijklmnopqrstuvwxyz')).toHaveLength(6);
+  expect(kept('https://example.com/living/20240306194522009952')).toHaveLength(6);
   expect(kept('https://example.com/realtime/示範標題示範標題示範標題示範標題示範標')).toHaveLength(6);
 });
