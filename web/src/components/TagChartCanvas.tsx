@@ -232,6 +232,8 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
     return `${taipeiTime(point.t, true).slice(5, 13)}:00`;
   };
   const atLatest = range.end === data.points.length - 1;
+  // Only where the missing hours would be: further right the dates and 更早 are back.
+  const failed = error && range.start <= 2;
   return (
     <section
       aria-label={`#${data.tag} 報導趨勢時間軸`}
@@ -262,13 +264,13 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
           onClick={() => (range.start > 0 ? pan(range.start - initial.hours) : void loadEarlier(true))}
           className="min-h-9 font-medium text-zinc-600 hover:text-brand-700 disabled:text-zinc-400 dark:text-zinc-300 dark:hover:text-brand-400"
         >
-          {loading ? '載入中…' : error ? '重試載入' : data.hasMore || range.start > 0 ? '← 更早' : '已到最早'}
+          {loading ? '載入中…' : failed ? '重試載入' : data.hasMore || range.start > 0 ? '← 更早' : '已到最早'}
         </button>
         <span
-          role={error ? 'status' : undefined}
-          className={`h-5 truncate leading-5 tabular-nums max-sm:order-last max-sm:basis-full ${error ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'}`}
+          role={failed ? 'status' : undefined}
+          className={`h-5 truncate leading-5 tabular-nums max-sm:order-last max-sm:basis-full ${failed ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'}`}
         >
-          {error ? '歷史資料載入失敗，請點「重試載入」。' : `${label(range.start)} — ${label(range.end)}`}
+          {failed ? '歷史資料載入失敗，請點「重試載入」。' : `${label(range.start)} — ${label(range.end)}`}
         </span>
         <button
           type="button"

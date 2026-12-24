@@ -64,7 +64,7 @@ it('applies CSS theme colour to legend, inactive legend, axes and names; updates
   expect(chart).toContain("attributeFilter: ['data-theme']");
   expect(chart).toContain('return () => themeObserver.disconnect()');
   // The dates above the chart, and the failure message that takes their place.
-  expect(chart).toContain("error ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'");
+  expect(chart).toContain("failed ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'");
 });
 
 it('keeps zero values and selectable evidence readable while preserving stale-result and selection cues', () => {
