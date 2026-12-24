@@ -14,12 +14,14 @@ function displayUrl(url: string): string {
  *  A single part wider than the line can still wrap, without truncating the URL or changing copied text. */
 export const urlPieces = (text: string) => text.split(/(?<=\/)(?!\/)|(?=[.?&=#_-])(?<!^)/).filter(Boolean);
 
+/** The characters the mark never leaves. */
+const HOLD = 6;
 /** How much of the last part stays on one line with the mark: all of a short one, else its last six characters.
  *  Chinese characters are twice as wide, so half as many of them fill a phone's line. */
 export function tailLength(last: string) {
   let width = 0;
   for (const char of last) width += char > '\u2e7f' ? 2 : 1;
-  return width > 24 ? 6 : last.length;
+  return width > 24 ? HOLD : last.length;
 }
 
 const Icon = ({ className = 'shrink-0' }: { className?: string }) => (
@@ -80,9 +82,13 @@ export default function SourceLink({
           {pieces.length > 1 && <wbr />}
           {last.slice(0, -tail)}
           {/* The mark holds on to the end of the address, so it is never alone on a line. */}
-          <span className="whitespace-nowrap">
-            {last.slice(-tail)}
-            <Icon className="ml-1 inline align-[-0.125rem]" />
+          {/* Whole where the column has room for it; in a narrower one it wraps too, never past the edge. */}
+          <span className="inline-block max-w-full">
+            {last.slice(-tail, -HOLD)}
+            <span className="whitespace-nowrap">
+              {last.slice(-Math.min(HOLD, tail))}
+              <Icon className="ml-1 inline align-[-0.125rem]" />
+            </span>
           </span>
         </span>
       ) : (
