@@ -159,6 +159,9 @@ async function apiRoute(req, res) {
     }
     if (path === '/api/v1/reader-presence') json = { windowSeconds: 90, activeReaders: 4 };
     else json = data.get(decodeURIComponent(key));
+    // Two windows of a tag's hourly history were recorded. The older one is where this history
+    // starts: say so, as the server does, instead of answering further requests with another window.
+    if (json && /\/tags\/[^/]+\/series$/.test(path) && p.until) json = { ...json, hasMore: false };
     if (json === undefined) {
       const alias = fromAlias(key);
       json = alias ? JSON.parse(alias.body) : catalog.projection(path, p);
