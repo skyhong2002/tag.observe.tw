@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+/** Fired by RecoveryAll: every panel still waiting tries again. */
+export const RETRY_ALL = 'home-retry-all';
 const TRIES = 3;
 const TIMEOUT_MS = 8000;
 
@@ -51,5 +53,10 @@ export function useRecovery<T>(load: (signal: AbortSignal) => Promise<T>, { need
     setTries(0);
     setAsked((n) => n + 1);
   }, []);
+  useEffect(() => {
+    if (done) return;
+    window.addEventListener(RETRY_ALL, retry);
+    return () => window.removeEventListener(RETRY_ALL, retry);
+  }, [done, retry]);
   return { data, pending, waiting: pending || tries < TRIES, asked: asked > 0, retry };
 }

@@ -84,7 +84,7 @@ function SavedRow({ save }: { save: Save }) {
         )
       ) : e ? (
         <Link href={`/eve/${e.id}/`} className="news-title mt-1 block text-base font-medium hover:underline">
-          {e.tags.join('、') || `事件 #${e.id}`}
+          {`事件 #${e.id}`}　{e.tags.join('、')}
         </Link>
       ) : (
         <p className="mt-1 text-zinc-600 dark:text-zinc-400">這個事件已不在本站。</p>

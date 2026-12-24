@@ -11,7 +11,8 @@ export const campChip = {
   blue: `${chip} bg-blue-50 text-blue-800 ring-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:ring-blue-800`,
   green: `${chip} bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800`,
 };
-export const externalTag = (label: string) => (/^(泛藍|泛綠)$/.test(label) ? `${label}（網站雷達）` : label);
+/** Tags from site.observe.tw; its 泛藍／泛綠 is not this site's 偏藍／偏綠. */
+export const externalTag = (label: string) => label;
 const CAMP_LABELS = { blue: '偏藍', green: '偏綠' };
 const linkHover = 'hover:ring-zinc-400 dark:hover:ring-zinc-500';
 
@@ -26,15 +27,22 @@ export default function MediaTagChips({
   domains?: string[];
 }) {
   const main = domains[0];
-  const from = `標籤來自網站雷達上的 ${domains.join('、')}`;
+  const from = `標籤來自網站雷達，可到該網域的頁面投票修改：${domains.join('、')}`;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
-      <span className="text-xs text-zinc-600 dark:text-zinc-400">標籤</span>
       {camp !== 'other' && (
-        <Link href={`/media/?camp=${camp}`} className={`inline-flex items-center ${campChip[camp]} ${linkHover}`}>
-          {CAMP_LABELS[camp]}
-        </Link>
+        <>
+          <span className="text-xs text-zinc-600 dark:text-zinc-400">本站判定的傾向</span>
+          <Link
+            href={`/media/?camp=${camp}`}
+            title="首頁、事件頁的藍綠對照用的固定名單，由本站維護；依據見本頁的資料來源與計算方式"
+            className={`mr-2 inline-flex items-center ${campChip[camp]} ${linkHover}`}
+          >
+            {CAMP_LABELS[camp]}
+          </Link>
+        </>
       )}
+      {labels.length > 0 && <span className="text-xs text-zinc-600 dark:text-zinc-400">其他標籤</span>}
       {labels.map((l) => (
         <Link key={l.key} href={`/media/?tag=${encodeURIComponent(l.key)}`} className={`inline-flex items-center ${tagChip} ${linkHover}`}>
           {externalTag(l.label)}

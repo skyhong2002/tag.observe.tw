@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import EmptyState from '@/components/EmptyState';
+import EventId from '@/components/EventId';
 import LoadFailure from '@/components/LoadFailure';
 import { eventMediaColumns } from '@/lib/event-headline-picks.mts';
 import { eventThreadHeadline } from '@/lib/event-presentation.mts';
@@ -106,7 +107,10 @@ export default async function HeadlinesPage({ params }: { params: Promise<{ id: 
       </nav>
       <header className={styles.header}>
         <h1>各媒體標題比較</h1>
-        <p className={styles.topic}>{eventThreadHeadline(data)}</p>
+        <p className={styles.topic}>
+          <EventId id={data.thread.id} tags={data.thread.majorTags} className="block" />
+          {eventThreadHeadline(data)}
+        </p>
       </header>
       {/* Without the coverage there is no telling which outlet leans where, so the fallback says what it is. */}
       {!coverage && (

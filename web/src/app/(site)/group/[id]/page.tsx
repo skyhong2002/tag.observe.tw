@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import EmptyState from '@/components/EmptyState';
 import { filterChipClass } from '@/components/FilterChips';
+import RankingTabs from '@/components/RankingTabs';
 import { ApiError, fetchTagGroupRanking } from '@/lib/api';
 import { pageMetadata } from '@/lib/seo.mts';
 import GroupRankingTable from './GroupRankingTable';
@@ -42,7 +43,8 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
   if (!group) notFound();
   const subgroupLabel = Object.fromEntries(group.subgroups.map((g) => [g.id, g.label]));
   return (
-    <div className="space-y-6 py-4">
+    <div className="space-y-5">
+      <RankingTabs current="group" />
       <div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           <Link href="/group/" className="hover:underline">

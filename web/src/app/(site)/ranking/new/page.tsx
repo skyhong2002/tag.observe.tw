@@ -7,7 +7,7 @@ import MethodLink from '@/components/MethodLink';
 import NewKeywordCloud from '@/components/NewKeywordCloud';
 import PendingLabel from '@/components/PendingLabel';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
-import { TabRow } from '@/components/SectionTabs';
+import RankingTabs from '@/components/RankingTabs';
 import SortIndicator from '@/components/SortIndicator';
 import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { fetchMedia, fetchNewKeywords, type MediaInfo, type NewKeywordSort, taipeiClock, taipeiDate } from '@/lib/api';
@@ -85,14 +85,7 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-3 sm:space-y-5">
-      <TabRow
-        label="排行模式"
-        tabs={[
-          { href: '/ranking/', label: '熱門排行' },
-          { href: '/ranking/?order=growth', label: '正在發酵' },
-          { href: '/ranking/new/', label: '新出現', current: true },
-        ]}
-      />
+      <RankingTabs current="new" />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">新出現的關鍵字</h1>

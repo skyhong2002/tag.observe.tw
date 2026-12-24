@@ -10,7 +10,7 @@ export default function SegmentError(props: ErrorProps) {
   return (
     <>
       <SectionTabs here={path === '/crawlers/traffic/' ? path : '/crawlers/'} />
-      <ErrorState {...props} title="爬蟲資訊暫時無法載入" back={{ href: '/media/', label: '看媒體收錄概況' }} />
+      <ErrorState {...props} title="收錄狀況暫時無法載入" back={{ href: '/media/', label: '看媒體收錄概況' }} />
     </>
   );
 }

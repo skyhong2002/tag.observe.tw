@@ -551,6 +551,9 @@ export function publicData(data) {
       const rows = summaries.filter(
         (s) => (!p.kind || p.kind === s.kind) && (!p.q || s.name.includes(p.q)) && (!p.media || s.outlets.some((o) => o.media === p.media)),
       );
+      const key = { name: (s) => s.name, outlet: (s) => s.outlets[0]?.name ?? '' }[p.sort];
+      if (key) rows.sort((a, b) => key(a).localeCompare(key(b), 'zh-Hant') * (p.dir === 'desc' ? -1 : 1));
+      else if (p.dir === 'asc') rows.sort((a, b) => a.articles - b.articles);
       return {
         ...base,
         pageSize: 50,

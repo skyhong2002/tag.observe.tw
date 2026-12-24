@@ -30,8 +30,11 @@ async function hostCheck() {
   console.log(`[resume] load1 ${load1()}`);
 }
 
+// Native controls (the date fields) print dates in the browser's own language, which is not the page's `locale`.
 const browser = await chromium.launch({
+  env: { ...process.env, LANG: 'zh_TW.UTF-8', LANGUAGE: 'zh_TW' },
   args: [
+    '--lang=zh-TW',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--disable-background-networking',
     '--no-proxy-server',

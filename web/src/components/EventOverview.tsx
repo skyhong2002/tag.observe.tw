@@ -61,10 +61,7 @@ export function HourTimeline({
               }`}
             >
               <span className="flex h-6 w-full items-end justify-center" aria-hidden>
-                <span
-                  className={`w-4 rounded-sm ${here ? 'bg-white/80' : 'bg-brand-300 dark:bg-brand-800'}`}
-                  style={{ height: `${pct}%` }}
-                />
+                <span className={`w-4 rounded-sm ${here ? 'bg-white/80' : 'bg-zinc-300 dark:bg-zinc-600'}`} style={{ height: `${pct}%` }} />
               </span>
               {hh(h)}
             </Link>
@@ -148,15 +145,15 @@ export function EventIndex({ events, scope = '本小時' }: { events: EventItem[
       <h2 className="font-semibold">
         {scope} {events.length} 件事
       </h2>
-      <ol className="mt-2 max-h-[70vh] space-y-0.5 overflow-y-auto">
+      <ol className="mt-2 max-h-[calc(100vh-9rem)] divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-800">
         {events.map((e) => (
           <li key={e.rank}>
             <a
               href={`#${eventAnchor(e.rank)}`}
-              className="flex items-baseline gap-2 rounded px-1 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="flex items-baseline gap-2 rounded px-1 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
             >
               <span className="w-5 shrink-0 text-right text-xs tabular-nums text-zinc-600 dark:text-zinc-400">{e.rank}</span>
-              <span className="line-clamp-1 min-w-0 text-xs text-zinc-700 dark:text-zinc-300">{eventHeadline(e)}</span>
+              <span className="line-clamp-2 min-w-0 text-[13px] leading-5 text-zinc-700 dark:text-zinc-300">{eventHeadline(e)}</span>
             </a>
           </li>
         ))}

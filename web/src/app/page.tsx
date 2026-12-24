@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { CampBadge, FullBar, SplitBar } from '@/components/CampBar';
 import CampPair from '@/components/CampPair';
 import { campPair, Movement, OutletStrip, RankTrail } from '@/components/EventCard';
+import EventId from '@/components/EventId';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import { EventMethod, HomeMethod, MediaCardMethod } from '@/components/MethodNotes';
 import Phrases from '@/components/Phrases';
@@ -30,6 +31,7 @@ import MastheadCloud from './_home/MastheadCloud';
 import NewsImage from './_home/NewsImage';
 import { GapsRecovery, GraphRecovery, JournalistRecovery } from './_home/PanelRecovery';
 import ReadersPanel from './_home/ReadersPanel';
+import RecoveryAll from './_home/RecoveryAll';
 import SectionHead from './_home/SectionHead';
 import TopicPanel from './_home/TopicPanel';
 
@@ -86,7 +88,7 @@ function LeadStory({ story, media }: { story: DemoStory; media: MediaInfo }) {
   return (
     <article className={styles.hero} data-vital-region="home-hero">
       <div className={styles.heroHead}>
-        <span className={styles.heroBadge}>焦點 01 {story.tags.length > 0 && <span>／ {story.tags.slice(0, 2).join(' · ')}</span>}</span>
+        <EventId id={story.event.relatedEventPk} tags={story.event.major} className="mb-1.5 block" />
         <h3>
           <Link prefetch={false} href={story.href} className={styles.heroLink}>
             <Phrases text={story.title} words={story.tags} />
@@ -187,6 +189,7 @@ export default async function HomePage() {
       <main id="news-main" className={styles.main}>
         <HomeIntro edition={edition} />
 
+        {data.eventsUnread && !rankingReady(ranking) && <RecoveryAll />}
         {data.events?.stale && <p className={styles.notice}>事件分群更新延遲，目前顯示最近一次的結果。</p>}
 
         {/* In reading order for phones: the day's comparisons first, then the cloud and the rankings.
@@ -211,8 +214,8 @@ export default async function HomePage() {
                     <article key={s.key} className={styles.story}>
                       <div className={styles.storyBody}>
                         <p className={styles.storyTags}>
-                          <span className={styles.storyIndex}>{String(i + 2).padStart(2, '0')}</span>
-                          {s.tags.slice(0, 3).join(' / ')}
+                          <span className={styles.storyIndex}>{i + 2}</span>
+                          <EventId id={s.event.relatedEventPk} tags={s.event.major} />
                         </p>
                         <h3>
                           <Link prefetch={false} href={s.href}>
@@ -240,7 +243,7 @@ export default async function HomePage() {
           </section>
 
           <aside className={styles.right} aria-label="標題對照與藍綠溫差">
-            <SectionHead title="同題不同標" note="同一件事，偏綠與偏藍媒體的標題；底線是只有一邊用的詞" />
+            <SectionHead title="同題不同標" note="同一件事，偏綠與偏藍媒體的標題；底線是最不一樣的詞" />
             <Suspense fallback={<p className={styles.notice}>正在整理標題對照…</p>}>
               <HeadlineSidebar query="" />
             </Suspense>
@@ -259,13 +262,7 @@ export default async function HomePage() {
             />
             <HomeRanking initialRows={rankingReady(ranking) ? homeRankingRows(ranking) : null} />
 
-            <SectionHead
-              later
-              title="記者動態"
-              note="過去 48 小時署名報導最多的記者；「相近」是內文和別家相似的篇數"
-              href="/journalist/"
-              link="全部記者"
-            />
+            <SectionHead later title="記者動態" note="過去 48 小時署名報導最多的記者" href="/journalist/" link="全部記者" />
             {/* Space is held only while a panel loads: a failed or absent one must not leave a hole. */}
             <div className="has-[>[role=status]]:min-h-72" data-vital-region="home-journalists">
               <Suspense fallback={<PanelLoading />}>

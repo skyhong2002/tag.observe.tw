@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CampBadge, CampLine, FullBar } from '@/components/CampBar';
 import CampPair from '@/components/CampPair';
+import EventId from '@/components/EventId';
 import FitRow from '@/components/FitRow';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
@@ -41,14 +42,15 @@ function cover(e: EventItem): EventNews | null {
 /** Movement since the previous snapshot and how long the thread has run. */
 export function Movement({ e, className = '' }: { e: EventItem; className?: string }) {
   const parts: Array<{ text: string; tone: string; label: string }> = [];
-  if (e.prevRank === null) parts.push({ text: '新上榜', tone: 'bg-brand-700 text-white', label: '本小時新上榜' });
+  if (e.prevRank === null)
+    parts.push({ text: '新上榜', tone: 'bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900', label: '本小時新上榜' });
   else if (typeof e.prevRank === 'number' && e.prevRank !== e.rank) {
     const up = e.prevRank > e.rank;
     const n = Math.abs(e.prevRank - e.rank);
     parts.push({
       text: `${up ? '↑' : '↓'}${n}`,
-      // Green and blue mean the camps on this site; a rise takes the brand colour.
-      tone: up ? 'text-rose-700 dark:text-rose-400' : 'text-zinc-600 dark:text-zinc-400',
+      // Green and blue mean the camps on this site and orange what can be pressed: a rise is the darker ink.
+      tone: up ? 'font-medium text-zinc-900 dark:text-zinc-100' : 'text-zinc-600 dark:text-zinc-400',
       label: `較前一小時${up ? '上升' : '下降'} ${n} 名`,
     });
   }
@@ -110,7 +112,7 @@ export function ScoreBar({
     <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400" title={`${label} ${score.toFixed(1)}`}>
       <span>{label}</span>
       <span className={`${width} h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800`} aria-hidden>
-        <span className="block h-full rounded-full bg-brand-600 dark:bg-brand-500" style={{ width: `${pct}%` }} />
+        <span className="block h-full rounded-full bg-zinc-600 dark:bg-zinc-400" style={{ width: `${pct}%` }} />
       </span>
       <span className="tabular-nums">{score >= 100 ? score.toFixed(0) : score.toFixed(1)}</span>
     </span>
@@ -190,6 +192,7 @@ function Headlines({
   limit,
   skip = [],
   only,
+  wide = false,
 }: {
   e: EventItem;
   media: MediaInfo;
@@ -197,11 +200,13 @@ function Headlines({
   skip?: Array<EventNews | null | undefined>;
   /** These reports instead of the first `limit` left. */
   only?: EventNews[];
+  /** Two side by side, under a card-wide comparison. */
+  wide?: boolean;
 }) {
   const list = only ?? e.news.filter((n) => !skip.includes(n)).slice(0, limit);
   if (list.length === 0) return null;
   return (
-    <ul className="space-y-3 text-sm">
+    <ul className={`text-sm ${wide ? 'grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2' : 'space-y-3'}`}>
       {list.map((n, i) => (
         <li key={n.url + String(i)} className="news-row">
           <p className="flex min-h-5 flex-wrap items-center gap-x-1.5 text-xs text-zinc-600 dark:text-zinc-400">
@@ -312,36 +317,35 @@ export default function EventCard({
     return (
       <li
         id={eventAnchor(e.rank)}
-        className="grid grid-cols-1 scroll-mt-20 gap-4 rounded-xl border border-zinc-300 bg-white p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] dark:border-zinc-800 dark:bg-zinc-900"
+        className="flex scroll-mt-20 flex-col gap-3 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
       >
-        {img && <Cover img={img} width={640} className="aspect-video rounded-lg max-md:hidden" />}
-        <div className={`flex min-w-0 flex-col gap-2 ${img ? '' : 'md:col-span-2'}`}>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {rank}
-            <ScoreBar score={e.score} max={max} width="w-24 max-sm:w-12" label={scoreLabel} />
-            <Movement e={e} />
-            {meta}
-            <span className="max-sm:hidden">
-              <RankTrail e={e} className="h-7 w-24" span={trailSpan} />
-            </span>
+        {/* The headline beside its picture, then the comparison across the whole card. */}
+        <div className="flex items-start gap-3 md:gap-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {rank}
+              <EventId id={e.relatedEventPk} tags={e.major} />
+            </div>
+            <Title e={e} at={at} className="text-lg font-semibold leading-snug sm:text-xl md:text-2xl md:leading-snug" />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <ScoreBar score={e.score} max={max} width="w-24 max-sm:w-12" label={scoreLabel} />
+              <Movement e={e} />
+              {meta}
+              <span className="max-sm:hidden">
+                <RankTrail e={e} className="h-7 w-24" span={trailSpan} />
+              </span>
+            </div>
           </div>
-          {/* The lead story: the headline leads, then the split and the two camps' headlines. */}
-          <div className="flex items-start gap-3">
-            <Title e={e} at={at} className="min-w-0 flex-1 text-lg font-semibold leading-snug sm:text-xl md:text-2xl md:leading-snug" />
-            {img && <Cover img={img} width={224} className="aspect-square w-20 rounded-md md:hidden" />}
-          </div>
+          {img && <Cover img={img} width={448} className="w-20 rounded-md max-md:aspect-square md:aspect-video md:w-56 md:rounded-lg" />}
+        </div>
+        <div className="flex min-w-0 flex-col gap-3">
           {e.coverage && <FullBar c={e.coverage} />}
           {/* A blind spot is a claim about the story, so it stays in sight on phones too. */}
           {e.coverage && <CampBadge c={e.coverage} className="self-start" />}
-          {pair && (pair.green || pair.blue) && (
-            <div className="py-1">
-              <CampPair green={named(pair.green)} blue={named(pair.blue)} words={e.major} />
-            </div>
-          )}
+          {pair && (pair.green || pair.blue) && <CampPair green={named(pair.green)} blue={named(pair.blue)} words={e.major} />}
           <MoreOnPhone e={e}>
-            <Headlines e={e} media={media} limit={2} skip={shown} />
-            <Tags e={e} limit={5} />
-            {e.coverage && <OutletStrip c={e.coverage} media={media} max={10} />}
+            <Headlines e={e} media={media} limit={2} skip={shown} wide />
+            {e.coverage && <OutletStrip c={e.coverage} media={media} max={16} />}
             <PhoneTrail e={e} span={trailSpan} />
             {footer}
           </MoreOnPhone>
@@ -360,6 +364,9 @@ export default function EventCard({
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {rank}
+        <EventId id={e.relatedEventPk} tags={e.major} />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <ScoreBar score={e.score} max={max} width="w-16 max-sm:w-12" label={scoreLabel} />
         <Movement e={e} />
         {meta}
@@ -377,7 +384,6 @@ export default function EventCard({
       <Headlines e={e} media={media} only={leading} />
       <MoreOnPhone e={e}>
         <Headlines e={e} media={media} limit={3 - leading.length} skip={[img, ...leading]} />
-        <Tags e={e} limit={5} />
         {e.coverage && <OutletStrip c={e.coverage} media={media} />}
         <PhoneTrail e={e} span={trailSpan} />
         {footer}

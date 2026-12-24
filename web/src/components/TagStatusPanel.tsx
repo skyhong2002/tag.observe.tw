@@ -9,7 +9,8 @@ import TagDiscoveryBadges from './TagDiscoveryBadges';
 // 新聞媒體 ranking, spread across outlets, co-occurring tags and long-term
 // history. Orange marks a rise and nothing else. What the numbers mean is in
 // the footer (TagMethod).
-const rising = 'text-brand-700 dark:text-brand-400';
+// Orange is what can be pressed; a rise is the darker ink.
+const rising = 'font-medium text-zinc-900 dark:text-zinc-100';
 export default function TagStatusPanel({ status }: { status: TagStatus }) {
   const r = status.ranking;
   const tiles: Array<{ label: string; value: string; note: string; tone?: string }> = r

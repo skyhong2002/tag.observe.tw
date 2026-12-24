@@ -10,7 +10,7 @@ import { pageMetadata } from '@/lib/seo.mts';
 export const revalidate = 120;
 export const metadata = pageMetadata(
   '/crawlers/',
-  '資料蒐集：新聞爬蟲',
+  '資料蒐集：收錄狀況',
   '查看各新聞來源的擷取方式、最近收錄與爬取狀態，了解本站新聞資料的涵蓋範圍與更新限制。',
   true,
 );
@@ -33,7 +33,7 @@ export default async function CrawlersPage({ searchParams }: { searchParams: Pro
   for (const row of active) states[crawlerState(row)]++;
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight">新聞爬蟲</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">資料收錄狀況</h1>
       <SectionTabs here="/crawlers/" />
       <section aria-label="收錄是否正常" className="space-y-2 rounded-xl border border-zinc-300 p-4 text-sm leading-6 dark:border-zinc-800">
         <h2 className="text-base font-semibold">

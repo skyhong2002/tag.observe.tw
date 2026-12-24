@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArticleFacets, ArticleList, ArticlePager, type ListingLink, ListScope } from '@/components/ArticleResults';
+import EventId from '@/components/EventId';
 import { filterChipClass, filterRowClass } from '@/components/FilterChips';
 import LoadFailure from '@/components/LoadFailure';
 import PictureLink from '@/components/PictureLink';
@@ -195,15 +196,9 @@ export default async function TagPage({ params, searchParams }: { params: Promis
           <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-300 bg-white text-sm dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
             {status.threads.map((t) => (
               <li key={t.id} className="px-3 py-2">
-                <Link href={`/eve/${t.id}/`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
-                  {t.maxTag ?? t.majorTags[0] ?? `事件 ${t.id}`}
+                <Link href={`/eve/${t.id}/`} className="block hover:underline">
+                  <EventId id={t.id} tags={t.majorTags} />
                 </Link>
-                <p className="mt-0.5 line-clamp-1 text-xs text-zinc-600 dark:text-zinc-400">
-                  {t.majorTags
-                    .filter((x) => x !== t.maxTag)
-                    .slice(0, 4)
-                    .join('、')}
-                </p>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400">
                   {taipei(t.firstTime)} 起 · 在榜 {t.hours} 小時
                 </p>

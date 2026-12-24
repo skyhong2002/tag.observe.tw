@@ -1597,6 +1597,8 @@ curl -s 'https://tag.observe.tw/api/v1/liveboard'
 | `media` | query | string | 限制刊登媒體 |
 | `kind` | query | "person" \| "desk" \| "organization" \| "unknown" | 署名類型 |
 | `q` | query | string | 搜尋署名名稱 |
+| `sort` | query | "articles" \| "name" \| "outlet" | 對全部結果排序：articles 篇數（預設）、name 署名、outlet 刊登媒體 |
+| `dir` | query | "asc" \| "desc" | 排序方向；預設篇數 desc，其他 asc |
 
 範例：
 

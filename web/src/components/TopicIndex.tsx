@@ -73,7 +73,7 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{kind === 'feature' ? '專題' : '議題表'}</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {kind === 'feature' ? '彙整各家媒體針對特定主題持續製作與更新的系列報導。' : '彙整各家媒體關於同一議題的相關新聞報導。'}{' '}
+          {kind === 'feature' ? '媒體一次做完的新聞包：長文、互動網頁或整套系列。' : '媒體為發展中的新聞開的專頁，有新報導就持續加進去。'}{' '}
           <MethodLink className="text-xs" />
         </p>
       </div>
@@ -131,7 +131,7 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
 /** The number on a keyword: topics still being updated. A 專題 never "stops", so all of them count. */
 const stillUpdating = (topics: FeedTopic[]) => topics.filter((t) => t.status !== 'ended').length;
 
-const SHOWN_TAGS = 18;
+const SHOWN_TAGS = 12;
 /** Keywords and title search for the current kind. */
 function KeywordBar({
   kind,
@@ -166,11 +166,7 @@ function KeywordBar({
           className={`inline-flex items-baseline gap-1 ${filterChipClass(on)}`}
         >
           {t.tag}
-          {t[kind] != null && (
-            <span className={`text-xs ${on ? 'text-white' : 'text-zinc-600 dark:text-zinc-400'}`}>
-              {t[kind]} 個{kindNoun(kind)}
-            </span>
-          )}
+          {t[kind] != null && <span className={`text-xs ${on ? 'text-white' : 'text-zinc-600 dark:text-zinc-400'}`}>{t[kind]}</span>}
         </Link>
       </li>
     );
@@ -186,7 +182,9 @@ function KeywordBar({
       )}
       {chips.length > 0 && (
         <PhoneDisclosure label={active ? `關鍵字 · ${active}` : `依關鍵字瀏覽（${chips.length}）`}>
-          {kind === 'topic' && <p className="mb-1.5 text-xs text-zinc-600 dark:text-zinc-400">關鍵字旁是仍在更新的議題數</p>}
+          <p className="mb-1.5 text-xs text-zinc-600 dark:text-zinc-400">
+            依關鍵字瀏覽，數字是{kind === 'topic' ? '仍在更新的議題數' : '專題數'}
+          </p>
           {shown.length > 0 && <ul className="flex flex-wrap gap-1.5 text-xs">{shown.map(chip)}</ul>}
           {more.length > 0 && (
             <details open={more.some((t) => t.tag === active)} className="text-xs">

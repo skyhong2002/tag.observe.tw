@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { CampBadge, SplitBar } from '@/components/CampBar';
 import { eventHeadline, eventHref } from '@/components/EventCard';
+import EventId from '@/components/EventId';
 import { fetchHomeEvents } from '@/lib/home-events.mts';
 import { count } from '@/lib/numbers';
 import styles from './home.module.css';
@@ -18,8 +19,6 @@ export default function EventRecovery() {
   if (!events)
     return (
       <div className={styles.empty}>
-        <span aria-hidden="true">◎</span>
-        <h2>焦點事件{recovery.waiting ? '重新載入中' : '暫時無法取得'}</h2>
         <RecoveryNotice what="事件" state={recovery} />
         <Link prefetch={false} href="/event/">
           前往事件表 <span aria-hidden="true">→</span>
@@ -37,8 +36,8 @@ export default function EventRecovery() {
           <article key={event.rank} className={styles.story}>
             <div className={styles.storyBody}>
               <p className={styles.storyTags}>
-                <span className={styles.storyIndex}>{String(event.rank).padStart(2, '0')}</span>
-                {event.major.slice(0, 3).join(' / ')}
+                <span className={styles.storyIndex}>{event.rank}</span>
+                <EventId id={event.relatedEventPk} tags={event.major} />
               </p>
               <h3>
                 <Link prefetch={false} href={eventHref(event) ?? `/event/#event-${event.rank}`}>

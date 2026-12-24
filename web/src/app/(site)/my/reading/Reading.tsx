@@ -158,7 +158,7 @@ export default function Reading() {
                       {CAMP_LABEL[m.camp ?? 'other']}
                     </span>
                     <span
-                      className="h-2 rounded-r bg-brand-600 dark:bg-brand-500"
+                      className="h-2 rounded-r bg-zinc-600 dark:bg-zinc-400"
                       style={{ width: `${Math.max(4, (m.count / top) * 100)}%` }}
                     />
                     <span className="text-right tabular-nums text-zinc-600 dark:text-zinc-400">{count(m.count)}</span>

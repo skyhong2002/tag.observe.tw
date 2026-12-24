@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import EventId from '@/components/EventId';
 import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
@@ -90,7 +91,8 @@ export default function ArticleRelated({ data, mediaTitle }: { data: Related | n
           </h3>
           <ul className="mt-2 space-y-2 text-sm">
             {data.events.map((event) => (
-              <li key={event.id} className="border-l-2 border-brand-500 pl-3">
+              <li key={event.id} className="border-l-2 border-zinc-300 pl-3 dark:border-zinc-700">
+                <EventId id={event.id} tags={event.sharedTags} className="block" />
                 <Link href={`/eve/${event.id}/`} className={`${linkStyle} leading-7`}>
                   <Phrases text={readingTitle(event.title).title} words={event.sharedTags} />
                 </Link>
@@ -98,7 +100,6 @@ export default function ArticleRelated({ data, mediaTitle }: { data: Related | n
                   <span className="block tabular-nums">
                     {taipei(event.firstTime)} – {taipei(event.lastTime)}
                   </span>
-                  共同關鍵字 {event.sharedTags.map((tag) => `#${tag}`).join(' ')}
                 </p>
               </li>
             ))}

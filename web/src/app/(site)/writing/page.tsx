@@ -5,6 +5,7 @@ import SectionTabs from '@/components/SectionTabs';
 import Sparkline from '@/components/Sparkline';
 import { count } from '@/lib/numbers';
 import { pageMetadata } from '@/lib/seo.mts';
+import { dayText } from '@/lib/taipei-time';
 import { fetchWritingArticles, fetchWritingOverview, PLATFORM_LABEL, ROLE_LABEL, ROLES, type Role, share } from '@/lib/writing';
 import { DayPicker, daysQuery, writingDays } from './DayPicker';
 import OutletTable from './OutletTable';
@@ -74,13 +75,26 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
               <p className="text-sm text-zinc-600 dark:text-zinc-400">開頭轉述社群貼文（{totals.social.toLocaleString('zh-TW')} 篇）</p>
               {values.length > 1 && (
                 <div className="mt-3">
-                  <Sparkline values={trend} className="h-16 w-full" />
-                  <p className="flex justify-between text-xs text-zinc-600 dark:text-zinc-400">
-                    <span>{overview.from}</span>
-                    <span>
-                      每日 {(100 * Math.min(...values)).toFixed(1)}%–{(100 * Math.max(...values)).toFixed(1)}%
+                  {/* From zero to the busiest day, both printed: a line without a scale says nothing about how much it moved. */}
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
+                    <span className="flex flex-col justify-between text-right leading-none">
+                      <span>{(100 * Math.max(...values)).toFixed(1)}%</span>
+                      <span>0%</span>
                     </span>
-                  </p>
+                    <span className="block border-b border-l border-zinc-300 dark:border-zinc-700">
+                      <Sparkline
+                        values={trend.map((v) => (v === null ? null : v / Math.max(...values)))}
+                        color="currentColor"
+                        className="block h-20 w-full"
+                      />
+                    </span>
+                    <span />
+                    <span className="mt-1 flex justify-between">
+                      <span>{dayText(overview.from)}</span>
+                      <span>每天轉述貼文的比例，最低 {(100 * Math.min(...values)).toFixed(1)}%</span>
+                      <span>{dayText(overview.daily.at(-1)?.day ?? overview.from)}</span>
+                    </span>
+                  </div>
                 </div>
               )}
               <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -109,7 +123,7 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
                         <span className="truncate">{ROLE_LABEL[r]}</span>
                         <span className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800">
                           <span
-                            className="block h-2 rounded-full bg-brand-600 dark:bg-brand-500"
+                            className="block h-2 rounded-full bg-zinc-600 dark:bg-zinc-400"
                             style={{ width: `${totals.social ? (100 * n) / totals.social : 0}%` }}
                           />
                         </span>

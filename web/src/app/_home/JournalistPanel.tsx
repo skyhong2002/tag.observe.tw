@@ -20,7 +20,7 @@ export default function JournalistPanel({ brief }: { brief: JournalistBrief }) {
               {j.media.length > 3 && <small>+{j.media.length - 3}</small>}
             </span>
             <span className={styles.journalistCount}>
-              {count(j.articles)} 篇{j.similar.articles > 0 && <small>相近 {count(j.similar.articles)}</small>}
+              {count(j.articles)} 篇<small>{j.media.length} 家刊登</small>
             </span>
           </Link>
         </li>

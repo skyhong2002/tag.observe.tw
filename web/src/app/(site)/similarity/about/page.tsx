@@ -186,7 +186,7 @@ function CoverageTable({ rows, params, sort: rawSort, dir: rawDir }: { rows: Cov
                       <div className="h-2 flex-1" aria-hidden>
                         {value > 0 && (
                           <div
-                            className={`h-2 rounded-r ${low ? 'bg-amber-500' : 'bg-brand-700 dark:bg-brand-600'}`}
+                            className={`h-2 rounded-r ${low ? 'bg-amber-500' : 'bg-zinc-600 dark:bg-zinc-400'}`}
                             style={{ width: `${Math.max(1.5, value * 100)}%` }}
                           />
                         )}

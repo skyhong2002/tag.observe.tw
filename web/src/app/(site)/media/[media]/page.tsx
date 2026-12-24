@@ -6,17 +6,15 @@ import Breadcrumb from '@/components/Breadcrumb';
 import CompactArticleList from '@/components/CompactArticleList';
 import FilterChips from '@/components/FilterChips';
 import FormSuggestInput from '@/components/FormSuggestInput';
-import MediaIcon from '@/components/MediaIcon';
 import MediaRelations from '@/components/MediaRelations';
 import MediaSidebar from '@/components/MediaSidebar';
-import MediaTagChips from '@/components/MediaTagChips';
 import MediaTrafficProfile from '@/components/MediaTrafficProfile';
 import MediaWordCloud from '@/components/MediaWordCloud';
 import MediaWritingCard from '@/components/MediaWritingCard';
 import MethodLink from '@/components/MethodLink';
 import NewsList from '@/components/NewsList';
+import OutletHeader from '@/components/OutletHeader';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
-import FollowButton from '@/components/reader/FollowButton';
 import { TabRow } from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
 import SourceProfile from '@/components/SourceProfile';
@@ -26,7 +24,7 @@ import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { API_ORIGIN, taipei } from '@/lib/api';
 import type { MediaContent } from '@/lib/article-content';
 import { mediaNames } from '@/lib/media-names.mts';
-import { loadMediaKeywords, loadMediaProfile, mediaReference, profileStatus } from '@/lib/media-profile';
+import { loadMediaKeywords, loadMediaProfile, mediaReference } from '@/lib/media-profile';
 import { trafficNumber } from '@/lib/media-traffic.mts';
 import { PageDataError } from '@/lib/pages';
 import { type ReadingParams, readingQuery, withReadingQuery } from '@/lib/reading.mts';
@@ -115,6 +113,8 @@ export default async function MediaPage({
   if (data.nextCursor) nextQuery.set('cursor', data.nextCursor);
   const clearQuery = new URLSearchParams(firstQuery);
   clearQuery.delete('q');
+  // The API pages through them as they were collected; a page reads by when each was published.
+  const articles = [...data.articles].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   const reference = mediaReference(media);
   const outlet = comparison?.outlets.find((o) => o.media === media);
   // The stored record grows by a month each month; the card shows up to a year of it.
@@ -135,43 +135,13 @@ export default async function MediaPage({
     <div className="pb-4">
       <StructuredData data={pageSchema(canonicalQuery(base, { cursor: cursor ?? undefined }), data.title, [['/media/', '媒體']])} />
       <Breadcrumb className="mb-3" items={[{ href: '/media/', label: '媒體' }]} current={data.title} />
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-zinc-300 pb-4 dark:border-zinc-700">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <MediaIcon media={data.media} title={data.title} size={28} className="rounded" />
-            <h1 className="text-2xl font-semibold tracking-tight">{data.title}</h1>
-            {!discovery && <FollowButton kind="media" target={data.media} className="ml-1" />}
-          </div>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-            <span>{discovery ? '文章發現來源' : data.publisher?.country}</span>
-            {!discovery && profile && (
-              <>
-                <span>·</span>
-                <span>{profileStatus[profile.status]}</span>
-              </>
-            )}
-          </p>
-          {!discovery && profile && <MediaTagChips camp={profile.camp} labels={profile.labels} domains={profile.tagDomains} />}
-        </div>
-        <dl className="flex gap-5 text-right sm:gap-7">
-          {(discovery
-            ? [{ label: '本頁收錄', value: data.count }]
-            : [
-                { label: '今日收錄', value: profile?.today },
-                { label: '近 24 小時', value: profile?.last24h },
-                { label: '近 7 天', value: profile?.last7d },
-              ]
-          ).map((item) => (
-            <div key={item.label}>
-              <dt className="text-xs text-zinc-600 dark:text-zinc-400">{item.label}</dt>
-              <dd className="mt-0.5 text-xl font-semibold tabular-nums">
-                {item.value?.toLocaleString('zh-TW') ?? '—'}
-                <span className="ml-1 text-xs font-normal text-zinc-600 dark:text-zinc-400">篇</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </header>
+      <OutletHeader
+        media={data.media}
+        title={data.title}
+        country={discovery ? '文章發現來源' : data.publisher?.country}
+        profile={discovery ? null : profile}
+        figures={discovery ? [{ label: '本頁收錄', value: data.count }] : undefined}
+      />
       {!discovery && (
         <div className="mb-5">
           <TabRow
@@ -357,7 +327,7 @@ export default async function MediaPage({
               <MethodLink />
               {data.generatedAt && ` · 列表更新 ${taipei(data.generatedAt)}`}
             </p>
-            <CompactArticleList count={data.count}>
+            <CompactArticleList count={data.count} order="依刊登時間">
               {!data.articles.length && (
                 <div className="space-y-3 py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">
                   <p>
@@ -379,7 +349,7 @@ export default async function MediaPage({
                 </div>
               )}
               <NewsList>
-                {data.articles.map((article) => (
+                {articles.map((article) => (
                   <ArticleListItem
                     key={article.id}
                     article={article}

@@ -1209,6 +1209,8 @@ export const ENDPOINTS: Endpoint[] = [
       ...bylineFilters,
       q('kind', '署名類型', str('', { enum: ['person', 'desk', 'organization', 'unknown'] })),
       q('q', '搜尋署名名稱', str()),
+      q('sort', '對全部結果排序：articles 篇數（預設）、name 署名、outlet 刊登媒體', str('', { enum: ['articles', 'name', 'outlet'] })),
+      q('dir', '排序方向；預設篇數 desc，其他 asc', str('', { enum: ['asc', 'desc'] })),
     ],
     response: obj({
       generatedAt: time(),

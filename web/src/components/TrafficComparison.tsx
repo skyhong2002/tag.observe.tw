@@ -61,7 +61,7 @@ function Change({ value }: { value: number | null }) {
         value == null
           ? 'text-zinc-600 dark:text-zinc-400'
           : value > 0
-            ? 'text-rose-700 dark:text-rose-400'
+            ? 'font-medium text-zinc-900 dark:text-zinc-100'
             : value < 0
               ? 'text-zinc-600 dark:text-zinc-400'
               : ''

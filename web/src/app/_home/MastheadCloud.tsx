@@ -49,12 +49,12 @@ const CANVASES: Canvas[] = [
   {
     key: 'wide',
     width: 1120,
-    // Shorter than the medium canvas: on a desktop the day's events should start inside the first screen.
-    height: 240,
-    max: 1120,
-    logo: 128,
+    // A band across the top: the day's first comparison has to start in the upper half of a desktop screen.
+    height: 140,
+    max: 1376,
+    logo: 92,
     small: 12,
-    sizes: { min: 14, max: 44, floor: 14, budget: 0.8, gap: 14, markGap: 26, scatter: 2000 },
+    sizes: { min: 14, max: 30, floor: 14, budget: 0.72, gap: 14, markGap: 24, scatter: 2400 },
   },
 ];
 

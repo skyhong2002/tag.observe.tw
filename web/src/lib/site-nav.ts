@@ -92,7 +92,7 @@ const OTHER_SECTIONS: Array<{ label: string; tabs: NavTab[] }> = [
   {
     label: '資料蒐集',
     tabs: [
-      { href: '/crawlers/', label: '新聞爬蟲' },
+      { href: '/crawlers/', label: '收錄狀況' },
       { href: '/crawlers/traffic/', label: '流量資料' },
     ],
   },

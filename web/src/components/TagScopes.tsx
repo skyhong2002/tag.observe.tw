@@ -8,7 +8,8 @@ import type { TagSeries } from '@/lib/tag-series-history.mts';
 // outlets and nothing else.
 
 const muted = 'text-zinc-600 dark:text-zinc-400';
-const rising = 'text-brand-700 dark:text-brand-400';
+// Orange is what can be pressed; a rise is the darker ink.
+const rising = 'font-medium text-zinc-900 dark:text-zinc-100';
 
 function Scope({
   name,

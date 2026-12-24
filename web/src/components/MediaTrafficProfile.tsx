@@ -24,7 +24,7 @@ function Bars({ rows }: { rows: Array<{ label: string; share: number; strong?: b
           <span className={`truncate ${row.strong ? 'font-medium' : ''}`}>{row.label}</span>
           <span className="h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800" aria-hidden="true">
             <span
-              className="block h-full rounded-full bg-brand-600 dark:bg-brand-400"
+              className="block h-full rounded-full bg-zinc-600 dark:bg-zinc-400"
               style={{ width: `${Math.max(2, row.share * 100)}%` }}
             />
           </span>

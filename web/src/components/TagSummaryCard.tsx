@@ -43,7 +43,7 @@ export default function TagSummaryCard({
                 新聞媒體 {r.basisMediaCount} 家的排行
               </Link>
               依分數第 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{r.rank}</strong> 名
-              {r.new && <span className="ml-1 text-brand-700 dark:text-brand-400">新上榜</span>}
+              {r.new && <span className="ml-1 font-medium text-zinc-900 dark:text-zinc-100">新上榜</span>}
             </>
           ) : (
             '目前不在排行榜上'

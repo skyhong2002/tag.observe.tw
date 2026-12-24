@@ -6,12 +6,14 @@ import AuthorCredits from '@/components/AuthorCredits';
 import Breadcrumb from '@/components/Breadcrumb';
 import LoadFailure from '@/components/LoadFailure';
 import NewsList from '@/components/NewsList';
+import OutletHeader from '@/components/OutletHeader';
 import Phrases from '@/components/Phrases';
 import { TabRow } from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
 import { API_ORIGIN, taipei } from '@/lib/api';
 import { attributionRole } from '@/lib/author-display.mts';
 import { mediaNames } from '@/lib/media-names.mts';
+import { loadMediaProfile } from '@/lib/media-profile';
 import { count } from '@/lib/numbers';
 import { fetchSimilarity, periodQuery, type SimilarityEvidence } from '@/lib/similarity';
 import { outletIdentity } from '../../../app/src/similarity/attribution';
@@ -21,7 +23,10 @@ export default async function SourceProfile({ media, query }: { media: string; q
   const period = similarityPeriod(query),
     threshold = similarityThreshold(query);
   const params = periodQuery(period, threshold);
-  const data = await fetchSimilarity(period, threshold).catch(() => null);
+  const [data, profile] = await Promise.all([
+    fetchSimilarity(period, threshold).catch(() => null),
+    loadMediaProfile(media).catch(() => null),
+  ]);
   const node = data?.nodes.find((entry) => entry.id === media);
   if (data && !node && !mediaNames[media]) notFound();
   const name = node?.name ?? mediaNames[media]?.name ?? outletIdentity(media).name;
@@ -59,15 +64,18 @@ export default async function SourceProfile({ media, query }: { media: string; q
   const hours = data?.hours ?? 168;
   return (
     <div className="space-y-5 pb-8">
-      <Breadcrumb items={[{ href: `/similarity/sources/?${params}`, label: '來源排行' }]} current={name} />
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{name}</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {node?.country ?? outletIdentity(media).country} ·{' '}
-          {node?.external ? '本期僅有來源／引用資料，未收錄可比對內文' : '刊登媒體與新聞來源'}
-          {data && ` · ${periodLabel(data)}`}
-        </p>
-      </header>
+      {profile ? (
+        <Breadcrumb items={[{ href: '/media/', label: '媒體' }]} current={name} />
+      ) : (
+        <Breadcrumb items={[{ href: `/similarity/sources/?${params}`, label: '來源排行' }]} current={name} />
+      )}
+      <OutletHeader
+        media={media}
+        title={name}
+        country={node?.country ?? outletIdentity(media).country}
+        profile={profile}
+        note={!profile && (node?.external ? '本期僅有來源／引用資料，未收錄可比對內文' : '刊登媒體與新聞來源')}
+      />
       <TabRow
         label="機構資料"
         tabs={[
@@ -86,7 +94,7 @@ export default async function SourceProfile({ media, query }: { media: string; q
         <>
           <dl className="grid max-w-2xl grid-cols-2 gap-3">
             {[
-              { label: '被註明來源／引用', value: node?.incoming ?? 0 },
+              { label: `${data ? periodLabel(data) : ''}被註明來源／引用`, value: node?.incoming ?? 0 },
               { label: '註明其他來源／引用', value: node?.outgoing ?? 0 },
             ].map((item) => (
               <div key={item.label} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import CampPair from '@/components/CampPair';
+import EventId from '@/components/EventId';
 import { taipei } from '@/lib/api';
 import { loadComparisons } from '@/lib/compare-data';
 import styles from './home.module.css';
@@ -29,9 +30,11 @@ export default async function HeadlineSidebar({ query }: { query: string }) {
           };
           return (
             <article key={event.id} className={styles.headlineCard}>
-              <h3>{event.label}</h3>
+              <h3>
+                <EventId id={event.id} tags={event.focusTags.length ? event.focusTags : [event.label]} />
+              </h3>
               <div className={styles.headlinePair}>
-                <CampPair green={side('green')} blue={side('blue')} stacked />
+                <CampPair green={side('green')} blue={side('blue')} words={event.focusTags} stacked />
               </div>
               <Link href={`/eve/${encodeURIComponent(event.id)}/`} className={styles.headlineMore}>
                 查看各家報導 <span aria-hidden="true">→</span>

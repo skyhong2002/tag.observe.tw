@@ -6,7 +6,7 @@ import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
 import NewsList from '@/components/NewsList';
 import PendingLabel from '@/components/PendingLabel';
-import { threadHeadline, threadHref } from '@/components/PeriodEvents';
+import { threadHref } from '@/components/PeriodEvents';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
 import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
@@ -225,8 +225,8 @@ function ArticleRow({ a, q, thread, folded }: { a: Hit; q: string; thread: Perio
         {thread && (
           <p className="news-event my-1 text-xs">
             <Link href={threadHref(thread)} className="hover:underline" title="這篇的關鍵字與這件事件的主要關鍵字相符">
-              <span className="truncate rounded bg-brand-50 px-1.5 py-0.5 font-medium text-brand-800 dark:bg-brand-950 dark:text-brand-300">
-                相關事件：{threadHeadline(thread, 24)}
+              <span className="truncate rounded bg-zinc-100 px-1.5 py-0.5 font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                事件 #{thread.id}　{thread.majorTags.slice(0, 3).join('、')}
               </span>
             </Link>
           </p>

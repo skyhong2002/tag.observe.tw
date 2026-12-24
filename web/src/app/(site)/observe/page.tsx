@@ -132,7 +132,7 @@ function Shares({ rows, labels, unit }: { rows: Array<{ name: string; value: num
             </span>
           </div>
           <div className="mt-1 h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800">
-            <div className="h-full rounded-full bg-brand-600 dark:bg-brand-400" style={{ width: `${(r.value / max) * 100}%` }} />
+            <div className="h-full rounded-full bg-zinc-600 dark:bg-zinc-400" style={{ width: `${(r.value / max) * 100}%` }} />
           </div>
         </li>
       ))}

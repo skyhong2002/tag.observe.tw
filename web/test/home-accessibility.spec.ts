@@ -26,16 +26,13 @@ function luminance(token: string) {
 
 it('keeps small ranking movement labels readable on dark panels and hover tint', () => {
   expect(globals).toContain('--color-brand-950: var(--color-orange-950);');
-  for (const [selector, token] of [
-    ['rankNew', 'red-400'],
-    ['rankUp', 'orange-400'],
-  ]) {
-    expect(css).toContain(`:global([data-theme="dark"]) .${selector} { color: var(--color-${token}); }`);
-    // The hover tint is translucent brand-950 on zinc-900; test both backing colours.
-    for (const background of ['zinc-900', 'orange-950']) {
-      const ratio = (luminance(token) + 0.05) / (luminance(background) + 0.05);
-      expect(ratio).toBeGreaterThanOrEqual(4.5);
-    }
+  // A rise is the darker ink, in both themes: orange is what can be pressed.
+  expect(css).toContain('.rankNew, .rankUp { color: var(--ink); font-weight: 600; }');
+  expect(css).toMatch(/:global\(\[data-theme="dark"\]\) \.home \{[^}]*--ink: var\(--color-zinc-100\);/);
+  // The hover tint is translucent brand-950 on zinc-900; test both backing colours.
+  for (const background of ['zinc-900', 'orange-950']) {
+    const ratio = (luminance('zinc-100') + 0.05) / (luminance(background) + 0.05);
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
   }
 });
 

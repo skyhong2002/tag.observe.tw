@@ -221,9 +221,6 @@ export default async function MediaStatsPage({
   for (const { key, label } of data.media.flatMap((m) => m.labels)) carried.set(key, { label, n: (carried.get(key)?.n ?? 0) + 1 });
   const tags = [...carried].sort(([a, x], [b, y]) => y.n - x.n || collator.compare(a, b));
   const tag = sp.tag && carried.has(sp.tag) ? sp.tag : null;
-  // Labels on five or more outlets show as chips; the long tail folds under 其他 N 個標籤.
-  const commonTags = tags.filter(([, { n }]) => n >= 5);
-  const rareTags = tags.filter(([, { n }]) => n < 5);
   let rows = data.media
     .map((m) => ({ ...m, readers: readers[m.media] }))
     .filter(
@@ -320,19 +317,6 @@ export default async function MediaStatsPage({
           <FilterChips
             scrollOnPhone
             showLabel
-            label="報導範圍"
-            items={[
-              { href: link({ scope: null }), label: '全部範圍', current: !scope },
-              ...scopes.map(([key, label]) => ({
-                href: link({ scope: key }),
-                label: `${label} ${data.media.filter((m) => m.scope?.scope === key).length}`,
-                current: scope === key,
-              })),
-            ]}
-          />
-          <FilterChips
-            scrollOnPhone
-            showLabel
             label="收錄狀態"
             items={[
               { href: link({ status: null }), label: '全部狀態', current: !status },
@@ -343,39 +327,43 @@ export default async function MediaStatsPage({
               })),
             ]}
           />
-          <FilterChips
-            scrollOnPhone
-            showLabel
-            label="媒體標籤"
-            items={[
-              { href: link({ tag: null }), label: '全部標籤', current: !tag },
-              ...commonTags.map(([key, { label, n }]) => ({
-                href: link({ tag: key }),
-                label: `${externalTag(label)} ${n}`,
-                current: tag === key,
-              })),
-            ]}
-          />
-          {rareTags.length > 0 && (
-            // Labels few outlets carry stay one click away instead of filling the screen above the table.
-            <details open={rareTags.some(([key]) => key === tag)} className="group text-sm">
-              <summary className="ml-[4.125rem] inline-flex cursor-pointer list-none items-center gap-1 rounded-full border border-zinc-300 px-3 py-1 text-zinc-700 hover:bg-zinc-100 max-sm:ml-0 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 [&::-webkit-details-marker]:hidden">
-                其他 {rareTags.length} 個標籤
-                <span aria-hidden="true" className="transition-transform group-open:rotate-180">
-                  ▾
-                </span>
-              </summary>
+          {/* Two more ways to narrow, open once one of them is in use. */}
+          <details open={!!(scope || tag)} className="group text-sm">
+            <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 rounded-lg border border-zinc-300 px-3 text-zinc-700 hover:bg-zinc-100 pointer-coarse:min-h-11 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800 [&::-webkit-details-marker]:hidden">
+              更多篩選：報導範圍、其他標籤
+              <span aria-hidden="true" className="transition-transform group-open:rotate-180">
+                ▾
+              </span>
+            </summary>
+            <div className="mt-2 space-y-2">
               <FilterChips
-                className="mt-2 sm:ml-[4.125rem]"
-                label="其他媒體標籤"
-                items={rareTags.map(([key, { label, n }]) => ({
-                  href: link({ tag: key }),
-                  label: `${externalTag(label)} ${n}`,
-                  current: tag === key,
-                }))}
+                scrollOnPhone
+                showLabel
+                label="報導範圍"
+                items={[
+                  { href: link({ scope: null }), label: '全部範圍', current: !scope },
+                  ...scopes.map(([key, label]) => ({
+                    href: link({ scope: key }),
+                    label: `${label} ${data.media.filter((m) => m.scope?.scope === key).length}`,
+                    current: scope === key,
+                  })),
+                ]}
               />
-            </details>
-          )}
+              <FilterChips
+                scrollOnPhone
+                showLabel
+                label="其他標籤"
+                items={[
+                  { href: link({ tag: null }), label: '全部標籤', current: !tag },
+                  ...tags.map(([key, { label, n }]) => ({
+                    href: link({ tag: key }),
+                    label: `${externalTag(label)} ${n}`,
+                    current: tag === key,
+                  })),
+                ]}
+              />
+            </div>
+          </details>
         </div>
       </PhoneDisclosure>
       <p className="meta-dots text-sm text-zinc-600 dark:text-zinc-400">
@@ -401,7 +389,7 @@ export default async function MediaStatsPage({
                 <Th col="last24h" label="24 小時" className="sm:min-w-36" />
                 <Th col="last7d" label="7 天" className="text-right" />
                 <Th col="scope" label="範圍" />
-                <Th col="camp" label="傾向" />
+                <Th col="camp" label="傾向" title="本站維護的固定名單，首頁與事件頁的藍綠對照也用這一份" />
                 <Th
                   col="readers"
                   label="台灣月造訪"
@@ -449,7 +437,7 @@ export default async function MediaStatsPage({
                       <div className="hidden h-2 flex-1 sm:block" aria-hidden>
                         {r.last24h > 0 && (
                           <div
-                            className="h-2 rounded-r bg-brand-700 dark:bg-brand-600"
+                            className="h-2 rounded-r bg-zinc-600 dark:bg-zinc-400"
                             style={{ width: `${Math.max(1.5, (r.last24h / max) * 100)}%` }}
                           />
                         )}
@@ -487,11 +475,14 @@ export default async function MediaStatsPage({
                     {r.labels.length || r.sourceKind === 'discovery' ? (
                       <span className="flex gap-1">
                         {r.sourceKind === 'discovery' && <span className={discoveryBadge}>發現來源</span>}
-                        {r.labels.map(({ key, label }) => (
-                          <span key={key} className={tagChip}>
-                            {externalTag(label)}
-                          </span>
-                        ))}
+                        {/* 傾向 has a column of its own; site.observe.tw’s 泛藍／泛綠 would read as a second verdict here. */}
+                        {r.labels
+                          .filter(({ label }) => !/^泛[藍綠]$/.test(label))
+                          .map(({ key, label }) => (
+                            <span key={key} className={tagChip}>
+                              {externalTag(label)}
+                            </span>
+                          ))}
                       </span>
                     ) : (
                       <span className="text-zinc-600 dark:text-zinc-400">—</span>

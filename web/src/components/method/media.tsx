@@ -64,7 +64,7 @@ export function MediaOverviewMethod({ camp = true }: { camp?: boolean }) {
           小時的抓取全部失敗；未啟用＝尚未啟用定期抓取、已停用或僅作為引用來源。各媒體頁標頭的狀態依同一規則，寫作持續收錄、近期無新文章、暫時無法更新、已停止收錄。
         </dd>
         <dt className={methodTerm}>藍綠</dt>
-        <dd>「偏藍」「偏綠」的標示與篩選，和首頁的篇數占比、事件頁的藍綠對照用同一份名單，由本站維護，不屬於 網站雷達的標籤。</dd>
+        <dd>「偏藍」「偏綠」的標示與篩選，和首頁的篇數占比、事件頁的藍綠對照用同一份名單，由本站維護，不屬於網站雷達的標籤。</dd>
       </dl>
       {camp && <CampBasis />}
     </>
@@ -219,9 +219,9 @@ export function TrafficCollectionMethod() {
 export function CrawlerMethod() {
   return (
     <>
-      <h3 className={methodHeading}>新聞爬蟲</h3>
+      <h3 className={methodHeading}>資料收錄狀況</h3>
       <p>
-        「新聞爬蟲」列出各媒體近 24 小時收錄是否正常；抓取方式、下載工具與程式碼在「顯示技術細節」。收錄篇數見
+        「收錄狀況」列出各媒體近 24 小時收錄是否正常；抓取方式、下載工具與程式碼在「顯示技術細節」。收錄篇數見
         <Link href="/media/" className={inlineLink}>
           媒體收錄概況
         </Link>
@@ -245,7 +245,7 @@ export function CrawlerMethod() {
         <dd>標籤可多選；同組符合任一標籤，不同組交叉篩選。點欄名可切換升冪／降冪。</dd>
         <dt className={methodTerm}>欄位</dt>
         <dd>
-          執行頻率按媒體個別設定；下次可爬取是最早允許巡查的時間（台北），實際開始仍受佇列影響。「近 24
+          執行頻率按媒體個別設定；「下次更新」是最早允許巡查的時間（台北），實際開始仍受佇列影響。「近 24
           小時」計巡查與內文抓取的次數，部分失敗也算：全部成功是「正常」，不到一半失敗是「偶有失敗」，一半以上是「常失敗」；累計收錄是本站爬蟲儲存的歷史紀錄（含專題頁，不含歷史匯入），探索平台計發現紀錄。
         </dd>
         <dt className={methodTerm}>議題／專題</dt>

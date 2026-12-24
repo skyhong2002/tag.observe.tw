@@ -32,7 +32,7 @@ const columns: Array<{ key: CrawlerSort; label: string }> = [
   { key: 'title', label: '媒體' },
   { key: 'schedule', label: '執行頻率' },
   { key: 'totalCollected', label: '累計收錄' },
-  { key: 'nextCrawl', label: '下次可爬取' },
+  { key: 'nextCrawl', label: '下次更新' },
   { key: 'failures', label: '近 24 小時' },
   ...crawlerGroups,
   { key: 'code', label: '程式碼' },
@@ -197,7 +197,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
             ))}
         </section>
       </PhoneDisclosure>
-      <TableScroller compact={[2, 1, 4]} card label="爬蟲資訊表格，可左右捲動">
+      <TableScroller compact={[2, 1, 4]} card label="收錄狀況表格，可左右捲動">
         <table className="w-full whitespace-nowrap text-left text-xs xl:[&_td]:px-1.5 xl:[&_th]:px-1.5">
           <thead className="bg-zinc-50 text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
             <tr>
@@ -231,7 +231,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
               return (
                 <Fragment key={row.media}>
                   <tr className={table.row}>
-                    <td className={`${table.lead} py-1.5`}>
+                    <td className={`${table.lead} py-0.5`}>
                       <div className={`${table.leadBox} flex flex-wrap items-center gap-x-2 gap-y-0.5`}>
                         <MediaHoverLink
                           media={row.media}
@@ -264,7 +264,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                       <RowDetails name={row.title} />
                     </td>
                     <td
-                      className={`${table.cell} py-1.5`}
+                      className={`${table.cell} py-0.5`}
                       title={row.crawlSchedule?.reason ?? '設定的排程間隔；實際執行時間可能受佇列等待影響'}
                     >
                       {scheduleLabel(row)}
@@ -280,7 +280,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                       {row.totalCollected === undefined ? '—' : `${row.totalCollected.toLocaleString('zh-TW')} 筆`}
                     </td>
                     <td
-                      className={`${table.cell} py-1.5`}
+                      className={`${table.cell} py-0.5`}
                       title="最早可開始巡查的時間（台北）；實際派工依佇列而定，時間以本頁載入的統計為準"
                     >
                       {row.schedule === 'off'
@@ -294,7 +294,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                               : taipei(row.crawlSchedule.nextEligibleAt)}
                     </td>
                     <td
-                      className={`${table.cell} py-1.5`}
+                      className={`${table.cell} py-0.5`}
                       title={
                         row.crawlHealth?.lastFailureAt
                           ? `近 24 小時巡查與內文抓取；最後有錯誤：${taipei(row.crawlHealth.lastFailureAt)}`
@@ -311,7 +311,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                       </span>
                     </td>
                     {shownGroups.map(({ key, label }) => (
-                      <td key={key} className={`${table.cell} py-1.5`}>
+                      <td key={key} className={`${table.cell} py-0.5`}>
                         <div
                           className="flex items-center gap-1"
                           title={
@@ -341,7 +341,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                       </td>
                     ))}
                     {technical && (
-                      <td className={`${table.cell} py-1.5`}>
+                      <td className={`${table.cell} py-0.5`}>
                         <div className="flex items-center gap-3">
                           {row.crawler?.links.length ? (
                             <CellItems
@@ -365,7 +365,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
                         </div>
                       </td>
                     )}
-                    <td className={`${table.cell} py-1.5`}>
+                    <td className={`${table.cell} py-0.5`}>
                       {row.topics ? (
                         <button
                           type="button"

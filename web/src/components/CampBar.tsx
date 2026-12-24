@@ -150,43 +150,22 @@ export function BaselineBar({ b, label = '過去 24 小時' }: { b: CampBaseline
   if (!total) return null;
   const shares = wholePercentages(order.map((k) => b.articles[k]));
   const text = order.map((k, i) => `${CAMP_LABEL[k]} ${shares[i]}%（${b.outlets[k]} 家、${b.articles[k].toLocaleString()} 篇）`).join('、');
-  const outlets = order.reduce((n, k) => n + b.outlets[k], 0);
   return (
-    <div className="space-y-1">
-      <dl className="grid gap-x-6 gap-y-1 text-xs leading-5 text-zinc-600 sm:grid-cols-[auto_auto] sm:justify-start dark:text-zinc-400">
-        <div className="flex flex-wrap items-center gap-x-2">
-          <dt>
-            {label}全部收錄媒體 {outlets} 家的篇數占比
-          </dt>
-          <dd className="flex flex-wrap items-center gap-x-2">
-            <span className="flex h-2.5 w-28 overflow-hidden rounded-full" title={text} aria-hidden>
-              {order.map((k) => (
-                <span key={k} className={CAMP_FILL[k]} style={{ flexGrow: b.articles[k] }} />
-              ))}
-            </span>
-            <span className="tabular-nums">
-              {order.map((k, i) => (
-                <span key={k} className={`${CAMP_TEXT[k]} mr-2 whitespace-nowrap`}>
-                  {CAMP_LABEL[k]} {shares[i]}%
-                </span>
-              ))}
-            </span>
-          </dd>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-2">
-          <dt>有發稿的媒體家數</dt>
-          <dd className="tabular-nums">
-            {order.map((k) => (
-              <span key={k} className={`${CAMP_TEXT[k]} mr-2 whitespace-nowrap`}>
-                {CAMP_LABEL[k]} {b.outlets[k]} 家
-              </span>
-            ))}
-          </dd>
-        </div>
-      </dl>
-      <p className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-        首頁的占比只算固定名單裡的「新聞媒體」，家數較少，所以和這裡不同。
-      </p>
-    </div>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+      <span>對照基準：{label}全部收錄媒體的篇數</span>
+      <span className="flex h-2.5 w-28 overflow-hidden rounded-full" title={text} aria-hidden>
+        {order.map((k) => (
+          <span key={k} className={CAMP_FILL[k]} style={{ flexGrow: b.articles[k] }} />
+        ))}
+      </span>
+      {order.map((k, i) => (
+        <span key={k} className="whitespace-nowrap tabular-nums">
+          <span className={`font-medium ${CAMP_TEXT[k]}`}>
+            {CAMP_LABEL[k]} {shares[i]}%
+          </span>
+          （{b.outlets[k]} 家）
+        </span>
+      ))}
+    </p>
   );
 }

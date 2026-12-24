@@ -3,12 +3,12 @@ import { CAMP_LABEL } from '@/components/CampBar';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
-import { headlineDiff } from '@/lib/headline-compare.mts';
+import { pairHeadlineParts } from '@/lib/headline-emphasis.mts';
 import { partRanges } from '@/lib/phrases.mts';
 import { articleHref } from '@/lib/reading.mts';
 
 // One story, one headline from a green-leaning and one from a blue-leaning
-// outlet, always in that order, the words only one of them uses underlined.
+// outlet, always in that order, the one or two phrases only it uses underlined.
 // The home page, the event table and the event page all show it this way.
 
 export interface PairSide {
@@ -64,7 +64,7 @@ function Side({
             text={side.title}
             words={words}
             marks={parts && partRanges(parts)}
-            markClass="underline decoration-zinc-400 decoration-1 underline-offset-4"
+            markClass="underline decoration-zinc-500 decoration-2 underline-offset-4 dark:decoration-zinc-400"
           />
         </Link>
       </p>
@@ -87,7 +87,7 @@ export default function CampPair({
   words?: readonly string[];
 }) {
   if (!green && !blue) return null;
-  const diff = green && blue ? headlineDiff(green.title, blue.title) : null;
+  const diff = green && blue ? pairHeadlineParts(green.title, blue.title, words) : null;
   return (
     <div className={`grid grid-cols-1 gap-x-5 gap-y-4 ${stacked ? '' : 'sm:grid-cols-2'}`}>
       <Side camp="green" side={green} parts={diff?.[0]} words={words} />

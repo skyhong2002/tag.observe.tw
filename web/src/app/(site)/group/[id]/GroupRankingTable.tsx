@@ -78,7 +78,9 @@ export default function GroupRankingTable({
                 <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{rank.get(r.tag)}</td>
                 <td className={`${table.num} font-medium`}>{r.recent.toLocaleString('zh-TW')}</td>
                 <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{r.previous.toLocaleString('zh-TW')}</td>
-                <td className={`${table.num} ${delta > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-zinc-600 dark:text-zinc-400'}`}>
+                <td
+                  className={`${table.num} ${delta > 0 ? 'font-medium text-zinc-900 dark:text-zinc-100' : 'text-zinc-600 dark:text-zinc-400'}`}
+                >
                   {delta > 0 ? `+${delta.toLocaleString('zh-TW')}` : delta.toLocaleString('zh-TW')}
                 </td>
                 {withSubgroups && (

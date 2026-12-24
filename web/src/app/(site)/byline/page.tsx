@@ -42,19 +42,8 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
     media: sp.media,
     page: /^\d+$/.test(sp.page ?? '') ? sp.page : '0',
   };
-  const result = await fetchBylines('', { ...query, kind });
+  const result = await fetchBylines('', { ...query, kind, sort, dir: descending ? 'desc' : 'asc' });
   const data = result && result !== 'missing' ? result : null;
-  // The API paginates by article count. Never imply a local reordering
-  // includes bylines that were not returned in this page.
-  const rows = data?.bylines.slice().sort((a, b) => {
-    const diff =
-      sort === 'articles'
-        ? a.articles - b.articles
-        : sort === 'name'
-          ? a.name.localeCompare(b.name, 'zh-Hant')
-          : (a.outlets[0]?.name ?? '').localeCompare(b.outlets[0]?.name ?? '', 'zh-Hant');
-    return descending ? -diff : diff;
-  });
   const href = (patch: Partial<Query>) => {
     const params = new URLSearchParams(
       Object.entries({ ...query, sort: sp.sort, dir: sp.dir, page: undefined, ...patch }).filter(
@@ -87,13 +76,12 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
           <p role="status" className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
             <span>符合 {count(data.total)} 個署名</span>
             <span>本期 {count(data.credited)} 篇可辨識署名文章</span>
-            <span>排序只適用於本頁</span>
             <span>
               <MethodLink />
             </span>
             <span>統計更新 {taipei(data.generatedAt)}</span>
           </p>
-          <TableScroller compact={[1, 2]} card label="署名表格，可左右捲動">
+          <TableScroller compact={[1, 2]} card className="max-w-4xl" label="署名表格，可左右捲動">
             <table className="w-full whitespace-nowrap text-left text-sm">
               <thead className="text-xs text-zinc-600 dark:text-zinc-400">
                 <tr className="border-b border-zinc-200 dark:border-zinc-800">
@@ -110,13 +98,13 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
                       label={label}
                       active={key === sort}
                       descending={descending}
-                      href={href({ page: query.page, sort: key, dir: (key === sort ? !descending : key === 'articles') ? 'desc' : 'asc' })}
+                      href={href({ sort: key, dir: (key === sort ? !descending : key === 'articles') ? 'desc' : 'asc' })}
                     />
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {rows?.map((entry) => (
+                {data.bylines.map((entry) => (
                   <tr key={entry.key} className={table.row}>
                     <td className={table.lead}>
                       <div className={table.leadBox}>

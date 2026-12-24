@@ -5,6 +5,7 @@ import { CAMP_LABEL, CampBadge, FullBar } from '@/components/CampBar';
 import CampPair, { type PairSide } from '@/components/CampPair';
 import EventChart, { type EventSeriesPoint } from '@/components/EventChart';
 import EventEvidence from '@/components/EventEvidence';
+import EventId from '@/components/EventId';
 import EventTagCloud from '@/components/EventTagCloud';
 import KeywordFlow, { KeywordFlowLegend } from '@/components/KeywordFlow';
 import LoadFailure from '@/components/LoadFailure';
@@ -297,7 +298,7 @@ export default async function EventThreadPage({
     ['tags', '標籤'],
     ['outlets', '各媒體報導量'],
     // The full list is long, so it closes the page and the jump links reach it.
-    ['headlines', '全部標題'],
+    ['headlines', '標題列表'],
   ] as const;
 
   return (
@@ -309,9 +310,8 @@ export default async function EventThreadPage({
             <Link href="/event/" className="hover:underline">
               事件表
             </Link>{' '}
-            {/* The page is named by its keywords; the number stays as a small reference. */}/{' '}
-            {t.majorTags.slice(0, 3).join('、') || `事件 #${t.id}`}
-            {t.majorTags.length > 0 && <span className="ml-2 text-xs">#{t.id}</span>}
+            /
+            <EventId id={t.id} tags={t.majorTags} className="ml-1" />
           </p>
           <h1 className="text-2xl font-semibold leading-snug tracking-tight md:text-[1.75rem]">
             {lead ? (
@@ -411,7 +411,7 @@ export default async function EventThreadPage({
 
       {cov && cov.articles > 0 && (
         <section className="space-y-4">
-          <SectionTitle id="compare" note="偏綠與偏藍媒體各挑幾則，從最貼近這件事、彼此又不重複的標題選起；底線是只有一邊用的詞。">
+          <SectionTitle id="compare" note="偏綠與偏藍媒體各挑幾則，從最貼近這件事、彼此又不重複的標題選起；底線標出最不一樣的一兩處。">
             同一件事，偏綠與偏藍怎麼下標
           </SectionTitle>
           <div className="space-y-5 rounded-xl border border-zinc-300 bg-white p-4 md:p-5 dark:border-zinc-800 dark:bg-zinc-900">
@@ -447,7 +447,7 @@ export default async function EventThreadPage({
               <>
                 帶到最多事件主要標籤的報導，每家媒體一則；點標題看本站節錄，全文請到原站。
                 <a href="#headlines" className="ml-1 text-brand-700 hover:underline dark:text-brand-400">
-                  全部 {count(coreCount)} 篇標題在頁尾 ↓
+                  最相關的 {count(coreCount)} 篇標題在頁尾 ↓
                 </a>
               </>
             }
@@ -475,7 +475,7 @@ export default async function EventThreadPage({
               : (t.maxTag ?? undefined),
           },
           {
-            label: '報導',
+            label: '帶任一主要標籤的報導',
             value: cov ? `${count(cov.articles)} 篇` : '—',
             note: cov ? `${cov.outlets} 家媒體 · ${mdDay(cov.from)} 起` : '報導分布暫時無法取得',
           },
@@ -606,9 +606,14 @@ export default async function EventThreadPage({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <SectionTitle
             id="headlines"
-            note={loose.length > 0 ? `另有 ${count(loose.length)} 篇只帶到一個主要標籤，收在列表最後。` : undefined}
+            note={
+              loose.length > 0 && cov
+                ? `帶到兩個以上主要標籤的 ${count(coreCount)} 篇；另外 ${count(loose.length)} 篇只帶到一個，收在列表最後。合計 ${count(coreCount + loose.length)} 篇。`
+                : undefined
+            }
           >
-            全部標題{coreCount > 0 ? `（${count(coreCount)} 篇）` : news.length ? `（${count(news.length)} 篇）` : ''}
+            {loose.length > 0 ? '最相關的標題' : '全部標題'}
+            {coreCount > 0 ? `（${count(coreCount)} 篇）` : news.length ? `（${count(news.length)} 篇）` : ''}
           </SectionTitle>
           {coreCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">

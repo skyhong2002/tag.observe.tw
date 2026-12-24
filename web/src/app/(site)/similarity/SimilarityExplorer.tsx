@@ -560,6 +560,8 @@ export default function SimilarityExplorer({
       .filter(Boolean)
       .join(' · ') || '篩選';
   const edges = useMemo(() => graph.edges.filter((e) => mode === 'all' || e.kind === mode), [graph.edges, mode]);
+  const busiest = useMemo(() => [...edges].sort((x, y) => y.count - x.count).slice(0, 5), [edges]);
+  const nodeName = (id: string) => data.nodes.find((node) => node.id === id)?.name ?? id;
   const [visibleCount, setVisibleCount] = useState(0);
   const selectionPatch = (value: GraphSelection) => ({
     node: value && 'node' in value ? value.node : undefined,
@@ -778,6 +780,37 @@ export default function SimilarityExplorer({
                 </button>
               </div>
             </div>
+          )}
+          {/* On a phone the busiest pairs in words come before the drawing, where crossing lines hide who is linked to whom. */}
+          {!fullscreen && phone && busiest.length > 0 && (
+            <section aria-labelledby="busiest-pairs" className="border-b border-zinc-200 px-3 py-3 dark:border-zinc-800">
+              <h2 id="busiest-pairs" className="text-sm font-semibold">
+                關係最多的 {busiest.length} 對媒體
+              </h2>
+              <ol className="mt-1 divide-y divide-zinc-200 dark:divide-zinc-800">
+                {busiest.map((edge) => (
+                  <li key={`${edge.kind}:${edge.source}:${edge.target}`}>
+                    <button
+                      type="button"
+                      onClick={() => select({ edge })}
+                      className="flex min-h-11 w-full items-center gap-2 py-1.5 text-left text-sm"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="font-medium">
+                          {nodeName(edge.source)} {edge.kind === 'citation' ? '引用' : '和'} {nodeName(edge.target)}
+                        </span>
+                        <span className="block text-xs text-zinc-600 dark:text-zinc-400">
+                          {edge.kind === 'citation' ? '寫明引用來源' : '內文相似'}
+                        </span>
+                      </span>
+                      <span className="shrink-0 tabular-nums">
+                        {edge.count.toLocaleString('zh-TW')} {edge.kind === 'citation' ? '篇' : '組'}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </section>
           )}
           <div
             className={`relative min-h-0 flex-1 ${fullscreen ? '' : 'max-sm:h-[28rem] max-sm:flex-none sm:min-h-[26rem]'}`}

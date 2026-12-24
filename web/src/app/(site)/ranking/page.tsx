@@ -6,8 +6,8 @@ import MediaIcons from '@/components/MediaIcons';
 import MethodLink from '@/components/MethodLink';
 import PendingLabel from '@/components/PendingLabel';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
+import RankingTabs from '@/components/RankingTabs';
 import RankingWordCloud from '@/components/RankingWordCloud';
-import { TabRow } from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
 import Sparkline from '@/components/Sparkline';
 import TableScroller from '@/components/TableScroller';
@@ -173,22 +173,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
   return (
     <div className="space-y-3 sm:space-y-5">
-      <TabRow
-        label="排行模式"
-        scroll={false}
-        tabs={[
-          ...(
-            [
-              { label: '熱門排行', value: 'burst' },
-              { label: '正在發酵', value: 'growth' },
-            ] as const
-          ).map((mode) => ({
-            href: link({ order: mode.value, sort: undefined, dir: undefined, limit: undefined }),
-            label: mode.label,
-            current: (mode.value === 'growth') === emerging,
-          })),
-          { href: '/ranking/new/', label: '新出現' },
-        ]}
+      <RankingTabs
+        current={emerging ? 'growth' : 'burst'}
+        hrefs={{
+          burst: link({ order: 'burst', sort: undefined, dir: undefined, limit: undefined }),
+          growth: link({ order: 'growth', sort: undefined, dir: undefined, limit: undefined }),
+        }}
       />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -203,13 +193,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           )}
         </div>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          {/* The same keywords by what they are: people, places, subjects. */}
-          <Link
-            href="/group/"
-            className="inline-flex items-center text-brand-700 hover:underline pointer-coarse:min-h-11 dark:text-brand-400"
-          >
-            依標籤群組看 →
-          </Link>
           {ranking?.snapshot.available && (
             <a href="#ranking-table" className="inline-flex items-center text-brand-700 hover:underline dark:text-brand-400">
               跳到排行表 ↓
@@ -288,8 +271,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               <dd>名次和 24 小時前相比</dd>
             </div>
             <div className="flex items-center gap-1">
-              <dt className="font-medium text-brand-700 dark:text-brand-400">橘色</dt>
-              <dd>正在升溫：數字、走勢、▲ 與文字雲裡的字</dd>
+              <dt className="font-semibold text-zinc-900 dark:text-zinc-100">深黑</dt>
+              <dd>正在升溫的數字與走勢；文字雲裡是橘色</dd>
             </div>
           </dl>
         </div>
@@ -372,7 +355,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                       </div>
                     </td>
                     <td
-                      className={`${table.num} ${isRising(e) ? 'font-medium text-brand-700 dark:text-brand-400' : 'text-zinc-600 dark:text-zinc-400'}`}
+                      className={`${table.num} ${isRising(e) ? 'font-semibold text-zinc-900 dark:text-zinc-100' : 'text-zinc-600 dark:text-zinc-400'}`}
                     >
                       {emerging ? `+${e.signals?.growth?.toFixed(1) ?? '—'}` : (e.burst?.toFixed(1) ?? '—')}
                     </td>
@@ -459,12 +442,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   );
 }
 
-/** 爆發力 above 分數: the keyword is rising, the one thing the brand orange means on this page. */
+/** 爆發力 above 分數: the keyword is rising: darker ink and a darker line. Orange stays with what can be pressed. */
 const isRising = (e: RankingEntry) => e.burst !== null && e.burst > e.normalized;
 
 function TrendLine({ entry: e, className }: { entry: RankingEntry; className?: string }) {
   return (
-    <span className={`inline-flex shrink-0 ${isRising(e) ? 'text-brand-700 dark:text-brand-400' : 'text-zinc-500 dark:text-zinc-400'}`}>
+    <span className={`inline-flex shrink-0 ${isRising(e) ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-500'}`}>
       <Sparkline values={(e.trend ?? []).map((p) => p.average24h)} color="currentColor" className={className} />
     </span>
   );
@@ -474,7 +457,7 @@ function TrendLine({ entry: e, className }: { entry: RankingEntry; className?: s
 function RankChange({ entry: e }: { entry: RankingEntry }) {
   const delta = e.rank24h === null ? null : e.rank24h - e.rank;
   if (delta === null) return <span className="text-zinc-600 dark:text-zinc-400">—</span>;
-  if (delta > 0) return <span className="text-brand-700 dark:text-brand-400">▲{delta}</span>;
+  if (delta > 0) return <span className="font-medium text-zinc-900 dark:text-zinc-100">▲{delta}</span>;
   if (delta < 0) return <span className="text-zinc-600 dark:text-zinc-400">▼{-delta}</span>;
   return <span className="text-zinc-600 dark:text-zinc-400">＝</span>;
 }
@@ -524,7 +507,7 @@ function RankingCards({
               </div>
               <TrendLine entry={e} className="h-7 w-14" />
               <div className="w-14 shrink-0 text-right tabular-nums">
-                <p className={`text-base ${hot ? 'font-semibold text-brand-700 dark:text-brand-400' : 'text-zinc-700 dark:text-zinc-300'}`}>
+                <p className={`text-base ${hot ? 'font-semibold text-zinc-900 dark:text-zinc-100' : 'text-zinc-600 dark:text-zinc-400'}`}>
                   {figure}
                 </p>
                 <p className="text-xs">

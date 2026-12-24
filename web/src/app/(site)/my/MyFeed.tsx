@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import EmptyState from '@/components/EmptyState';
 import ErrorState from '@/components/ErrorState';
+import EventId from '@/components/EventId';
 import NewsList from '@/components/NewsList';
 import Phrases from '@/components/Phrases';
 import SaveButton from '@/components/reader/SaveButton';
@@ -93,7 +94,8 @@ export default function MyFeed() {
                   <span className={`h-2 w-2 rounded-full ${e.active ? 'bg-zinc-500' : 'bg-zinc-400'}`} aria-hidden="true" />
                   {e.active ? '進行中' : '已沉寂'} · 最近更新 {when(e.lastTime)}
                 </p>
-                <Link href={`/eve/${e.id}/`} className="mt-1 block font-medium hover:underline">
+                <EventId id={e.id} tags={e.tags} className="mt-1 block" />
+                <Link href={`/eve/${e.id}/`} className="block font-medium hover:underline">
                   <Phrases text={e.title} words={e.tags} />
                 </Link>
                 <ul className="mt-2 space-y-1">

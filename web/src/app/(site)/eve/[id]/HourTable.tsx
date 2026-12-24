@@ -145,10 +145,12 @@ export default function HourTable({
                           {h.label}
                         </Link>
                         {h.hourStart === initial.anchor && (
-                          <span className="ml-2 text-xs text-brand-700 dark:text-brand-400">目前時段</span>
+                          <span className="ml-2 text-xs font-medium text-zinc-900 dark:text-zinc-100">目前時段</span>
                         )}
                       </th>
-                      <td className={`${table.num} font-medium ${h.rank === 1 ? 'text-brand-700 dark:text-brand-400' : ''}`}>{h.rank}</td>
+                      <td className={`${table.num} font-medium ${h.rank === 1 ? 'font-medium text-zinc-900 dark:text-zinc-100' : ''}`}>
+                        {h.rank}
+                      </td>
                       <td className={`${table.cell}`}>
                         <ScoreCell score={h.score} maxScore={maxScore} />
                       </td>
@@ -194,7 +196,7 @@ function ScoreCell({ score, maxScore }: { score: number; maxScore: number }) {
     <span className="inline-flex items-center gap-1.5 tabular-nums text-xs text-zinc-600 dark:text-zinc-400">
       <span className="h-1.5 w-12 overflow-hidden rounded-full bg-zinc-200 sm:w-16 dark:bg-zinc-800" aria-hidden>
         <span
-          className="block h-full rounded-full bg-brand-600 dark:bg-brand-500"
+          className="block h-full rounded-full bg-zinc-600 dark:bg-zinc-400"
           style={{ width: `${Math.max(3, (score / Math.max(maxScore, 1e-9)) * 100)}%` }}
         />
       </span>
@@ -233,7 +235,7 @@ function DayRows({ days, maxScore, onOpen }: { days: ThreadDay[]; maxScore: numb
                   逐時
                 </button>
               </th>
-              <td className={`${table.num} font-medium ${d.bestRank === 1 ? 'text-brand-700 dark:text-brand-400' : ''}`}>
+              <td className={`${table.num} font-medium ${d.bestRank === 1 ? 'font-medium text-zinc-900 dark:text-zinc-100' : ''}`}>
                 <Link href={atLink(d.bestAt)} className="hover:underline" title={`${hhmm(d.bestAt)} 的事件表`}>
                   {d.bestRank}
                 </Link>

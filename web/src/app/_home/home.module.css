@@ -33,7 +33,7 @@
 .left, .center, .right { min-width: 0; }
 .sectionHeading, .gapHeading { margin-bottom: 12px; }
 .sectionHeading h2, .rankingHeading h2, .gapHeading h2 { font-size: 16px; font-weight: 600; line-height: 24px; }
-.sectionHeading h2::before, .rankingHeading h2::before, .gapHeading h2::before { content: ""; display: inline-block; width: 3px; height: 14px; margin-right: 8px; border-radius: 1px; background: var(--accent); vertical-align: -1px; }
+.sectionHeading h2::before, .rankingHeading h2::before, .gapHeading h2::before { content: ""; display: inline-block; width: 3px; height: 14px; margin-right: 8px; border-radius: 1px; background: var(--ink); vertical-align: -1px; }
 .brief { border: 1px solid var(--line); padding: 16px; border-radius: 12px; background: var(--panel); }
 .briefCount { font-size: 32px; font-weight: 600; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }
 .briefCount > span { font-size: 13px; letter-spacing: 0; margin-left: 7px; color: var(--muted); font-weight: 400; }
@@ -61,7 +61,6 @@
 .pictureFallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); background: var(--chip); }
 .pictureMark { width: min(44%, 160px); aspect-ratio: 436 / 100; opacity: .7; background: currentColor; mask: url(/brand/wordmark.svg) center / contain no-repeat; }
 .photo { object-fit: cover; }
-.heroBadge { display: inline-block; font-size: 13px; color: var(--accent); border-radius: 999px; padding: 3px 10px; background: var(--tint); margin-bottom: 8px; }
 .hero h3 { font-size: 24px; line-height: 1.45; letter-spacing: -.4px; font-weight: 600; color: var(--ink); }
 .heroLink:hover { color: var(--accent); }
 /* A flex row so the outlet logo and name share the line's centre instead of
@@ -195,8 +194,7 @@
 .rankTrend { color: var(--muted); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; flex-shrink: 0; }
 .rankTrend .burst { margin-left: 0; }
 .rankNew, .rankUp, .rankDown, .rankSame { font-size: 13px; font-weight: 400; margin-left: 2px; font-variant-numeric: tabular-nums; }
-.rankNew { color: var(--color-red-700); font-weight: 600; }
-.rankUp { color: var(--accent); }
+.rankNew, .rankUp { color: var(--ink); font-weight: 600; }
 .rankDown { color: var(--muted); }
 .rankSame { color: var(--muted); }
 
@@ -264,7 +262,7 @@
 .shareRow { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
 .pairNames > small { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .shareTrack { display: block; height: 4px; border-radius: 2px; background: var(--chip); overflow: hidden; }
-.shareTrack > span { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+.shareTrack > span { display: block; height: 100%; border-radius: 2px; background: var(--color-zinc-500); }
 /* After the base rules above so these win at equal specificity. */
 @media (max-width: 640px) {
   /* Stacked camps run 綠, 藍, then 其他 last; only that long last group fades out under the button. */
@@ -306,6 +304,8 @@
 
 /* The volume summary follows the main content, before the footer. */
 .band + .campShare { margin-top: 28px; }
+.recoveryAll { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.recoveryAll strong { color: var(--ink); font-weight: 600; }
 .recovery p + p { display: flex; flex-wrap: wrap; align-items: center; justify-content: inherit; gap: 0 12px; }
 .recovery a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
 .empty .recovery { padding: 0; border: 0; background: none; margin: 0; }
@@ -366,9 +366,6 @@
 }
 /* The masthead sits inside the packed cloud; keep its target within that centre. */
 .mastheadCloudLink { display: inline-flex; align-items: center; min-width: 24px; min-height: 24px; }
-/* The light-theme 700 shades are too dark for small text on the dark panel. */
-:global([data-theme="dark"]) .rankNew { color: var(--color-red-400); }
-:global([data-theme="dark"]) .rankUp { color: var(--color-orange-400); }
 
 /* Short standalone titles retain their existing two-line clipping. */
 .gapGroup li > a { min-width: 24px; min-height: 24px; }
