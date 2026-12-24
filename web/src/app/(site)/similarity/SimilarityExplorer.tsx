@@ -449,9 +449,15 @@ export default function SimilarityExplorer({
   const initialFilters: GraphFilters = { limit: phone && !searchParams.has('limit') ? 10 : state.limit, camp: state.camp, tag: state.tag };
   const inScope = filterGraphMedia(data.nodes, data.edges, camps, tags, initialFilters).nodes;
   const linkedIds = linkedEdge ? [linkedEdge.source, linkedEdge.target] : linkedNode ? [linkedNode] : [];
-  const filters: GraphFilters = linkedIds.some((id) => !inScope.some((node) => node.id === id))
-    ? { ...initialFilters, limit: 0 }
-    : initialFilters;
+  const { camp: campFilter, tag: tagFilter } = initialFilters;
+  const limitFilter = linkedIds.some((id) => !inScope.some((node) => node.id === id)) ? 0 : initialFilters.limit;
+  // The same object while nothing in it changes. The outlets on the graph follow from it, and the
+  // graph rebuilds itself for new ones: a mere re-render (the line count under it changes on every
+  // hover) must not tear it down under the pointer.
+  const filters: GraphFilters = useMemo(
+    () => ({ limit: limitFilter, camp: campFilter, tag: tagFilter }),
+    [limitFilter, campFilter, tagFilter],
+  );
   const mode = state.mode;
   const showAll = state.showAll;
   const dashboard = useRef<HTMLDivElement>(null);
