@@ -14,6 +14,14 @@ function displayUrl(url: string): string {
  *  A single part wider than the line can still wrap, without truncating the URL or changing copied text. */
 export const urlPieces = (text: string) => text.split(/(?<=\/)(?!\/)|(?=[.?&=#_-])(?<!^)/).filter(Boolean);
 
+/** How much of the last part stays on one line with the mark: all of a short one, else its last six characters.
+ *  Chinese characters are twice as wide, so half as many of them fill a phone's line. */
+export function tailLength(last: string) {
+  let width = 0;
+  for (const char of last) width += char > '\u2e7f' ? 2 : 1;
+  return width > 24 ? 6 : last.length;
+}
+
 const Icon = ({ className = 'shrink-0' }: { className?: string }) => (
   <svg
     className={className}
@@ -45,7 +53,7 @@ export default function SourceLink({
   if (!url || !/^https?:\/\//i.test(url)) return null;
   const pieces = urlPieces(displayUrl(url));
   const last = pieces.at(-1) ?? '';
-  const tail = last.length > 24 ? 6 : last.length;
+  const tail = tailLength(last);
   let at = 0;
   return (
     <a
