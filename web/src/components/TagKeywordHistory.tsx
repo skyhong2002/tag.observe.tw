@@ -214,7 +214,8 @@ export default function TagKeywordHistory({ initial }: { initial: TagFlow }) {
           className="h-9 w-36 rounded-md border border-zinc-200 bg-transparent px-2.5 text-sm dark:border-zinc-700 sm:w-44"
         />
       </div>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+      {/* Two lines on phones whatever the scale has: it changes while the table is dragged sideways. */}
+      <p className="flex flex-wrap content-start items-center gap-x-2 gap-y-1 px-3 py-2 text-xs max-sm:min-h-[3.25rem] text-zinc-600 dark:text-zinc-400">
         目前範圍每格篇數
         {[...new Set([1, Math.round(peak / 4), peak])]
           .filter((n) => n > 0)

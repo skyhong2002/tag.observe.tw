@@ -261,7 +261,7 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
             onClick={() => (range.start > 0 ? pan(range.start - initial.hours) : void loadEarlier(true))}
             className="min-h-9 font-medium text-zinc-600 hover:text-brand-700 disabled:text-zinc-400 dark:text-zinc-300 dark:hover:text-brand-400"
           >
-            {loading ? '載入中…' : error ? '重試載入' : data.hasMore || range.start > 0 ? '← 更早' : '已到資料起點'}
+            {loading ? '載入中…' : error ? '重試載入' : data.hasMore || range.start > 0 ? '← 更早' : '已到最早'}
           </button>
           <span className="whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400">
             {label(range.start)} — {label(range.end)}
@@ -270,9 +270,9 @@ export default function TagChart({ initial }: { initial: TagSeries }) {
         <button
           type="button"
           onClick={() => pan(data.points.length - initial.hours)}
-          // Already there: nothing to go back to, so no button rather than a grey one.
-          hidden={!ready || atLatest}
-          className="min-h-9 rounded-lg border border-zinc-300 px-3 font-medium text-zinc-700 hover:border-brand-700 hover:text-brand-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-brand-400"
+          // Already there: nothing to go back to, so no button. Its place stays, or the chart would
+          // move down under the finger that drags it.
+          className={`${!ready || atLatest ? 'invisible' : ''} min-h-9 rounded-lg border border-zinc-300 px-3 font-medium text-zinc-700 hover:border-brand-700 hover:text-brand-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-brand-400`}
         >
           回到最新
         </button>

@@ -569,7 +569,24 @@ export default function SimilarityExplorer({
     edgeRelation: value && 'edge' in value ? value.edge.relation : undefined,
     edgeDirected: value && 'edge' in value && value.edge.directed !== undefined ? String(value.edge.directed) : undefined,
   });
-  const select = (value: GraphSelection) => updateUrl({ ...selectionPatch(value), page: undefined, view: 'evidence' });
+  const select = (value: GraphSelection) =>
+    updateUrl({
+      ...selectionPatch(value),
+      // A link to a small outlet shows every outlet so that it is there. Keep that when another is
+      // picked: dropping back to the first 30 would rebuild the graph and take most outlets away.
+      ...(filters.limit !== initialFilters.limit && { limit: filters.limit }),
+      page: undefined,
+      view: 'evidence',
+    });
+  // Stable lists: a new array makes the suggestion box search again and drop the row the keyboard is on.
+  const pickable = useMemo(
+    () => graph.nodes.map((node) => ({ media: node.id, name: node.name, count: node.articles, noIcon: node.external })),
+    [graph.nodes],
+  );
+  const suggested = useMemo(
+    () => graph.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id, hint: '媒體' })),
+    [graph.nodes],
+  );
   // One page of evidence from the full index for the media on screen; refetched when any filter changes.
   const relationFilter = state.relation;
   const [retry, setRetry] = useState(0);
@@ -785,7 +802,7 @@ export default function SimilarityExplorer({
                 </strong>
                 {selection ? (
                   <>
-                    <span className="min-w-0 sm:truncate">
+                    <span className="min-w-0 sm:line-clamp-2 leading-5">
                       已選取 {selectedTitle} · 相關連線 {highlightedCount} 條
                     </span>
                     <button type="button" onClick={() => select(null)} className={`${quietAction} shrink-0`}>
@@ -793,7 +810,7 @@ export default function SimilarityExplorer({
                     </button>
                   </>
                 ) : (
-                  <span className="min-w-0 sm:truncate">
+                  <span className="min-w-0 sm:line-clamp-2 leading-5">
                     {!showAll && '先看篇數或配對數最多的 14 條。'}點媒體看其他連線與原文，放大可分開靠近的圖示。
                   </span>
                 )}
@@ -880,7 +897,7 @@ export default function SimilarityExplorer({
                         outlets={[
                           // A pair picked on the graph stays listed so the box can show it.
                           ...(selection && 'edge' in selection ? [{ media: '__edge__', name: selectedTitle ?? '', noIcon: true }] : []),
-                          ...graph.nodes.map((node) => ({ media: node.id, name: node.name, count: node.articles, noIcon: node.external })),
+                          ...pickable,
                         ]}
                         onChange={(value) => {
                           if (value !== '__edge__') select(value ? { node: value } : null);
@@ -927,7 +944,7 @@ export default function SimilarityExplorer({
                         id="similarity-q"
                         type="search"
                         value={query}
-                        items={graph.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id, hint: '媒體' }))}
+                        items={suggested}
                         onValueChange={setQuery}
                         className={`${control} text-zinc-900 dark:text-zinc-100`}
                         placeholder="標題、媒體、作者或共同段落"
