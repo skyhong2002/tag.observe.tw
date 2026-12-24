@@ -406,7 +406,7 @@ function tieText(edge: SimilarityEdge, name: (id: string) => string) {
   if (edge.kind === 'citation') return '寫明引用來源';
   const category = edgeCategory(edge);
   if (category === 'same-byline') return '不同媒體刊登同一署名';
-  if (category === 'attributed') return edge.directed ? `內文相近，${name(edge.source)}有寫來源` : '內文相近，都引用第三家';
+  if (category === 'attributed') return edge.directed ? `內文相近，${name(edge.source)}有寫來源` : '內文相近，兩家都有寫來源';
   return edge.directed ? `內文相近，沒有寫來源，${name(edge.target)}先刊` : '內文相近，沒有寫來源，先後不明';
 }
 

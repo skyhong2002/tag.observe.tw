@@ -45,7 +45,7 @@ const LONGEST = 10;
 
 /**
  * Two headlines of one story: in each, at most two whole-word phrases the other does not have, and
- * never more than a third of the headline. Marking every difference would underline most of both.
+ * about a third of the headline at most (four characters in a short one). Marking every difference would underline most of both.
  */
 export function distinctivePairParts(
   left: string,

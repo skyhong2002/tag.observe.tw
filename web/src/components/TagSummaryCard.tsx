@@ -57,7 +57,7 @@ export default function TagSummaryCard({
         </div>
       )}
       <Link href={href} className={`${primaryAction} ml-auto`}>
-        看 #{tag} 的趨勢 →
+        看關鍵字趨勢 →
       </Link>
     </section>
   );
