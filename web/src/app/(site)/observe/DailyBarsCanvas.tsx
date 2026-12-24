@@ -40,7 +40,7 @@ export default function DailyBarsCanvas({
     const chart = echarts.init(ref.current);
     const ink = dark ? '#a1a1aa' : '#71717a',
       grid = dark ? '#27272a' : '#f4f4f5',
-      bar = dark ? '#fb923c' : '#c2410c';
+      bar = dark ? '#a1a1aa' : '#52525b';
     const last = days.length - 1;
     chart.setOption({
       animation: false,

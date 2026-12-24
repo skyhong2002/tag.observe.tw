@@ -735,10 +735,7 @@ export function publicData(data) {
     if (resource === 'events') {
       if (!id) {
         const base = get('events?limit=30');
-        // The recording predates threadTags; the same threads were recorded with their keywords elsewhere.
-        const tagsOf = new Map([...data.values()].flatMap((d) => d?.threads ?? []).map((t) => [String(t.id), t.majorTags]));
-        const events = base.events.slice(0, limit).map((e) => ({ ...e, threadTags: tagsOf.get(e.relatedEventPk) ?? null }));
-        return { ...base, events };
+        return { ...base, events: base.events.slice(0, limit) };
       }
       if (id === 'threads' && /^\d+$/.test(part)) {
         const thread =

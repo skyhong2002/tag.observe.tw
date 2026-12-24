@@ -73,6 +73,11 @@ const data = new Map(
     .map(([key]) => [decodeURIComponent(key), JSON.parse(readFileSync(fileOf(key)))]),
 );
 for (const [key, meta] of Object.entries(index)) if (!meta.type.includes('json')) data.set(decodeURIComponent(key), null);
+// Recorded before the API named events by their thread: the same threads were recorded with their keywords elsewhere.
+const threadTags = new Map([...data.values()].flatMap((d) => d?.threads ?? []).map((t) => [String(t.id), t.majorTags]));
+for (const [key, body] of data)
+  if (key.startsWith('/api/v1/events?')) for (const e of body?.events ?? []) e.threadTags = threadTags.get(e.relatedEventPk) ?? null;
+  else if (key.endsWith('/related')) for (const e of body?.events ?? []) e.majorTags ??= threadTags.get(String(e.id)) ?? e.sharedTags;
 const catalog = publicData(data);
 let accounts = accountData(data, reader, catalog, state);
 function emptied(value, key) {
