@@ -487,7 +487,9 @@ tr:has(.row-details[aria-expanded="true"]) .row-extra { display: block; }
   .news-row .news-headline { padding-block: .625rem; margin-block: -.625rem; }
   /* A title standing on its own above a printed URL: a full tap height, upwards, clear of the URL. */
   .news-title { display: block; padding-block: .75rem .25rem; margin-top: -.5rem; }
-  .news-row .news-tags a { max-width: 100%; }
+  /* The room between tags belongs to them, so a short tag is wide enough to tap without a wider gap after it. */
+  .news-row .news-tags { margin-inline: -.35rem; column-gap: 0; }
+  .news-row .news-tags a { max-width: 100%; padding-inline: .35rem; }
   .news-row :is(.source-link, .news-meta a, .news-tags a, .news-credits a, .news-headline):focus-visible {
     outline-offset: -.375rem;
     text-decoration: underline;

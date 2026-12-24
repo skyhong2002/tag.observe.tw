@@ -261,7 +261,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
       {ranking?.snapshot.available && (
         <div id="ranking-table" className="scroll-mt-20 space-y-1">
           <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
-            符合條件 {count(ranking.matchedCount ?? ranking.entries.length)} 個關鍵字 ，名次是在這些關鍵字裡依
+            符合條件 {count(ranking.matchedCount ?? ranking.entries.length)} 個關鍵字，名次是在這些關鍵字裡依
             {emerging ? '升溫量' : ranking.order === 'score' ? '分數' : '爆發力'}排的
             {missing.length > 0 && `；第 ${missing.join('、')} 名這次沒有收到資料，所以跳號`}
             {emerging && !!ranking.unknownGrowthCount && ` · ${count(ranking.unknownGrowthCount)} 個因缺少過往資料，暫不列入升溫榜`}
@@ -498,8 +498,8 @@ function RankingCards({
   return (
     <div className="overflow-hidden rounded-xl border border-zinc-300 bg-white sm:hidden dark:border-zinc-800 dark:bg-zinc-900">
       <p className="flex justify-between border-b border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
-        <span>名次・關鍵字（分數・篇數・媒體家數）</span>
-        <span>{emerging ? '升溫量' : '爆發力'}・24 小時變動</span>
+        <span>關鍵字（分數・篇數・家數）</span>
+        <span>{emerging ? '升溫量' : '爆發力'}・變動</span>
       </p>
       <ol className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {rows.map((e) => {

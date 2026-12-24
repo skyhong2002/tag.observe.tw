@@ -18,7 +18,8 @@ export default function RowScrollHint({ children, className = '' }: { children: 
       const active = row.querySelector<HTMLElement>('[aria-current]');
       if (active && row.scrollWidth > row.clientWidth) {
         const offset = active.getBoundingClientRect().left - row.getBoundingClientRect().left;
-        if (offset + active.offsetWidth > row.clientWidth - 32 || offset < 0)
+        // 56 px: what the arrow and its fade cover.
+        if (offset + active.offsetWidth > row.clientWidth - 56 || offset < 0)
           row.scrollLeft += offset - (row.clientWidth - active.offsetWidth) / 2;
       }
       update();
@@ -37,7 +38,7 @@ export default function RowScrollHint({ children, className = '' }: { children: 
       {children}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 -right-3 flex items-center bg-linear-to-l from-background from-40% pl-5 pb-1 text-base font-semibold text-brand-700 transition-opacity sm:hidden dark:text-brand-400 ${more ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-y-0 -right-4 flex items-center bg-linear-to-l from-background from-60% pr-3 pl-6 pb-1 text-base font-semibold text-brand-700 transition-opacity sm:hidden dark:text-brand-400 ${more ? 'opacity-100' : 'opacity-0'}`}
       >
         →
       </span>

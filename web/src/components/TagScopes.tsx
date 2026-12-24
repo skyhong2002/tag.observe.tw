@@ -45,12 +45,7 @@ function Scope({
       <p className="mt-1 text-2xl font-semibold leading-tight tabular-nums">{rank ? `第 ${rank} 名` : '未入榜'}</p>
       <p className={`mt-1 text-xs leading-5 tabular-nums ${muted}`}>
         依分數{score !== null && ` ${score.toFixed(1)}`}
-        {count !== null && (
-          <>
-            {' · '}
-            <span className="whitespace-nowrap">24 小時 {count.toLocaleString('zh-TW')} 篇</span>
-          </>
-        )}
+        {count !== null && <span className="block whitespace-nowrap">24 小時 {count.toLocaleString('zh-TW')} 篇</span>}
       </p>
       {extra}
       <p className={`text-xs leading-5 tabular-nums ${muted}`}>{taipeiHour(hour)} 時段</p>
