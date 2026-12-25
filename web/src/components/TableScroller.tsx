@@ -96,9 +96,13 @@ export default function TableScroller({
     const phone = window.matchMedia('(width < 40rem)');
     if (!measured.current) {
       measured.current = true;
-      const below = location.hash ? document.getElementById(location.hash.slice(1)) : null;
-      const top = below?.getBoundingClientRect().top ?? -1;
-      if (below && table.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING && top >= 0 && top < 160) anchor.current = below;
+      const below = phone.matches && location.hash ? document.getElementById(location.hash.slice(1)) : null;
+      if (below && table.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING) {
+        // Where the browser puts it: under the sticky header, by both of these.
+        const px = (value: string) => Number.parseFloat(value) || 0;
+        const rest = px(getComputedStyle(document.documentElement).scrollPaddingTop) + px(getComputedStyle(below).scrollMarginTop);
+        if (Math.abs(below.getBoundingClientRect().top - rest) <= 40) anchor.current = below;
+      }
     }
     // Enhance only after hydration. Without script, the complete scrolling table remains available.
     const sync = () => {
@@ -141,6 +145,7 @@ export default function TableScroller({
           if (row.cells.length === next.length) seen++;
           row.toggleAttribute('data-waiting', fold && seen > phoneRows);
         }
+        if (!fold) anchor.current = null;
         setWaiting(fold ? total - phoneRows : 0);
       }
       setColumns(next);
