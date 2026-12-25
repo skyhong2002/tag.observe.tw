@@ -82,6 +82,9 @@ export default function TableScroller({
 }) {
   const ref = useRef<HTMLElement>(null);
   const more = useRef<HTMLButtonElement>(null);
+  const measured = useRef(false);
+  /** What the page was opened at, when that is below this table. */
+  const anchor = useRef<HTMLElement | null>(null);
   const [columns, setColumns] = useState<Column[]>([]);
   const [waiting, setWaiting] = useState(0);
   const [open, setOpen] = useState(() => openedTables.has(label));
@@ -91,6 +94,12 @@ export default function TableScroller({
     const head = table?.tHead;
     if (!compact || !table || !head) return;
     const phone = window.matchMedia('(width < 40rem)');
+    if (!measured.current) {
+      measured.current = true;
+      const below = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+      const top = below?.getBoundingClientRect().top ?? -1;
+      if (below && table.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING && top >= 0 && top < 160) anchor.current = below;
+    }
     // Enhance only after hydration. Without script, the complete scrolling table remains available.
     const sync = () => {
       if (!phone.matches) {
@@ -153,12 +162,13 @@ export default function TableScroller({
     };
   }, [compact, phoneRows]);
   const pressed = useRef(false);
-  // The table shrinks as it folds: an address that points below it (/writing/#articles) still opens there.
+  // The table shrinks as it folds the first time: a page opened at an address below it (/writing/#articles)
+  // stays there. Someone who has scrolled on, or folds it again later by a filter, is left where they are.
   const folds = waiting > 0 && !open;
   useLayoutEffect(() => {
-    if (!folds || pressed.current || !location.hash || !ref.current) return;
-    const target = document.getElementById(location.hash.slice(1));
-    if (target && ref.current.compareDocumentPosition(target) === Node.DOCUMENT_POSITION_FOLLOWING) target.scrollIntoView();
+    if (!folds) return;
+    if (!pressed.current) anchor.current?.scrollIntoView();
+    anchor.current = null;
   }, [folds]);
   const toggleRows = () => {
     if (open) openedTables.delete(label);
@@ -262,7 +272,7 @@ export default function TableScroller({
       {active >= 0 && (
         <div className="flex items-center gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-3 py-1.5 text-sm dark:border-zinc-800">
           <label className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="shrink-0">排序</span>
+            <span className="shrink-0 max-[22rem]:sr-only">排序</span>
             <select
               className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-(--table-bg) px-2 text-base dark:border-zinc-700"
               value={active}

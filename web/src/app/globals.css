@@ -81,10 +81,6 @@ input[type="search"]::-webkit-search-cancel-button {
   .rows-waiting.compact-table tr[data-waiting] { display: none; }
 }
 
-/* iOS zooms the page when a control under 16px takes the focus. */
-@media (width < 40rem) {
-  select, textarea, input:not([type="hidden"],[type="radio"],[type="checkbox"],[type="range"],[type="file"]) { font-size: 1rem; }
-}
 
 /* Facts in a row, a dot between them. The dot sits in the gap before each item and is clipped at the
    start of a line, so a wrapped row never leaves one hanging. */
@@ -109,6 +105,13 @@ select:not([multiple]):not([size]) {
   background-position: right 0.875rem center;
   background-size: 1rem 1rem;
   padding-right: 2.5rem;
+}
+
+/* iOS zooms the page when a control under 16px takes the focus. */
+@media (width < 40rem) {
+  select, textarea, input:not([type="hidden"],[type="radio"],[type="checkbox"],[type="range"],[type="file"]) { font-size: 1rem; }
+  /* The larger text takes its room from around the chevron. */
+  select:not([multiple]):not([size]) { padding-right: 1.875rem; background-position: right .5rem center; }
 }
 
 /* Data tables: see lib/table-styles.ts. Colour tokens follow the frame's tone.
