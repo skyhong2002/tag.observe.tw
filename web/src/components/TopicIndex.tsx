@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { filterChipClass } from '@/components/FilterChips';
+import FoldToggle, { FoldLabel } from '@/components/FoldToggle';
 import FormSuggestInput from '@/components/FormSuggestInput';
 import LoadFailure from '@/components/LoadFailure';
 import MediaIcon from '@/components/MediaIcon';
@@ -9,7 +10,7 @@ import { TopicMethod } from '@/components/MethodNotes';
 import NewsList from '@/components/NewsList';
 import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
-import TopicCard, { kindNoun, topicHref, topicMediaHref } from '@/components/TopicCard';
+import TopicCard, { foldedTopics, kindNoun, topicHref, topicMediaHref } from '@/components/TopicCard';
 import TopicCheckStatus from '@/components/TopicCheckStatus';
 import { secondaryAction } from '@/lib/action-styles';
 import { count } from '@/lib/numbers';
@@ -65,6 +66,7 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
   ).filter((t) => ofKind(t, kind) && t.status !== 'ended');
   // The API sends the feed most recently updated first.
   const groups = groupByUpdate(feed, new Date());
+  const folded = foldedTopics(groups.flatMap((g) => g.items));
   const tagHref = (t: string) => `${base}?${new URLSearchParams({ tag: t })}`;
   return (
     <div className="space-y-5">
@@ -94,10 +96,15 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
           {tag || q ? (
             <SearchResults kind={kind} found={found} tag={tag} q={q} />
           ) : (
-            <>
+            <div className="fold space-y-6">
+              {folded.size > 0 && <FoldToggle id="more-topics" label={`顯示其餘 ${folded.size} 個${noun}`} />}
               {groups.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">目前沒有最近更新的{noun}。</p>}
               {groups.map((g) => (
-                <section key={g.key} aria-labelledby={`group-${g.key}`}>
+                <section
+                  key={g.key}
+                  aria-labelledby={`group-${g.key}`}
+                  className={g.items.every((t) => folded.has(t.id)) ? 'fold-rest' : undefined}
+                >
                   <h2
                     id={`group-${g.key}`}
                     className="flex items-baseline gap-2 border-b border-zinc-300 pb-1 font-semibold dark:border-zinc-800"
@@ -115,12 +122,14 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
                         showMedia
                         kind={kind}
                         href={topicHref(t.media, t.id, kind)}
+                        folded={folded.has(t.id)}
                       />
                     ))}
                   </NewsList>
                 </section>
               ))}
-            </>
+              {folded.size > 0 && <FoldLabel id="more-topics" rest={folded.size} unit={`個${noun}`} />}
+            </div>
           )}
         </div>
       </div>

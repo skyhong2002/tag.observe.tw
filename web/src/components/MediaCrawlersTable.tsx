@@ -197,7 +197,7 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
             ))}
         </section>
       </PhoneDisclosure>
-      <TableScroller compact={[2, 1, 4]} card label="收錄狀況表格，可左右捲動">
+      <TableScroller compact={[2, 1, 4]} phoneRows={30} unit="家" card label="收錄狀況表格，可左右捲動">
         <table className="w-full whitespace-nowrap text-left text-xs xl:[&_td]:px-1.5 xl:[&_th]:px-1.5">
           <thead className="bg-zinc-50 text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
             <tr>

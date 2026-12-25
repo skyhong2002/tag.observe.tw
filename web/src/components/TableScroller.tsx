@@ -32,6 +32,11 @@ export function RowDetails({ name, always = false }: { name: string; always?: bo
   );
 }
 
+/** Tables opened since the page was loaded, by label: coming back finds them as they were left. */
+const openedTables = new Set<string>();
+/** Fewer waiting rows than this are not worth a button. */
+const WORTH_FOLDING = 10;
+
 type Column = { label: string; sort: string | null; trigger: HTMLElement | null };
 
 /**
@@ -54,6 +59,8 @@ export default function TableScroller({
   footer,
   startAtEnd = false,
   compact,
+  phoneRows,
+  unit = '列',
 }: {
   children: ReactNode;
   card?: boolean;
@@ -67,9 +74,17 @@ export default function TableScroller({
    * and optional RowDetails; a rank column before it stays a wide-screen one.
    * The sorted cell is always visible. */
   compact?: number[];
+  /** With `compact`, for a long table without pages: phones show this many rows and open the rest on request.
+   * Sorting and filtering choose among all of them, since every row stays in the table. */
+  phoneRows?: number;
+  /** What a row is, for the button: 家, 個. */
+  unit?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
   const [columns, setColumns] = useState<Column[]>([]);
+  const [waiting, setWaiting] = useState(0);
+  const [open, setOpen] = useState(() => openedTables.has(label));
   const active = columns.findIndex((col) => col.sort === 'ascending' || col.sort === 'descending');
   useLayoutEffect(() => {
     const table = ref.current?.querySelector('table');
@@ -80,6 +95,7 @@ export default function TableScroller({
     const sync = () => {
       if (!phone.matches) {
         setColumns((current) => (current.length ? [] : current));
+        setWaiting(0);
         return;
       }
       const next = leafHeaders(head).map((th) => ({
@@ -106,6 +122,18 @@ export default function TableScroller({
           }
         }
       }
+      if (phoneRows) {
+        // A row that spans the table belongs to the one above it and waits with it.
+        const rows = [...table.tBodies].flatMap((body) => [...body.rows]);
+        const total = rows.filter((row) => row.cells.length === next.length).length;
+        const fold = total >= phoneRows + WORTH_FOLDING;
+        let seen = 0;
+        for (const row of rows) {
+          if (row.cells.length === next.length) seen++;
+          row.toggleAttribute('data-waiting', fold && seen > phoneRows);
+        }
+        setWaiting(fold ? total - phoneRows : 0);
+      }
       setColumns(next);
     };
     sync();
@@ -123,7 +151,27 @@ export default function TableScroller({
       phone.removeEventListener('change', sync);
       changes.disconnect();
     };
-  }, [compact]);
+  }, [compact, phoneRows]);
+  const pressed = useRef(false);
+  const toggleRows = () => {
+    if (open) openedTables.delete(label);
+    else openedTables.add(label);
+    pressed.current = true;
+    setOpen(!open);
+  };
+  useLayoutEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    if (!open) {
+      more.current?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    // Reading goes on at the first row that was waiting, not after the last one.
+    const first = ref.current?.querySelector<HTMLElement>('tr[data-waiting]');
+    if (!first) return;
+    first.tabIndex = -1;
+    first.focus({ preventScroll: true });
+  }, [open]);
   const [scroll, setScroll] = useState<ScrollX>();
   useEffect(() => {
     const el = ref.current;
@@ -199,17 +247,17 @@ export default function TableScroller({
       head.style.transform = '';
     };
   }, []);
-  const more = scroll === 'start' || scroll === 'middle';
+  const hiddenRight = scroll === 'start' || scroll === 'middle';
   return (
     <div
-      className={`table-frame relative ${active >= 0 ? 'compact-table' : ''} ${card ? 'table-card overflow-hidden rounded-xl border border-zinc-300 bg-white dark:border-zinc-800 dark:bg-zinc-900' : ''} ${className}`}
+      className={`table-frame relative ${active >= 0 ? 'compact-table' : ''} ${waiting && !open ? 'rows-waiting' : ''} ${card ? 'table-card overflow-hidden rounded-xl border border-zinc-300 bg-white dark:border-zinc-800 dark:bg-zinc-900' : ''} ${className}`}
     >
       {active >= 0 && (
         <div className="flex items-center gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-3 py-1.5 text-sm dark:border-zinc-800">
           <label className="flex min-w-0 flex-1 items-center gap-2">
             <span className="shrink-0">排序</span>
             <select
-              className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-(--table-bg) px-2 dark:border-zinc-700"
+              className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-(--table-bg) px-2 text-base dark:border-zinc-700"
               value={active}
               onChange={(e) => columns[Number(e.currentTarget.value)].trigger?.click()}
             >
@@ -237,7 +285,7 @@ export default function TableScroller({
           never covers a column name. Phones show it until the table is measured (almost every wide
           table overflows there); larger screens only once it is known to. The button scrolls on. */}
       <div
-        className={`${active >= 0 ? 'hidden' : more || scroll === 'end' ? 'flex' : scroll === undefined ? 'flex sm:hidden' : 'hidden'} min-h-9 items-center pointer-coarse:min-h-12 justify-end gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-2 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400`}
+        className={`${active >= 0 ? 'hidden' : hiddenRight || scroll === 'end' ? 'flex' : scroll === undefined ? 'flex sm:hidden' : 'hidden'} min-h-9 items-center pointer-coarse:min-h-12 justify-end gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-2 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400`}
       >
         {(scroll === 'middle' || scroll === 'end') && (
           <button type="button" className={`${quietAction} mr-auto`} onClick={() => ref.current?.scrollTo({ left: 0, behavior: 'smooth' })}>
@@ -245,7 +293,7 @@ export default function TableScroller({
           </button>
         )}
         <span className="sm:hidden">左右滑動查看各欄</span>
-        <span className="hidden sm:inline">{more ? '右側還有欄位' : '已到最後一欄'}</span>
+        <span className="hidden sm:inline">{hiddenRight ? '右側還有欄位' : '已到最後一欄'}</span>
         {scroll !== 'end' && (
           <button
             type="button"
@@ -274,8 +322,19 @@ export default function TableScroller({
       </section>
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 right-0 w-4 bg-linear-to-l from-(--table-bg) transition-opacity ${more ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-y-0 right-0 w-4 bg-linear-to-l from-(--table-bg) transition-opacity ${hiddenRight ? 'opacity-100' : 'opacity-0'}`}
       />
+      {waiting > 0 && (
+        <button
+          ref={more}
+          type="button"
+          aria-expanded={open}
+          onClick={toggleRows}
+          className={`${quietAction} w-full justify-center border-t border-zinc-200 sm:hidden dark:border-zinc-800`}
+        >
+          {open ? `只顯示前 ${phoneRows} ${unit} ▴` : `展開其餘 ${waiting} ${unit} ▾`}
+        </button>
+      )}
       {footer}
     </div>
   );

@@ -89,7 +89,7 @@ export default function TrafficCollectionTable({ rows }: { rows: CollectionRow[]
         className="min-h-11 w-full rounded-lg border border-zinc-300 bg-transparent px-3 text-sm dark:border-zinc-700"
         wrapperClassName="w-full sm:w-72"
       />
-      <TableScroller compact={[1, 2]} card label="流量資料抓取狀態表格，可左右捲動">
+      <TableScroller compact={[1, 2]} phoneRows={30} unit="家" card label="流量資料抓取狀態表格，可左右捲動">
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="text-xs text-zinc-600 dark:text-zinc-400">
             <tr>

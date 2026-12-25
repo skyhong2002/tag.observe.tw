@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Breadcrumb from '@/components/Breadcrumb';
+import FoldToggle, { FoldLabel } from '@/components/FoldToggle';
 import MediaIcon from '@/components/MediaIcon';
 import MethodLink from '@/components/MethodLink';
 import NewsList from '@/components/NewsList';
 import SourceLink from '@/components/SourceLink';
-import TopicCard, { kindNoun } from '@/components/TopicCard';
+import TopicCard, { foldedTopics, kindNoun } from '@/components/TopicCard';
 import TopicCheckStatus from '@/components/TopicCheckStatus';
 import { count as total } from '@/lib/numbers';
 import { fetchTopicMedia, kindCount, type MediaTopic, ofKind, type TopicKind } from '@/lib/pages';
@@ -46,6 +47,7 @@ export default async function TopicMediaView({ media, kind }: { media: string; k
   const covered = all.filter((t) => t.coverage).length;
   const count = kindCount(data, kind);
   const base = kind === 'feature' ? '/feature/' : '/topic/';
+  const folded = foldedTopics(sections.flatMap((s) => s.items));
   const card = (t: MediaTopic) => (
     <TopicCard
       key={t.id}
@@ -53,6 +55,7 @@ export default async function TopicMediaView({ media, kind }: { media: string; k
       media={data.media}
       mediaTitle={data.title}
       kind={kind}
+      folded={folded.has(t.id)}
       nested={
         t.children?.length ? (
           <ul className="mt-1 divide-y divide-zinc-100 border-l-2 border-zinc-200 pl-3 dark:divide-zinc-800 dark:border-zinc-800">
@@ -94,18 +97,26 @@ export default async function TopicMediaView({ media, kind }: { media: string; k
           <span className="text-zinc-600 dark:text-zinc-400"> · {covered} 個對應到站內標籤</span>
         </p>
       </div>
-      {sections.map((s) => (
-        <section key={s.key} aria-labelledby={`${s.key}-heading`}>
-          <h2
-            id={`${s.key}-heading`}
-            className="flex items-baseline gap-2 border-b border-zinc-300 pb-1 font-semibold dark:border-zinc-800"
+      <div className="fold space-y-5">
+        {folded.size > 0 && <FoldToggle id="more-topics" label={`顯示其餘 ${folded.size} 個${noun}`} />}
+        {sections.map((s) => (
+          <section
+            key={s.key}
+            aria-labelledby={`${s.key}-heading`}
+            className={s.items.every((t) => folded.has(t.id)) ? 'fold-rest' : undefined}
           >
-            {s.label}
-            <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{s.items.length} 個</span>
-          </h2>
-          <NewsList>{s.items.map(card)}</NewsList>
-        </section>
-      ))}
+            <h2
+              id={`${s.key}-heading`}
+              className="flex items-baseline gap-2 border-b border-zinc-300 pb-1 font-semibold dark:border-zinc-800"
+            >
+              {s.label}
+              <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{s.items.length} 個</span>
+            </h2>
+            <NewsList>{s.items.map(card)}</NewsList>
+          </section>
+        ))}
+        {folded.size > 0 && <FoldLabel id="more-topics" rest={folded.size} unit={`個${noun}`} />}
+      </div>
       {topics.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">這家媒體目前沒有抓到{noun}。</p>}
     </div>
   );

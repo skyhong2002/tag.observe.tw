@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useId } from 'react';
 import ArticleThumbnail from '@/components/ArticleThumbnail';
 import FilterChips from '@/components/FilterChips';
+import FoldToggle, { FoldLabel } from '@/components/FoldToggle';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaIcon from '@/components/MediaIcon';
 import NewsList from '@/components/NewsList';
@@ -281,7 +282,7 @@ export function ArticleList({
   const folded = new Set(phoneRows && page.articles.length > phoneRows ? page.articles.slice(phoneRows).map((a) => a.id) : []);
   return (
     <div className="fold space-y-4">
-      {folded.size > 0 && <input type="checkbox" id={fold} className="peer sr-only sm:hidden" aria-label={`顯示其餘 ${folded.size} 篇`} />}
+      {folded.size > 0 && <FoldToggle id={fold} label={`顯示其餘 ${folded.size} 篇`} />}
       {sectionByTime(page.articles, byHour).map((s) => (
         <section key={s.key} aria-label={s.label} className={s.items.every((a) => folded.has(a.id)) ? 'fold-rest' : undefined}>
           <h2 className="sticky top-14 z-10 flex items-center gap-2 bg-zinc-50/95 py-1.5 text-xs font-medium text-zinc-600 backdrop-blur dark:bg-zinc-950/95 dark:text-zinc-400">
@@ -295,15 +296,7 @@ export function ArticleList({
           </NewsList>
         </section>
       ))}
-      {folded.size > 0 && (
-        <label
-          htmlFor={fold}
-          className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-lg text-sm font-medium text-brand-800 peer-checked:[&>.more]:hidden peer-not-checked:[&>.less]:hidden peer-focus-visible:outline-2 sm:hidden dark:text-brand-300"
-        >
-          <span className="more">再看 {folded.size} 篇 ▾</span>
-          <span className="less">收合 ▴</span>
-        </label>
-      )}
+      {folded.size > 0 && <FoldLabel id={fold} rest={folded.size} unit="篇" />}
     </div>
   );
 }

@@ -382,7 +382,7 @@ export default async function MediaStatsPage({
           <p>目前條件：{chosen.join('、') || '不限'}。各組篩選要同時符合，拿掉其中一個就可能找到。</p>
         </EmptyState>
       ) : (
-        <TableScroller compact={[2, 1, 3, 5]} card label="媒體收錄概況表格，可左右捲動">
+        <TableScroller compact={[2, 1, 3, 5]} phoneRows={30} unit="家" card label="媒體收錄概況表格，可左右捲動">
           <table className="w-full min-w-[60rem] text-sm">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
               <tr>

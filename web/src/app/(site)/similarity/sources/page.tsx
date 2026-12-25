@@ -136,7 +136,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
             </span>
             <span>統計更新 {taipei(data.generatedAt)}</span>
           </p>
-          <TableScroller compact={[1, 2, 3]} card label="來源排行，可左右捲動">
+          <TableScroller compact={[1, 2, 3]} phoneRows={30} unit="家" card label="來源排行，可左右捲動">
             <table className="w-full whitespace-nowrap text-left text-sm">
               <thead className="bg-zinc-50 text-xs text-zinc-600 dark:text-zinc-400 dark:bg-zinc-900">
                 <tr>

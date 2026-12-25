@@ -81,7 +81,8 @@ export default function SiteHeader({ mastheadId }: { mastheadId?: string } = {})
       >
         <div className={`mx-auto flex max-w-[88rem] items-center gap-2 px-4 py-2 lg:gap-3 ${fullSearch ? 'max-lg:flex-wrap' : ''}`}>
           <HomeLink searchOpen={searchOpen} revealed={revealed} />
-          <div className="order-3 lg:order-none">
+          {/* On a phone the open search has the whole row; its close button brings the rest back. */}
+          <div className={`order-3 lg:order-none ${searchOpen ? 'max-sm:hidden' : ''}`}>
             <SiteNavigation />
           </div>
           <div
@@ -113,7 +114,7 @@ export default function SiteHeader({ mastheadId }: { mastheadId?: string } = {})
               </Suspense>
             </div>
           </div>
-          <div className={`flex shrink-0 items-center gap-1 ${fullSearch ? 'max-lg:ml-auto' : ''}`}>
+          <div className={`flex shrink-0 items-center gap-1 ${fullSearch ? 'max-lg:ml-auto' : ''} ${searchOpen ? 'max-sm:hidden' : ''}`}>
             <ThemeToggle />
             <AccountMenu />
           </div>

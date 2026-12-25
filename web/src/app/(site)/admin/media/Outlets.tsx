@@ -231,7 +231,7 @@ export function Outlets() {
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         顯示 {shown.length} / {rows.length} 家。點名稱打開這家媒體的設定。
       </p>
-      <TableScroller compact={[3, 2, 4]} card label="所有媒體，可左右捲動">
+      <TableScroller compact={[3, 2, 4]} phoneRows={30} unit="家" card label="所有媒體，可左右捲動">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">
             <tr className="bg-(--table-head-bg)">

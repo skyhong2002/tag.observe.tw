@@ -139,7 +139,7 @@ function CoverageTable({ rows, params, sort: rawSort, dir: rawDir }: { rows: Cov
           </ul>
         </details>
       </div>
-      <TableScroller compact={[1, 2, 3]} card label="各媒體擷取狀態表格，可左右捲動">
+      <TableScroller compact={[1, 2, 3]} phoneRows={30} unit="家" card label="各媒體擷取狀態表格，可左右捲動">
         <table className="w-full min-w-[48rem] text-sm">
           <thead className="bg-zinc-50 text-left text-xs text-zinc-600 dark:text-zinc-400 dark:bg-zinc-950">
             <tr>

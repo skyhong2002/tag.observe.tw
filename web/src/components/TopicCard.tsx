@@ -13,6 +13,12 @@ import { updatedAtOf } from '@/lib/topic-update.mts';
 
 // Story dates can be years old, so with the year and without the time.
 
+/** Topics a phone shows before 再看 N 個. */
+export const PHONE_TOPICS = 20;
+/** The ones past them, or none when only a few would wait. */
+export const foldedTopics = <T extends { id: string }>(topics: readonly T[]) =>
+  new Set(topics.length > PHONE_TOPICS + 5 ? topics.slice(PHONE_TOPICS).map((t) => t.id) : []);
+
 export const kindNoun = (kind: TopicKind) => (kind === 'feature' ? '專題' : '議題');
 /** The outlet's 議題 or 專題 page. */
 export const topicMediaHref = (media: string, kind: TopicKind = 'topic') =>
@@ -32,6 +38,7 @@ export default function TopicCard({
   href,
   kind = 'topic',
   nested,
+  folded = false,
 }: {
   topic: Topic & { coverage?: TopicCoverage | null };
   media: string;
@@ -41,6 +48,8 @@ export default function TopicCard({
   kind?: TopicKind;
   /** Child topics, indented under this one. */
   nested?: ReactNode;
+  /** Past the first few of a long list: phones open it on request (FoldToggle). */
+  folded?: boolean;
 }) {
   const image = isAllowedImage(topic.image) ? topic.image : null;
   const noun = kindNoun(kind);
@@ -55,7 +64,7 @@ export default function TopicCard({
   return (
     <li
       id={`topic-${topic.id}`}
-      className="flex max-sm:grid max-sm:grid-cols-[5rem_minmax(0,1fr)] scroll-mt-20 gap-3 py-3 target:-mx-3 target:rounded-lg target:bg-brand-50 target:px-3 dark:target:bg-brand-950/40"
+      className={`${folded ? 'fold-rest ' : ''}flex max-sm:grid max-sm:grid-cols-[5rem_minmax(0,1fr)] scroll-mt-20 gap-3 py-3 target:-mx-3 target:rounded-lg target:bg-brand-50 target:px-3 dark:target:bg-brand-950/40`}
     >
       <TopicCover src={image} href={detailHref} />
       <div className="flex min-w-0 flex-1 flex-col gap-1 max-sm:contents">

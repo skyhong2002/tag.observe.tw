@@ -378,10 +378,8 @@
    when there are no terms to show. */
 .mastheadCloudFrame:has(.cloudUnavailable) { aspect-ratio: auto; }
 .mastheadCloudFrame:has(.cloudUnavailable) .mastheadCloudCentre { position: static; transform: none; }
+/* Not the outlet tiles: a dense index keeps its 26px marks 32px apart (docs/cross-site-consistency.md). */
 @media (pointer: coarse) {
-  .campOutletGroup ul { grid-template-columns: repeat(auto-fill, 44px); }
-  .campOutletLink { width: 44px; height: 44px; }
-  .campOutletsCollapsed .campOutletGroup ul { max-height: 94px; }
   .gapGroup li > a, .pairNames > a, .topicBody h3 > a, .mastheadCloudLink { min-height: 44px; min-width: 44px; }
   .mastheadCloudLink { margin-block: -10px; }
 }

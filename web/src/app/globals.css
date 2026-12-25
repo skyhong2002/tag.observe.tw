@@ -74,9 +74,16 @@ input[type="search"]::-webkit-search-cancel-button {
   .news-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Phones: rows past the first few of a long list wait behind its own button. */
+/* Phones: rows past the first few of a long list wait behind its own button. Without script a link to
+   one of them still shows it. Paper has them all. */
+@media screen and (width < 40rem) {
+  .fold:not(:has(> input:checked)) .fold-rest:not(:target, :has(:target)) { display: none; }
+  .rows-waiting.compact-table tr[data-waiting] { display: none; }
+}
+
+/* iOS zooms the page when a control under 16px takes the focus. */
 @media (width < 40rem) {
-  .fold:not(:has(> input:checked)) .fold-rest { display: none; }
+  select, textarea, input:not([type="hidden"],[type="radio"],[type="checkbox"],[type="range"],[type="file"]) { font-size: 1rem; }
 }
 
 /* Facts in a row, a dot between them. The dot sits in the gap before each item and is clipped at the

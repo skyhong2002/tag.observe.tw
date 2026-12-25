@@ -81,7 +81,7 @@ export default function OutletTable({
     </th>
   );
   return (
-    <TableScroller compact={[1, 2, 3]} card label={`${caption}，可左右捲動`}>
+    <TableScroller compact={[1, 2, 3]} phoneRows={30} unit="家" card label={`${caption}，可左右捲動`}>
       <table className="w-full min-w-[40rem] border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">

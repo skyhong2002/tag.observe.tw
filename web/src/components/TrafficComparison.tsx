@@ -235,7 +235,7 @@ export default function TrafficComparison({
         </span>
         {data.generatedAt && <span>統計更新 {taipei(data.generatedAt)}</span>}
       </p>
-      <TableScroller compact={[3, 5, 4]} card label="媒體流量表格，可左右捲動">
+      <TableScroller compact={[3, 5, 4]} phoneRows={30} unit="家" card label="媒體流量表格，可左右捲動">
         {/* Ten columns: slightly closer together, so all of them fit a 1440 px screen. */}
         <table className="w-full min-w-[40rem] text-sm tabular-nums sm:[&_:is(th,td)]:px-2">
           <thead className="text-xs text-zinc-600 dark:text-zinc-400">
