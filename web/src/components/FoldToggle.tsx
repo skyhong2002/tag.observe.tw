@@ -13,21 +13,29 @@ const here = () => `${location.pathname}${location.search}`;
  */
 export default function FoldToggle({ id, label }: { id: string; label: string }) {
   const box = useRef<HTMLInputElement>(null);
+  // After every render: another period or keyword is another address, while the box and its state stay.
+  useLayoutEffect(() => {
+    const input = box.current;
+    if (!input) return;
+    if (input.checked) opened.add(here());
+    else if (opened.has(here())) input.checked = true;
+  });
   useLayoutEffect(() => {
     const reveal = () => {
       const input = box.current;
-      if (!input) return;
-      if (opened.has(here())) input.checked = true;
       let name = location.hash.slice(1);
       try {
         name = decodeURIComponent(name);
       } catch {
         // A malformed address points at nothing here.
       }
-      const waiting = name && document.getElementById(name)?.closest('.fold-rest');
-      if (!waiting || input.checked || !input.parentElement?.contains(waiting)) return;
+      const target = name ? document.getElementById(name) : null;
+      const waiting = target?.closest('.fold-rest');
+      if (!waiting || !input || input.checked || !input.parentElement?.contains(waiting)) return;
       input.checked = true;
-      document.getElementById(name)?.scrollIntoView();
+      // Remembered, so Back restores the reader's own place instead of jumping here again.
+      opened.add(here());
+      target?.scrollIntoView();
     };
     reveal();
     window.addEventListener('hashchange', reveal);

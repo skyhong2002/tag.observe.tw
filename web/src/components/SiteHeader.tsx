@@ -62,13 +62,17 @@ export default function SiteHeader({ mastheadId }: { mastheadId?: string } = {})
   }, [mastheadId]);
   // On search results, put the field on its own line on phones. Elsewhere, home
   // included, it opens from the icon, so the page's own content comes first.
-  const fullSearch = isSearchPage(usePathname());
+  const pathname = usePathname();
+  const fullSearch = isSearchPage(pathname);
   const autoSearch = fullSearch && !searchOpen;
   const searchToggle = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (searchOpen) searchInput.current?.focus();
   }, [searchOpen]);
+  // The header outlives the page: a suggestion or a link that leads on ends the search and gives the row back.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A pathname change intentionally closes the search.
+  useEffect(() => setSearchOpen(false), [pathname]);
   function closeSearch() {
     setSearchOpen(false);
     searchToggle.current?.focus();

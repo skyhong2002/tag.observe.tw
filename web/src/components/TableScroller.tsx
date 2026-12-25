@@ -153,6 +153,13 @@ export default function TableScroller({
     };
   }, [compact, phoneRows]);
   const pressed = useRef(false);
+  // The table shrinks as it folds: an address that points below it (/writing/#articles) still opens there.
+  const folds = waiting > 0 && !open;
+  useLayoutEffect(() => {
+    if (!folds || pressed.current || !location.hash || !ref.current) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && ref.current.compareDocumentPosition(target) === Node.DOCUMENT_POSITION_FOLLOWING) target.scrollIntoView();
+  }, [folds]);
   const toggleRows = () => {
     if (open) openedTables.delete(label);
     else openedTables.add(label);

@@ -724,7 +724,7 @@ export default function SimilarityExplorer({
                 <select
                   value={filters.limit}
                   onChange={(event) => updateFilters({ limit: Number(event.target.value) })}
-                  className={`${inlineControl} w-28`}
+                  className={`${inlineControl} w-28 max-sm:w-32`}
                 >
                   {[10, 20, 30, 50, 100, 0].map((limit) => (
                     <option key={limit} value={limit}>
