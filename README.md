@@ -1,6 +1,6 @@
 # 新文易數 UI／UX：201 個狀態的 Before／After
 
-左邊是改版前（`97c935d6`），右邊是改版後（`4e3f6b6c`）。前後用同一份去識別的離線資料、同一時間、同一尺寸；新聞縮圖換成示意圖，記者、讀者與帳號都是假的。長頁面只取上段。★ 也內嵌在 PR 內文。
+左邊是改版前（`97c935d6`），右邊是改版後（`3b184e73`）。前後用同一份去識別的離線資料、同一時間、同一尺寸。新聞縮圖換成示意圖，記者、讀者與帳號都是假的。長頁面只取上段。★ 也內嵌在 PR 內文。
 
 ## 全站外框、非頁面介面
 
@@ -40,7 +40,7 @@
 
 ### `media-card-error`
 
-`/event/`　訪客　預覽卡：篇數、關鍵字都取不到
+`/event/`　訪客　預覽卡，篇數、關鍵字都取不到
 
 ![桌機](d/media-card-error.webp)
 ![手機](m/media-card-error.webp)
@@ -67,7 +67,7 @@
 
 ### `pwa-standalone`
 
-`/`　訪客　安裝後的獨立視窗；頁尾改成「已安裝 Web App」
+`/`　訪客　安裝後的獨立視窗，頁尾改成「已安裝 Web App」
 
 ![桌機](d/pwa-standalone.webp)
 ![手機](m/pwa-standalone.webp)
@@ -81,33 +81,33 @@
 
 ### `gateway-down` ★
 
-任何頁面　訪客　Next 沒有回應時，前門回純文字 UI temporarily unavailable
+任何頁面　訪客　網頁伺服器暫時無法回應（503）
 
 ![桌機](d/gateway-down.webp)
 ![手機](m/gateway-down.webp)
 
 ### `gateway-limited`
 
-任何頁面　訪客　超過每分鐘 1200 次，瀏覽器直接顯示英文 JSON
+任何頁面　訪客　要求過於頻繁（429）
 
 ![桌機](d/gateway-limited.webp)
 ![手機](m/gateway-limited.webp)
 
 ### `og-event` ★
 
-`/event/opengraph-image…`　訪客　分享卡：事件表
+`/event/opengraph-image…`　訪客　分享卡，事件表
 
 ![分享卡](c/og-event.webp)
 
 ### `og-eve`
 
-`/eve/4128/opengraph-image…`　訪客　分享卡：單一事件標題
+`/eve/4128/opengraph-image…`　訪客　分享卡，單一事件標題
 
 ![分享卡](c/og-eve.webp)
 
 ### `og-empty`
 
-`/event/opengraph-image…`　訪客　分享卡：API 沒資料時的空版
+`/event/opengraph-image…`　訪客　分享卡，API 沒資料時的空版
 
 ![分享卡](c/og-empty.webp)
 
@@ -115,7 +115,7 @@
 
 ### `home` ★
 
-`/`　訪客　有資料
+`/`　訪客　首頁標語、更新時間與熱門關鍵字
 
 ![桌機](d/home.webp)
 ![手機](m/home.webp)
@@ -143,7 +143,7 @@
 
 ### `home-recovery` ★
 
-`/`　訪客　各區塊取不到資料：排行、焦點事件、新聞量、議題的自動重試用完後的文字與按鈕
+`/`　訪客　首頁多個區塊讀取失敗
 
 ![桌機](d/home-recovery.webp)
 ![手機](m/home-recovery.webp)
@@ -194,7 +194,7 @@
 
 ### `event-hour-missing`
 
-`/event/?at=2020-01-01T00:00:00Z`　訪客　沒有這個小時的快照，畫面卻寫「暫時無法取得」
+`/event/?at=2020-01-01T00:00:00Z`　訪客　所選時段沒有快照
 
 ![桌機](d/event-hour-missing.webp)
 ![手機](m/event-hour-missing.webp)
@@ -215,14 +215,14 @@
 
 ### `event-error` ★
 
-`/event/`　訪客　載入錯誤：只有標題與一句話，不是 ErrorState
+`/event/`　訪客　事件表載入失敗
 
 ![桌機](d/event-error.webp)
 ![手機](m/event-error.webp)
 
 ### `eve` ★
 
-`/eve/4128/`　訪客　有資料
+`/eve/4128/`　訪客　單一事件總覽
 
 ![桌機](d/eve.webp)
 ![手機](m/eve.webp)
@@ -236,7 +236,7 @@
 
 ### `eve-evidence` ★
 
-`/eve/4128/`　訪客　「同一事件，各家新聞與 YouTube 怎麼說？」展開：子事件切換與時間線
+`/eve/4128/`　訪客　展開子事件與影片時間線
 
 ![桌機](d/eve-evidence.webp)
 ![手機](m/eve-evidence.webp)
@@ -271,7 +271,7 @@
 
 ### `eve-partial`
 
-`/eve/4128/`　訪客　報導分布與走勢缺漏，只剩快照標題
+`/eve/4128/`　訪客　部分報導分布與走勢資料缺漏
 
 ![桌機](d/eve-partial.webp)
 ![手機](m/eve-partial.webp)
@@ -308,14 +308,14 @@
 
 ### `topic` ★
 
-`/topic/`　訪客　有資料
+`/topic/`　訪客　跨媒體議題列表
 
 ![桌機](d/topic.webp)
 ![手機](m/topic.webp)
 
 ### `topic-tag` ★
 
-`/topic/?tag=<快照中的議題關鍵字>`　訪客　關鍵字篩選：各家開始時間的先後
+`/topic/?tag=<快照中的議題關鍵字>`　訪客　關鍵字篩選，各家開始時間的先後
 
 ![桌機](d/topic-tag.webp)
 ![手機](m/topic-tag.webp)
@@ -343,7 +343,7 @@
 
 ### `topic-error`
 
-`/topic/`　訪客　載入錯誤：只有一句「議題資料目前無法取得。」
+`/topic/`　訪客　載入錯誤
 
 ![桌機](d/topic-error.webp)
 ![手機](m/topic-error.webp)
@@ -357,14 +357,14 @@
 
 ### `topic-media-error`
 
-`/topic/setn/`　訪客　API 暫時失敗卻顯示 404
+`/topic/setn/`　訪客　單一媒體的議題暫時無法載入
 
 ![桌機](d/topic-media-error.webp)
 ![手機](m/topic-media-error.webp)
 
 ### `topic-story` ★
 
-`/topic/setn/3656074/`　訪客　有資料
+`/topic/setn/3656074/`　訪客　議題內的報導
 
 ![桌機](d/topic-story.webp)
 ![手機](m/topic-story.webp)
@@ -408,7 +408,7 @@
 
 ### `tag` ★
 
-`/tag/黃仁勳/`　訪客　有資料
+`/tag/黃仁勳/`　訪客　關鍵字走勢與報導
 
 ![桌機](d/tag.webp)
 ![手機](m/tag.webp)
@@ -464,14 +464,14 @@
 
 ### `tag-follow-error`
 
-`/tag/黃仁勳/`　讀者　按追蹤失敗，畫面沒有變化
+`/tag/黃仁勳/`　讀者　追蹤失敗
 
 ![桌機](d/tag-follow-error.webp)
 ![手機](m/tag-follow-error.webp)
 
 ### `tag-picture-out`
 
-`/tag/黃仁勳/picture/`　訪客　登入前只有一句話
+`/tag/黃仁勳/picture/`　訪客　登入前查看標籤配圖
 
 ![桌機](d/tag-picture-out.webp)
 ![手機](m/tag-picture-out.webp)
@@ -527,7 +527,7 @@
 
 ### `tag-relations-error`
 
-`/tag/黃仁勳/relations/`　讀者　載入失敗，只有一句話
+`/tag/黃仁勳/relations/`　讀者　關係題載入失敗
 
 ![桌機](d/tag-relations-error.webp)
 ![手機](m/tag-relations-error.webp)
@@ -541,7 +541,7 @@
 
 ### `group-error`
 
-`/group/`　訪客　API 失敗：兩個標題下面全空
+`/group/`　訪客　群組載入失敗
 
 ![桌機](d/group-error.webp)
 ![手機](m/group-error.webp)
@@ -564,7 +564,7 @@
 
 ### `ranking` ★
 
-`/ranking/`　訪客　有資料
+`/ranking/`　訪客　關鍵字排行
 
 ![桌機](d/ranking.webp)
 ![手機](m/ranking.webp)
@@ -585,7 +585,7 @@
 
 ### `ranking-growth` ★
 
-`/ranking/?order=growth&gate=broad`　訪客　正在發酵＋多家跟進，下方出現提示與「顯示此分類全部升溫關鍵字」
+`/ranking/?order=growth&gate=broad`　訪客　篩選正在發酵且有多家跟進的關鍵字
 
 ![桌機](d/ranking-growth.webp)
 ![手機](m/ranking-growth.webp)
@@ -627,7 +627,7 @@
 
 ### `ranking-new-none`
 
-`/ranking/new/?days=7&min=30`　訪客　0 個關鍵字，沒有說明也沒有下一步
+`/ranking/new/?days=7&min=30`　訪客　沒有符合條件的新關鍵字
 
 ![桌機](d/ranking-new-none.webp)
 ![手機](m/ranking-new-none.webp)
@@ -636,7 +636,7 @@
 
 ### `media` ★
 
-`/media/`　訪客　有資料
+`/media/`　訪客　媒體總覽
 
 ![桌機](d/media.webp)
 ![手機](m/media.webp)
@@ -650,21 +650,21 @@
 
 ### `media-none` ★
 
-`/media/?camp=green&scope=cn`　訪客　篩選組合沒有媒體：只剩表頭
+`/media/?camp=green&scope=cn`　訪客　沒有媒體符合篩選條件
 
 ![桌機](d/media-none.webp)
 ![手機](m/media-none.webp)
 
 ### `media-error`
 
-`/media/`　訪客　載入錯誤：只有一句「媒體統計目前無法取得。」
+`/media/`　訪客　載入錯誤
 
 ![桌機](d/media-error.webp)
 ![手機](m/media-error.webp)
 
 ### `media-outlet` ★
 
-`/media/udn/`　訪客　有資料
+`/media/udn/`　訪客　單一媒體的報導
 
 ![桌機](d/media-outlet.webp)
 ![手機](m/media-outlet.webp)
@@ -691,7 +691,7 @@
 
 ### `media-outlet-error`
 
-`/media/udn/`　訪客　載入錯誤：整頁只剩一句話
+`/media/udn/`　訪客　載入錯誤
 
 ![桌機](d/media-outlet-error.webp)
 ![手機](m/media-outlet-error.webp)
@@ -749,7 +749,7 @@
 
 ### `similarity-evidence` ★
 
-`/similarity/?view=evidence&node=udn#graph-browser`　訪客　新聞對照：篩選列與兩篇差異
+`/similarity/?view=evidence&node=udn#graph-browser`　訪客　新聞對照，篩選列與兩篇差異
 
 ![桌機](d/similarity-evidence.webp)
 ![手機](m/similarity-evidence.webp)
@@ -777,7 +777,7 @@
 
 ### `similarity-error`
 
-`/similarity/`　訪客　取不到分析資料：只有標題與「重新載入」連結
+`/similarity/`　訪客　取不到分析資料
 
 ![桌機](d/similarity-error.webp)
 ![手機](m/similarity-error.webp)
@@ -812,7 +812,7 @@
 
 ### `similarity-reposts` ★
 
-`/similarity/reposts/`　訪客　有資料
+`/similarity/reposts/`　訪客　每日轉載統計
 
 ![桌機](d/similarity-reposts.webp)
 ![手機](m/similarity-reposts.webp)
@@ -891,14 +891,14 @@
 
 ### `journalist-person` ★
 
-`/journalist/廖賢龍/`　訪客　有資料
+`/journalist/<name>/`　訪客　個別記者的報導
 
 ![桌機](d/journalist-person.webp)
 ![手機](m/journalist-person.webp)
 
 ### `journalist-person-error`
 
-`/journalist/廖賢龍/`　訪客　取不到資料：整頁只剩一句話
+`/journalist/<name>/`　訪客　取不到資料
 
 ![桌機](d/journalist-person-error.webp)
 ![手機](m/journalist-person-error.webp)
@@ -921,7 +921,7 @@
 
 ### `writing-error`
 
-`/writing/`　訪客　取不到統計，下方清單又寫「沒有符合條件的報導」
+`/writing/`　訪客　報導統計讀取失敗
 
 ![桌機](d/writing-error.webp)
 ![手機](m/writing-error.webp)
@@ -972,7 +972,7 @@
 
 ### `search-error`
 
-`/search/?q=黃仁勳`　訪客　載入錯誤：只有一句話
+`/search/?q=黃仁勳`　訪客　載入錯誤
 
 ![桌機](d/search-error.webp)
 ![手機](m/search-error.webp)
@@ -986,7 +986,7 @@
 
 ### `article-query-invalid` ★
 
-`/article/query/?from=2026-11-01&to=2026-12-31`　訪客　表單驗證：「日期範圍最多 31 天。」
+`/article/query/?from=2026-11-01&to=2026-12-31`　訪客　表單驗證，「日期範圍最多 31 天。」
 
 ![桌機](d/article-query-invalid.webp)
 ![手機](m/article-query-invalid.webp)
@@ -1014,14 +1014,14 @@
 
 ### `article-no-body` ★
 
-`/article/<id>/`　訪客　沒有正文：只有內文狀態與原站連結
+`/article/<id>/`　訪客　未取得文章內文
 
 ![桌機](d/article-no-body.webp)
 ![手機](m/article-no-body.webp)
 
 ### `article-error`
 
-`/article/103767383/`　訪客　載入錯誤：整頁只剩一句話
+`/article/103767383/`　訪客　載入錯誤
 
 ![桌機](d/article-error.webp)
 ![手機](m/article-error.webp)
@@ -1072,7 +1072,7 @@
 
 ### `my-unavailable`
 
-`/my/`　訪客　/auth/me 失敗時寫「登入功能尚未開放。」，頁首登入鈕也消失
+`/my/`　訪客　無法確認登入狀態
 
 ![桌機](d/my-unavailable.webp)
 ![手機](m/my-unavailable.webp)
@@ -1093,7 +1093,7 @@
 
 ### `my-expired` ★
 
-`/my/`　讀者　打開頁面後工作階段到期，整頁只剩英文 sign in first
+`/my/`　讀者　瀏覽中登入到期
 
 ![桌機](d/my-expired.webp)
 ![手機](m/my-expired.webp)
@@ -1121,7 +1121,7 @@
 
 ### `my-saved-stuck` ★
 
-`/my/saved/`　讀者　清單讀取失敗，永遠停在「載入中…」
+`/my/saved/`　讀者　收藏清單讀取失敗
 
 ![桌機](d/my-saved-stuck.webp)
 ![手機](m/my-saved-stuck.webp)
@@ -1170,14 +1170,14 @@
 
 ### `my-reading-error`
 
-`/my/reading/`　讀者　開啟失敗，整頁被錯誤訊息取代
+`/my/reading/`　讀者　啟用閱讀紀錄失敗
 
 ![桌機](d/my-reading-error.webp)
 ![手機](m/my-reading-error.webp)
 
 ### `my-settings` ★
 
-`/my/settings/`　讀者　設定：私人 RSS、隱藏的媒體、金鑰、回報紀錄都有資料
+`/my/settings/`　讀者　設定，私人 RSS、隱藏的媒體、金鑰、回報紀錄都有資料
 
 ![桌機](d/my-settings.webp)
 ![手機](m/my-settings.webp)
@@ -1221,14 +1221,14 @@
 
 ### `admin-out`
 
-`/admin/`　訪客　登入前：說明與登入連結
+`/admin/`　訪客　登入前，說明與登入連結
 
 ![桌機](d/admin-out.webp)
 ![手機](m/admin-out.webp)
 
 ### `admin-denied` ★
 
-`/admin/`　讀者　沒有權限：「這個頁面只開放給管理員。」
+`/admin/`　讀者　沒有權限，「這個頁面只開放給管理員。」
 
 ![桌機](d/admin-denied.webp)
 ![手機](m/admin-denied.webp)
@@ -1249,7 +1249,7 @@
 
 ### `admin-reports-error`
 
-`/admin/`　管理員　讀取失敗；切到別的狀態也一直顯示錯誤
+`/admin/`　管理員　回報清單讀取失敗後切換狀態
 
 ![桌機](d/admin-reports-error.webp)
 ![手機](m/admin-reports-error.webp)
@@ -1263,7 +1263,7 @@
 
 ### `admin-media-editor` ★
 
-`/admin/media/?media=udn&url=<文章網址>`　管理員　單一媒體：標籤、這篇文章、爬蟲、AI 規則、robots、修改紀錄
+`/admin/media/?media=udn&url=<文章網址>`　管理員　單一媒體，標籤、這篇文章、爬蟲、AI 規則、robots、修改紀錄
 
 ![桌機](d/admin-media-editor.webp)
 ![手機](m/admin-media-editor.webp)
@@ -1319,7 +1319,7 @@
 
 ### `admin-accounts-error`
 
-`/admin/accounts/`　管理員　讀取失敗卻顯示「共 0 個帳號」
+`/admin/accounts/`　管理員　帳號清單讀取失敗
 
 ![桌機](d/admin-accounts-error.webp)
 ![手機](m/admin-accounts-error.webp)
@@ -1419,7 +1419,7 @@
 
 ### `observe-opt-out` ★
 
-`/observe/opt-out/`　訪客　不計入統計；已關閉後的狀態與「恢復計入統計」
+`/observe/opt-out/`　訪客　不計入統計，已關閉後的狀態與「恢復計入統計」
 
 ![桌機](d/observe-opt-out.webp)
 ![手機](m/observe-opt-out.webp)
