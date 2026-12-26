@@ -97,3 +97,37 @@ it.each(['network', 'malformed'])('keeps optional camp %s failures recoverable w
   expect(data.events?.builtAt).toBe('2026-10-13T00:00:00Z');
   expect(await data.campShare).toBeNull();
 });
+
+it('shows chart times and related publications across the threads of a daily story', async () => {
+  const first = '2026-11-01T00:00:00Z';
+  const last = '2026-11-09T06:00:00Z';
+  const latest = '2026-11-09T05:30:00Z';
+  const thread = {
+    dayRank: 1,
+    majorTags: ['交通'],
+    firstTime: '2026-11-08T00:00:00Z',
+    lastTime: last,
+    news: [{ title: '交通措施公布', media: 'cna', image: null }],
+    coverage: { blindspot: [], latestPublishedAt: '2026-11-08T12:00:00Z' },
+  };
+  const threads = [
+    { ...thread, id: 1, folded: [2] },
+    {
+      ...thread,
+      id: 2,
+      foldedInto: 1,
+      firstTime: first,
+      lastTime: '2026-11-09T05:00:00Z',
+      coverage: { blindspot: [], latestPublishedAt: latest },
+    },
+  ];
+  vi.stubGlobal('fetch', async (url: string) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/events/threads')) return Response.json({ threads });
+    if (path.endsWith('/events')) return Response.json({ events: [{ rank: 1 }] });
+    if (path.endsWith('/media')) return Response.json({ media: {} });
+    return Response.json({ snapshot: { hourStart: last, articleCount: 100 }, entries: [] });
+  });
+  const data = await loadDemo();
+  expect(data.stories).toMatchObject([{ href: '/eve/1/', times: { first, last, latest } }]);
+});

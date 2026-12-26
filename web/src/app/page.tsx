@@ -9,7 +9,7 @@ import { EventMethod, HomeMethod, MediaCardMethod } from '@/components/MethodNot
 import Phrases from '@/components/Phrases';
 import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
-import { type MediaInfo, taipei } from '@/lib/api';
+import type { MediaInfo } from '@/lib/api';
 import { type DemoStory, loadDemo, loadHomeGraph, loadHomeJournalists, loadHomeTopics } from '@/lib/demo';
 import { eventName } from '@/lib/event-types.mts';
 import { homeRankingRows, rankingReady } from '@/lib/home-ranking.mts';
@@ -33,6 +33,7 @@ import { GapsRecovery, GraphRecovery, JournalistRecovery } from './_home/PanelRe
 import ReadersPanel from './_home/ReadersPanel';
 import RecoveryAll from './_home/RecoveryAll';
 import SectionHead from './_home/SectionHead';
+import StoryTimes from './_home/StoryTimes';
 import TopicPanel from './_home/TopicPanel';
 
 export const revalidate = 120;
@@ -73,7 +74,7 @@ function StoryMeta({ story, trail = 'h-5 w-16' }: { story: DemoStory; trail?: st
       <MediaHoverLink media={story.media} className="hover:underline">
         {story.source}
       </MediaHoverLink>
-      {story.event.firstTime && <span>· {taipei(story.event.firstTime)} 上榜</span>}
+      <StoryTimes {...story.times} />
       <Movement e={story.event} />
       <RankTrail e={story.event} className={trail} />
     </p>

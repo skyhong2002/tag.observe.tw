@@ -34,6 +34,7 @@ import { runSimilarityJob } from '../src/jobs/similarity-job.ts';
 import { archiveColdContent, touchArticleContent } from '../src/nearline/content.ts';
 import { loadEvidence } from '../src/similarity/store.ts';
 import { loadThreadCoverage } from '../src/v1/coverage.ts';
+import { feedCoverage } from '../src/v1/event-feed.ts';
 import { cachedIndexView, loadSimilarity, similarityParams } from '../src/v1/similarity.ts';
 
 const url = process.env.TEST_DB_URL;
@@ -890,6 +891,9 @@ describe.skipIf(!url)('integration (MariaDB)', () => {
         publishedAt: new Date(firstTime.getTime() - hoursAgo[i] * 3600e3),
       })),
     );
+    const [feed, empty] = await feedCoverage(db, firstTime, [[tag], ['未出現的報導']], null);
+    expect(feed).toMatchObject({ articles: 3, latestPublishedAt: '2026-10-08T16:00:00.000Z' });
+    expect(empty.latestPublishedAt).toBeNull();
     const coverage = await loadThreadCoverage(db, { majorTags: [tag], firstTime, lastTime: firstTime });
     expect(coverage.articles).toBe(3);
     expect(coverage.byOutlet.flatMap((o) => o.articles.map((a) => a.url)).sort()).toEqual([

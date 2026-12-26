@@ -41,6 +41,7 @@ export interface DemoStory {
   score: number;
   /** The event behind the story: movement, rank trail, hours on the table. */
   event: EventItem;
+  times: { first?: string | null; last?: string | null; latest?: string | null };
 }
 
 export async function mediaStats(): Promise<MediaStatRow[]> {
@@ -52,7 +53,7 @@ export async function mediaStats(): Promise<MediaStatRow[]> {
   }
 }
 
-function story(event: EventItem, media: MediaInfo): DemoStory | null {
+function story(event: EventItem, media: MediaInfo, times: DemoStory['times']): DemoStory | null {
   const news = event.news.filter((n) => n.title.trim());
   const lead = selectEventLead(news, event.major);
   if (!lead) return null;
@@ -79,6 +80,7 @@ function story(event: EventItem, media: MediaInfo): DemoStory | null {
     sampleOutlets: new Set(news.map((n) => n.media)).size,
     score: event.score,
     event,
+    times,
   };
 }
 
@@ -116,16 +118,31 @@ export async function loadDemo() {
   const unique = [...new Map((events?.events ?? []).map((e) => [e.relatedEventPk ?? `rank-${e.rank}`, e])).values()];
   // 焦點事件 follow the event table's default: today's stories by whole-day
   // weight, falling back to this hour's table before the day has any.
-  const today = day ? dayStories(day.threads).map((s, i) => dayStoryAsEvent(s, i + 1)) : [];
-  const focus = today.length > 0 ? today : unique;
-  const stories = focus
-    .slice(0, 12)
-    .map((e) => story(e, media))
-    .filter((s): s is DemoStory => s !== null);
+  const today = day ? dayStories(day.threads) : [];
+  // Times span the same threads as the daily rank. Keep outlet counts and
+  // the representative headline on the lead thread as before.
+  const stories = (
+    today.length
+      ? today.slice(0, 12).map((s, i) => {
+          const threads = [s.lead, ...s.folded];
+          return story(dayStoryAsEvent(s, i + 1), media, {
+            first: threads.map((t) => t.firstTime).sort()[0],
+            last: threads
+              .map((t) => t.lastTime)
+              .sort()
+              .at(-1),
+            latest: threads
+              .flatMap((t) => t.coverage?.latestPublishedAt ?? [])
+              .sort()
+              .at(-1),
+          });
+        })
+      : unique.slice(0, 12).map((e) => story(e, media, { first: e.firstTime, last: events?.hour, latest: e.coverage?.latestPublishedAt }))
+  ).filter((s): s is DemoStory => s !== null);
   return {
     events,
     /** How many stories 焦點事件 draws from, and over what. */
-    focus: { count: focus.length, daily: today.length > 0 },
+    focus: { count: today.length || unique.length, daily: today.length > 0 },
     ranking,
     media,
     stories,
