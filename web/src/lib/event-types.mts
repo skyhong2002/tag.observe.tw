@@ -13,6 +13,7 @@ export interface EventCoverage {
   /** Outlets that wrote about the event's major tags in the past 24h, busiest first. */
   outlets: Array<{ media: string; camp: Camp }>;
   articles: number;
+  latestPublishedAt?: string | null;
   camps: Record<Camp, number>;
   /** Blue/green split of the outlets on the story, 其他 excluded. */
   share: { blue: number; green: number } | null;

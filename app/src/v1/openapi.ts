@@ -48,6 +48,7 @@ const eventCoverage = (span: string) =>
   obj({
     outlets: arr(obj({ media: str(), camp: str('blue／green／other') }), `${span}寫過此事件主要標籤的媒體，依篇數排序`),
     articles: int('報導篇數'),
+    latestPublishedAt: nullable(time('此次統計涵蓋的相關報導中最晚的刊登時間。無報導時為 null，與代表標題的時間可能不同')),
     camps: obj({ blue: int(), green: int(), other: int() }, '各陣營媒體家數'),
     share: nullable(obj({ blue: int(), green: int() }, '藍綠之間的家數百分比（不含其他）')),
     lean: nullable(num('藍綠家數比相對於 baseline 的 log2；0 為平常比例，正偏藍、負偏綠')),
