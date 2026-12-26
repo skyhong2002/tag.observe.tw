@@ -103,7 +103,8 @@ function watch() {
     if (pending && !left) return;
     left = false;
     pending = null;
-    if (current.user || current.previousUserId) publish({ ...current, checking: true });
+    // An expired account has already dropped its credentials. Only a verified reply can restore access.
+    if (!current.expired && (current.user || current.previousUserId)) publish({ ...current, checking: true });
     void reloadSession();
   };
   window.addEventListener('blur', () => {

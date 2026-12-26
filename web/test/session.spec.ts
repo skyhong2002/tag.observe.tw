@@ -111,6 +111,23 @@ describe('session and the stores that depend on it', () => {
     expect(await session.reloadSession()).toEqual({ enabled: true, user: other });
   });
 
+  it('keeps settings unmounted after expiry until a foreground check verifies a reader', async () => {
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible' }));
+    vi.stubGlobal('window', new EventTarget());
+    const fetch = vi.fn<() => Promise<Response>>();
+    vi.stubGlobal('fetch', fetch);
+    const { session } = await load();
+    fetch.mockResolvedValueOnce(Response.json({ enabled: true, user }));
+    await session.loadSession();
+    session.onUnauthorized()();
+    fetch.mockResolvedValueOnce(new Response(null, { status: 429 }));
+    window.dispatchEvent(new Event('focus'));
+    expect(await session.reloadSession()).toEqual({ enabled: true, user: null, expired: true, previousUserId: user.id });
+    fetch.mockResolvedValueOnce(Response.json({ enabled: true, user }));
+    window.dispatchEvent(new Event('focus'));
+    expect(await session.reloadSession()).toEqual({ enabled: true, user });
+  });
+
   it('fails a read it could not make instead of answering "nothing saved"', async () => {
     let broken = true;
     vi.stubGlobal(
