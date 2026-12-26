@@ -56,6 +56,13 @@ export async function entities(qids: string[], props: string) {
   return out;
 }
 
+/**
+ * An admin's pick among namesakes (`qid`, e.g. the politician 吳宗憲 rather
+ * than the better-known entertainer) is kept in the note, so later runs,
+ * `--force` included, look up that person instead of searching again.
+ */
+export const PINNED = /^管理員指定 (Q\d+)/;
+
 export type Person = {
   qid: string;
   label: string | null;
@@ -69,13 +76,7 @@ export type Person = {
   aliasOnly: boolean;
 };
 
-/**
- * The human on Wikidata whose label or alias is exactly `tag`. Search hits
- * that only contain the name, or are not people (P31 = Q5), do not count;
- * a non-person with at least as many Wikipedia articles means the tag is
- * about that instead. With namesakes, the one with the most articles wins.
- */
-export async function findPerson(tag: string): Promise<Person | null> {
+async function exactMatches(tag: string) {
   const search = await api<{ search: { id: string; match: { type: string; text: string } }[] }>('www.wikidata.org', {
     action: 'wbsearchentities',
     search: tag,
@@ -88,9 +89,37 @@ export async function findPerson(tag: string): Promise<Person | null> {
   if (!hits.length) return null;
   const top = search.search[0].id;
   const found = await entities([...new Set([top, ...hits.map((h) => h.id)])], 'labels|descriptions|aliases|claims|sitelinks');
+  return { hits, found, top };
+}
+
+const isHuman = (q: Entity) => ids(q.claims?.P31).includes(HUMAN);
+
+/** Read-only review includes every exact namesake, even behind a more popular non-person. */
+export async function namesakeCandidates(tag: string) {
+  const matches = await exactMatches(tag);
+  if (!matches) return [];
+  const people = matches.hits.map((h) => matches.found[h.id]).filter((q) => q && isHuman(q));
+  const refs = people.map(({ claims }) => [...new Set(['P106', 'P102', 'P39', 'P19', 'P54', 'P108'].flatMap((key) => ids(claims?.[key])))]);
+  const records = await entities([...new Set(refs.flat())], 'labels');
+  return people.map((person, i) => ({
+    qid: person.id,
+    description: pick(person.descriptions),
+    terms: refs[i].map((id) => pick(records[id]?.labels)).filter((term): term is string => !!term && term !== tag),
+  }));
+}
+
+/**
+ * The human on Wikidata whose label or alias is exactly `tag`. Search hits
+ * that only contain the name, or are not people (P31 = Q5), do not count;
+ * a non-person with at least as many Wikipedia articles means the tag is
+ * about that instead. With namesakes, the one with the most articles wins.
+ */
+export async function findPerson(tag: string): Promise<Person | null> {
+  const matches = await exactMatches(tag);
+  if (!matches) return null;
+  const { hits, found, top } = matches;
   const links = (q: Entity) => Object.keys(q.sitelinks ?? {}).length;
   const items = hits.map((h) => found[h.id]).filter(Boolean);
-  const isHuman = (q: Entity) => ids(q.claims?.P31).includes(HUMAN);
   const humans = items.filter(isHuman).sort((a, b) => links(b) - links(a));
   if (!humans.length) return null;
   const e = humans[0];

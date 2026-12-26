@@ -1,4 +1,5 @@
 import { and, eq, gte, isNotNull, isNull, max, sql } from 'drizzle-orm';
+import { PINNED } from '../avatars/wikidata.ts';
 import type { Db } from '../db/client.ts';
 import { tagAvatarCandidates, tagPeople, tagPictureVotes, tagSubmissions, tagVisualCandidates, tagVisuals } from '../db/schema.ts';
 
@@ -43,7 +44,7 @@ export async function applyVotes(db: Db, tag: string, kind: PictureKind) {
   const votes = await tally(db, tag, kind);
   if (kind === 'avatar') {
     const [row] = await db
-      .select({ status: tagPeople.status, shownRank: tagPeople.shownRank })
+      .select({ status: tagPeople.status, shownRank: tagPeople.shownRank, note: tagPeople.note })
       .from(tagPeople)
       .where(eq(tagPeople.tag, tag));
     if (!row || row.status === 'chosen' || row.status === 'hidden' || row.status === 'nonhuman') return row?.shownRank ?? null;
@@ -51,11 +52,12 @@ export async function applyVotes(db: Db, tag: string, kind: PictureKind) {
     if (rank === null) return row.shownRank;
     const [updated] = await db
       .update(tagPeople)
-      .set({ status: 'voted', shownRank: rank, note: null })
+      .set({ status: 'voted', shownRank: rank, note: row.note?.match(PINNED)?.[0] ?? null })
       .where(
         and(
           eq(tagPeople.tag, tag),
           eq(tagPeople.status, row.status),
+          row.note === null ? isNull(tagPeople.note) : eq(tagPeople.note, row.note),
           row.shownRank === null ? isNull(tagPeople.shownRank) : eq(tagPeople.shownRank, row.shownRank),
         ),
       );
