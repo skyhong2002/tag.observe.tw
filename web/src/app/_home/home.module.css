@@ -342,7 +342,7 @@
   .mastheadCloudWide { display: none; }
   .mastheadCloudMedium { display: block; }
 }
-@media (max-width: 639px) {
+@media (max-width: 640px) {
   .mastheadCloudFrame { --cw: var(--compact-w); --ch: var(--compact-h); --logo: var(--compact-logo); --e: var(--compact-e); max-width: var(--compact-max); }
   .mastheadCloudMedium { display: none; }
   .mastheadCloudCompact { display: block; }

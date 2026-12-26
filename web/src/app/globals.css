@@ -125,12 +125,10 @@ select:not([multiple]):not([size]) {
   --table-hover-bg: var(--color-zinc-900);
 }
 .table-frame.table-card {
-  --table-bg: var(--color-zinc-50);
   --table-head-bg: var(--color-zinc-50);
   --table-hover-bg: var(--color-brand-50);
 }
 [data-theme="dark"] .table-frame.table-card {
-  --table-bg: var(--color-zinc-950);
   --table-head-bg: var(--color-zinc-950);
   --table-hover-bg: var(--color-zinc-800);
 }

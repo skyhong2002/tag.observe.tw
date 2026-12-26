@@ -15,6 +15,10 @@
 | 手機表格 | 兩行一列：名稱加目前排序的數值，下一行是次要欄位；上方放排序下拉，每列一顆 44×44px 展開鈕 | `TableScroller` 的 `compact` 與 `RowDetails`。時間軸寬表維持橫向捲動、首欄固定。沒有 JS 時是完整的橫向捲動表。 |
 | 手機長清單 | 沒有分頁、40 列以上的表格先列 30 列，議題與專題超過 25 個先列 20 個，按鈕寫出其餘數量，一次全部展開 | 表格用 `TableScroller` 的 `phoneRows`，卡片清單用 `FoldToggle`／`FoldLabel` 加 `.fold`。全部資料都在 HTML 裡：排序與篩選對全部列有效，卡片清單的 `#` 錨點會自動展開（表格的列沒有錨點，要用時得自己處理），返回時保持展開，列印不收合。桌機不收合。 |
 | 顏色 | 橘色只用於品牌與可以按的東西；藍、綠只代表媒體傾向且一律附文字；升降用 ▲▼ 加深淺 | 例外：文字雲與部分圖表主線仍是橘色。 |
+| 說明文字 | 標題下不放解釋；算法、範圍與限制集中在頁尾「計算方式」。留在原處的只有讀數字當下會誤解的短句（單位、期間、AI 彙整提醒）與錯誤訊息 | `web/src/components/method/`。移走說明時先確認頁尾已寫到同一件事。 |
+| 區塊與表格 | 用上線或上下線分隔，不加外框；手機列表貼齊頁面內距 | `TableScroller` 的 `card` 是上下線。文章上方的圖、文字雲與關係圖不受此限。 |
+| 分享卡 | 只放標題、名稱與圖，不放整段介紹；事件表的卡片只有標題、家數與藍綠條 | `web/src/lib/page-card.tsx`、`web/src/app/(site)/event/opengraph-image.tsx`。 |
+| 首頁標語 | 「同一件事，各家怎麼說」與更新時間置中於標誌下方；手機的文字雲在新聞之後，所以這兩行置中放在頁面最上方 | `web/src/app/_home/MastheadCloud.tsx`。 |
 | 版面寬度 | 首頁與內頁內容最寬 1408px（88rem），左右內距一律 16px（1440px 寬時置中後離邊 32px） | 取代下方首頁表格記載的 1152px。 |
 | 事件名稱 | 「事件 #編號」加事件串的主要關鍵字，各頁相同；標題屬於某一家媒體，會更換 | `web/src/components/EventId.tsx`、API 的 `threadTags`／`majorTags`。 |
 
@@ -60,7 +64,7 @@ F4 對齊應包含共用的 header/footer、method notes、表格 loading／empt
 - 字型：`--font-sans`，依序 `PingFang TC`、`Noto Sans TC`、`Noto Sans CJK TC`、`Microsoft JhengHei`、`system-ui`、`sans-serif`；不要載入不同字型造成跨站行高漂移。
 - 深色沿 `[data-theme="dark"]` 與 `dark:` variant；表格沿 `.table-frame`／`.table-card` 的 `--table-bg`、`--table-head-bg`、`--table-hover-bg`，勿把 sticky 欄背景寫死。
 
-- 卡片：`rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900`。
+- 區塊：預設用一條上線分隔，`border-t border-zinc-300 pt-4 dark:border-zinc-700`，不加四面外框、圓角或底色。外框只留給輸入元件、按鈕、彈出選單、對話框，以及需要立刻處理的警示。
 - 次要說明：`text-sm text-zinc-600 dark:text-zinc-400`；主要文字沿全站前景色。
 - 一般連結：`text-brand-700 underline dark:text-brand-400`；不要只靠顏色表達操作狀態。
 - 按鈕／可點標籤：`min-h-11`（44px）配合 `px-3` 或 `px-4`；圓角 `rounded-full`。不得縮成小字造成難以觸控。

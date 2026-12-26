@@ -279,7 +279,7 @@ export function ArticleList({
       {folded.size > 0 && <FoldToggle id={fold} label={`顯示其餘 ${folded.size} 篇`} />}
       {sectionByTime(page.articles, byHour).map((s) => (
         <section key={s.key} aria-label={s.label} className={s.items.every((a) => folded.has(a.id)) ? 'fold-rest' : undefined}>
-          <h2 className="sticky top-14 z-10 flex items-center gap-2 bg-zinc-50/95 py-1.5 text-xs font-medium text-zinc-600 backdrop-blur dark:bg-zinc-950/95 dark:text-zinc-400">
+          <h2 className="sticky top-14 z-10 flex items-center gap-2 bg-background/95 py-1.5 text-xs font-medium text-zinc-600 backdrop-blur dark:text-zinc-400">
             <span className="tabular-nums text-zinc-900 dark:text-zinc-100">{s.label}</span>
             <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" aria-hidden />
           </h2>

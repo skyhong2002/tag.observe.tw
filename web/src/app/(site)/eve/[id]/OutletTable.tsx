@@ -50,7 +50,7 @@ export default function OutletTable({
   );
   const row = (r: OutletRow) => (
     <tr key={r.media} className="group hover:bg-brand-50/60 dark:hover:bg-zinc-800/60">
-      <td className="sticky left-0 z-10 bg-zinc-50 px-3 py-2 group-hover:bg-brand-50 dark:bg-zinc-950 dark:group-hover:bg-zinc-800">
+      <td className="sticky left-0 z-10 bg-background px-3 py-2 group-hover:bg-brand-50 dark:group-hover:bg-zinc-800">
         <MediaHoverLink media={r.media} icon={16} className="flex items-center gap-2 font-medium hover:underline">
           <span className="whitespace-nowrap">{r.title}</span>
         </MediaHoverLink>

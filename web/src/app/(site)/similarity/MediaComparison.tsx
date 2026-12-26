@@ -122,7 +122,6 @@ export default function MediaComparison({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="font-semibold">各家媒體，怎麼報、採用或引用誰？</h3>
-          <p className="mt-1 text-xs leading-6 text-zinc-600 dark:text-zinc-400">可依欄位排序，點數字查看報導，點關係對象比較兩家媒體。</p>
         </div>
         <label htmlFor="media-comparison-q" className="text-xs text-zinc-600 dark:text-zinc-400">
           搜尋媒體
