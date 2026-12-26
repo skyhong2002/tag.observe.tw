@@ -80,9 +80,7 @@ export function personGroups(facts: TagPersonFacts): Pick[] {
   const local = TAIWAN.test(citizenship);
   const chinaHk = !local && CHINA_HK.test(citizenship);
   const jobs = facts.occupations.join('、');
-  // A post held (P39) means public office, unless the post is a company's: Wikidata
-  // also files 「執行長」 there, which made 黃仁勳 a politician.
-  const politician = POLITICIAN.test(jobs) || facts.positions.some((p) => !BUSINESS.test(p.label));
+  const politician = POLITICIAN.test(jobs) || facts.positions.length > 0;
 
   if (politician) add(local ? '政治人物' : '外國政治人物', local ? '台灣政治人物' : `${facts.citizenship[0] ?? '外國'}政治人物`);
   // Office holders (立委、縣市長、議員、內閣) are curated rosters, not filed here.

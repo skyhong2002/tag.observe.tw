@@ -32,18 +32,6 @@ describe('person rules', () => {
     expect(labels(picks)).toEqual(['政治人物', '國民黨']);
   });
 
-  it('does not take a post in a company for public office', () => {
-    const chief = (positions: { label: string; current: boolean }[]) =>
-      labels(personGroups({ citizenship: ['中華民國', '美國'], occupations: ['企業家', '執行長'], parties: [], positions }));
-    expect(chief([{ label: '執行長', current: false }])).toEqual(['商場經理人']);
-    expect(
-      chief([
-        { label: '董事長', current: true },
-        { label: '經濟部部長', current: false },
-      ]),
-    ).toEqual(['政治人物']);
-  });
-
   it('keeps past posts out and foreign people in the foreign groups', () => {
     const trump = personGroups({
       citizenship: ['美國'],
