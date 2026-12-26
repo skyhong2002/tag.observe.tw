@@ -77,6 +77,7 @@ const ErrorState = () => null;
 const session = (user: unknown) => ({
   '@/lib/session': {
     useSession: () => ({ enabled: true, user }),
+    onUnauthorized: () => vi.fn(),
     loginHref: (next: string) => `/auth/google?next=${encodeURIComponent(next)}`,
   },
   '@/lib/request': { requestError, asRequestError },

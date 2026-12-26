@@ -65,7 +65,7 @@ describe('session and the stores that depend on it', () => {
     expect(await reader.saves.get()).toHaveLength(1);
     signedIn = false;
     await expect(reader.setSave('article', 9, true, '新註記')).rejects.toMatchObject({ status: 401 });
-    expect(await session.loadSession()).toEqual({ enabled: true, user: null, expired: true, expiredUserId: user.id });
+    expect(await session.loadSession()).toEqual({ enabled: true, user: null, expired: true, previousUserId: user.id });
     // What was read stays; nothing pretends the reader has no saves.
     expect(await reader.saves.get()).toHaveLength(1);
     signedIn = true;
@@ -83,6 +83,7 @@ describe('session and the stores that depend on it', () => {
     const { session } = await load();
     fetch.mockResolvedValueOnce(Response.json({ enabled: true, user }));
     await session.loadSession();
+    const old401 = session.onUnauthorized();
     let finish!: (result: Response) => void;
     fetch.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -90,18 +91,24 @@ describe('session and the stores that depend on it', () => {
       }),
     );
     tab.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+    old401();
+    expect(fetch).toHaveBeenCalledTimes(2);
     const first = session.reloadSession();
     expect((await session.loadSession()).checking).toBe(true);
     const other = { ...user, id: 702 };
     fetch.mockResolvedValueOnce(Response.json({ enabled: true, user: other }));
-    tab.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
     expect(await session.reloadSession()).toEqual({ enabled: true, user: other });
     finish(Response.json({ enabled: true, user }));
     await first;
     expect(await session.loadSession()).toEqual({ enabled: true, user: other });
     fetch.mockResolvedValueOnce(new Response(null, { status: 429 }));
     tab.dispatchEvent(new Event('visibilitychange'));
-    expect(await session.reloadSession()).toEqual({ enabled: false, user: null, unknown: true });
+    expect(await session.reloadSession()).toEqual({ enabled: false, user: null, unknown: true, previousUserId: other.id });
+    fetch.mockResolvedValueOnce(Response.json({ enabled: true, user: other }));
+    expect(await session.reloadSession()).toEqual({ enabled: true, user: other });
   });
 
   it('fails a read it could not make instead of answering "nothing saved"', async () => {

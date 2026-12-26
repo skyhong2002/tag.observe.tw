@@ -7,7 +7,7 @@ import { primaryAction } from '@/lib/action-styles';
 import type { TagRelationType } from '@/lib/api';
 import { count } from '@/lib/numbers';
 import { asRequestError, requestError } from '@/lib/request';
-import { expireSession, loginHref, reloadSession, useSession } from '@/lib/session';
+import { loginHref, onUnauthorized, reloadSession, useSession } from '@/lib/session';
 
 const field = 'mt-1 min-h-11 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700';
 const pill = 'min-h-9 flex-1 rounded-full border px-2 text-sm disabled:opacity-50';
@@ -75,6 +75,7 @@ export default function TagRelationSubmission({ tag, onDone }: { tag: string; on
     setMessage('');
     setError('');
     try {
+      const expireSession = onUnauthorized();
       const response = await fetch(`/auth/tags/${encodeURIComponent(tag)}/relations`, {
         method: 'POST',
         credentials: 'same-origin',

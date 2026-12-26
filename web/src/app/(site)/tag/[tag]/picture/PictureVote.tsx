@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ErrorState from '@/components/ErrorState';
 import { requestError } from '@/lib/request';
-import { expireSession, loginHref, reloadSession, useSession } from '@/lib/session';
+import { loginHref, onUnauthorized, reloadSession, useSession } from '@/lib/session';
 import CurrentPicture from './CurrentPicture';
 
 // Vote for a tag's picture or upload one (docs/tag-pictures.md). The most
@@ -44,6 +44,7 @@ const note = 'mt-3 text-sm text-zinc-600 dark:text-zinc-400';
 const button = 'min-h-11 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 dark:border-zinc-700';
 
 async function call<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+  const expireSession = onUnauthorized();
   const response = await fetch(path, {
     method: init.method ?? 'GET',
     cache: 'no-store',

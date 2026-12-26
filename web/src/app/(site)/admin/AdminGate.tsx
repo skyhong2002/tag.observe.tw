@@ -23,7 +23,7 @@ export default function AdminGate({ next, children }: { next: string; children: 
   const problem = sessionProblem(session, next);
   if (session.user?.role === 'admin' || session.expired)
     return (
-      <div key={session.user?.id ?? session.expiredUserId} hidden={session.checking} className={session.checking ? 'hidden' : 'contents'}>
+      <div key={session.user?.id ?? session.previousUserId} hidden={session.checking} className={session.checking ? 'hidden' : 'contents'}>
         {problem && <div className="mb-6">{problem}</div>}
         {children}
       </div>

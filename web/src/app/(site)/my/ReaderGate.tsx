@@ -27,12 +27,15 @@ export default function ReaderGate({ next, children }: { next: string; children:
   if (!session) return <Loading />;
   const problem = sessionProblem(session, next);
   // Keep drafts for the same reader. Settings contain credentials and must disappear on expiry.
-  if (session.user || session.expired)
+  const concealed = session.checking || session.unknown;
+  if (session.user || session.previousUserId)
     return (
-      <div key={session.user?.id ?? session.expiredUserId} hidden={session.checking} className={session.checking ? 'hidden' : 'contents'}>
+      <>
         {problem && <div className="mb-6">{problem}</div>}
-        {(session.user || next !== '/my/settings/') && children}
-      </div>
+        <div key={session.user?.id ?? session.previousUserId} hidden={concealed} className={concealed ? 'hidden' : 'contents'}>
+          {(!session.expired || next !== '/my/settings/') && children}
+        </div>
+      </>
     );
   if (problem) return problem;
   if (!session.enabled) return <p className={note}>登入功能尚未開放。</p>;
