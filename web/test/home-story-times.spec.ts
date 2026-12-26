@@ -10,7 +10,7 @@ const render = (props: Parameters<typeof StoryTimes>[0]) => load(renderToStaticM
 
 it('distinguishes recent coverage from the first chart hour for continuing stories in Taipei time', () => {
   const $ = render({ first, last: latest, latest });
-  expect($('body').text()).toMatch(/相關報導至 .*11\/09 00:05.*延續事件，首次上榜 .*11\/02 00:00/);
+  expect($('body').text()).toMatch(/同標籤最新報導 .*11\/09 00:05.*延續事件，首次上榜 .*11\/02 00:00/);
   expect($('time').first().attr('datetime')).toBe(latest);
   expect($('time').last().attr('datetime')).toBe(first);
 });

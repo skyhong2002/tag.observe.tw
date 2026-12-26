@@ -27,6 +27,18 @@ describe('groupFeedCoverage', () => {
     expect(empty.share).toBeNull();
     expect(empty.lean).toBeNull();
   });
+  it('includes a later story sharing only a place tag in the latest publication time', () => {
+    const later = new Date('2026-11-01T02:00:00Z');
+    const rows = [
+      { publishedAt, articleId: 1, media: 'a', tag: '甲市' },
+      { publishedAt, articleId: 1, media: 'a', tag: '停電' },
+      { publishedAt: later, articleId: 2, media: 'b', tag: '甲市' },
+      { publishedAt: later, articleId: 2, media: 'b', tag: '馬拉松' },
+    ];
+    const [placeAndOutage, outage] = groupFeedCoverage(rows, [['甲市', '停電'], ['停電']], null, cats);
+    expect(placeAndOutage).toMatchObject({ articles: 2, latestPublishedAt: later.toISOString() });
+    expect(outage).toMatchObject({ articles: 1, latestPublishedAt: publishedAt.toISOString() });
+  });
   it('orders outlets by how much they wrote', () => {
     const rows = [
       { publishedAt, articleId: 1, media: 'cna', tag: 'a' },
