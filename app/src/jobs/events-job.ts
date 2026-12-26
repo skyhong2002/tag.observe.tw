@@ -8,6 +8,7 @@ import { BURST_STEPS, computeBurst, type RankingChart } from './ranking-compute.
 import { hourStart, rankingCategories } from './ranking-job.ts';
 
 const taipeiHour = (d: Date) => new Date(d.getTime() + 8 * 3600e3).toISOString().slice(0, 13).replace('T', ' ') + ':00:00';
+const taipeiDayStart = (d: Date) => Math.floor((d.getTime() + 8 * 3600e3) / 86400e3) * 86400e3 - 8 * 3600e3;
 const VALID_HOURS = 6;
 
 export interface EventsJobDeps {
@@ -203,7 +204,7 @@ export async function runEventsJob({ db, now = () => new Date(), log = () => {} 
 }
 
 // equal3.php: link threads whose major tags overlap (>=3 hits or all) when a
-// later thread starts within a day after an earlier one ended; record the
+// later thread starts by the end of the next Taipei day; record the
 // combined span. Runs over threads ended 7h..3d ago.
 export async function mergeThreads(db: Db, category: string, now: Date) {
   const notYet = new Date(now.getTime() - 7 * 3600e3),
@@ -218,9 +219,9 @@ export async function mergeThreads(db: Db, category: string, now: Date) {
     .where(and(eq(eventThreads.category, category), gte(eventThreads.firstTime, expire)));
   let linked = 0;
   for (const a of ended) {
-    const inTime = new Date(new Date(a.lastTime.getTime() + 86400e3).setUTCHours(15, 59, 59, 0)); // legacy: date("Y-m-d 23:59:59") Taipei
+    const cutoff = new Date(taipeiDayStart(a.lastTime) + 2 * 86400e3);
     for (const b of all) {
-      if (b.id === a.id || b.firstTime <= a.firstTime || b.firstTime > inTime || b.lastTime >= notYet) continue;
+      if (b.id === a.id || b.firstTime <= a.firstTime || b.firstTime >= cutoff || b.lastTime >= notYet) continue;
       const hits = b.majorTags.filter((t) => a.majorTags.includes(t)).length;
       if (hits >= 3 || hits === a.majorTags.length) {
         const from = b.combinedFrom.includes(a.id) ? b.combinedFrom : [...b.combinedFrom, a.id];
@@ -280,7 +281,7 @@ export async function latestEvents(db: Db, category = 'news', limit = 30, at?: D
 
 /** Snapshot hours on the same Taipei day as `hour`, plus its neighbours. */
 export async function eventHours(db: Db, category: string, hour: Date) {
-  const dayStart = new Date(Math.floor((hour.getTime() + 8 * 3600e3) / 86400e3) * 86400e3 - 8 * 3600e3);
+  const dayStart = new Date(taipeiDayStart(hour));
   const dayEnd = new Date(dayStart.getTime() + 86400e3);
   const [day, [prev], [next]] = await Promise.all([
     db

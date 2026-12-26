@@ -19,6 +19,7 @@ import {
   articles,
   articleTags,
   crawlRuns,
+  eventThreads,
   jobRuns,
   rankingEntries,
   rankingSnapshots,
@@ -27,6 +28,7 @@ import {
 } from '../src/db/schema.ts';
 import { runAnalyticsJob, runRealtimeJob } from '../src/jobs/analytics-job.ts';
 import { lastIndexRuns, orderDueSources } from '../src/jobs/crawl-job.ts';
+import { mergeThreads } from '../src/jobs/events-job.ts';
 import { dateFeatureArticles } from '../src/jobs/feature-article.ts';
 import { runRankingJob } from '../src/jobs/ranking-job.ts';
 import { runRetentionJob } from '../src/jobs/retention-job.ts';
@@ -89,6 +91,41 @@ describe.skipIf(!url)('integration (MariaDB)', () => {
     <item><title>川普再談關稅與習近平</title><link>${scheme}://www.setn.com/News.aspx?NewsID=3</link><pubDate>${iso(3)}</pubDate><category>川普</category></item>
     <item><title>沒有標籤的川普關稅新聞</title><link>${scheme}://www.setn.com/News.aspx?NewsID=4</link><pubDate>${iso(1)}</pubDate></item>
   </channel></rss>`;
+
+  it.each([
+    ['00:00', '02-01T00:00', true],
+    ['07:00', '02-01T23:00', true],
+    ['08:00', '02-01T23:00', true],
+    ['23:00', '02-02T00:00', false],
+  ] as const)('links threads through the next Taipei day: Jan 31 %s to %s', async (end, start, expected) => {
+    const category = `test-${end}`;
+    const tags = ['甲市', '停電'];
+    const times = [new Date(`2026-01-31T${end}:00+08:00`), new Date(`2026-${start}:00+08:00`)];
+    const [a, b] = await db
+      .insert(eventThreads)
+      .values(
+        times.map((time) => ({
+          category,
+          firstTime: time,
+          lastTime: time,
+          hours: 1,
+          allTags: tags,
+          majorTags: tags,
+          history: {},
+          combinedFrom: [],
+          combinedTo: [],
+        })),
+      )
+      .$returningId();
+    await mergeThreads(db, category, new Date('2026-02-02T09:00:00+08:00'));
+    const [earlier, later] = await db
+      .select()
+      .from(eventThreads)
+      .where(sql`${eventThreads.category} = ${category}`)
+      .orderBy(eventThreads.id);
+    expect(earlier.combinedTo).toEqual(expected ? [b.id] : []);
+    expect(later.combinedFrom).toEqual(expected ? [a.id] : []);
+  });
 
   it('indexes a feed and dedupes scheme/tracking variants by url_key', async () => {
     const first = await runIndex(db, spec, { fetch: async (u: string) => res(u, feed('https')) });
