@@ -183,7 +183,7 @@ export default function TagKeywordHistory({ initial }: { initial: TagFlow }) {
   const endDate = columns[range.end - 1]?.title.split(' ')[0];
   const rangeEnd = startDate?.slice(0, 4) === endDate?.slice(0, 4) ? endDate?.slice(5) : endDate;
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white [overflow-anchor:none] dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="overflow-hidden border-y border-zinc-300 bg-white [overflow-anchor:none] dark:border-zinc-700 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-3 py-2.5 dark:border-zinc-800">
         <div className="flex items-center gap-3">
           <button

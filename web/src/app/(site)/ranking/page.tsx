@@ -185,10 +185,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           <h1 className="text-2xl font-semibold tracking-tight">{emerging ? '正在發酵的新聞關鍵字' : '新聞關鍵字排行榜'}</h1>
           {ranking && (
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              {taipeiHour(ranking.snapshot.hourStart)} 時段 · 比較範圍：{category === 'all' ? '' : `「${current?.label}」`}
-              {ranking.snapshot.mediaCount ? `${count(ranking.snapshot.mediaCount)} 家固定名單` : '固定名單'} ·{' '}
-              {ranking.snapshot.articleCount !== null ? `24 小時 ${ranking.snapshot.articleCount.toLocaleString()} 篇 · ` : ''}更新於{' '}
-              {taipei(ranking.snapshot.computedAt)}
+              {taipei(ranking.snapshot.computedAt)} 更新
+              {category !== 'all' && ` · ${current?.label}`}
+              {!!ranking.snapshot.mediaCount && ` · ${count(ranking.snapshot.mediaCount)} 家`}
+              {ranking.snapshot.articleCount !== null && ` · 24 小時 ${ranking.snapshot.articleCount.toLocaleString()} 篇`}
             </p>
           )}
         </div>
@@ -244,37 +244,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
       {ranking?.snapshot.available && (
         <div id="ranking-table" className="scroll-mt-20 space-y-1">
           <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
-            符合條件 {count(ranking.matchedCount ?? ranking.entries.length)} 個關鍵字，名次是在這些關鍵字裡依
-            {emerging ? '升溫量' : ranking.order === 'score' ? '分數' : '爆發力'}排的
-            {missing.length > 0 && `；第 ${missing.join('、')} 名這次沒有收到資料，所以跳號`}
-            {emerging && !!ranking.unknownGrowthCount && ` · ${count(ranking.unknownGrowthCount)} 個因缺少過往資料，暫不列入升溫榜`}
+            {count(ranking.matchedCount ?? ranking.entries.length)} 個關鍵字，依
+            {emerging ? '升溫量' : ranking.order === 'score' ? '分數' : '爆發力'}排序
+            {missing.length > 0 && `；缺第 ${missing.join('、')} 名`}
+            {emerging && !!ranking.unknownGrowthCount && ` · ${count(ranking.unknownGrowthCount)} 個缺少過往資料`}
           </p>
-          {/* The figures in plain words, next to the table; the full definitions stay in 資料來源與計算方式. */}
-          <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-            {emerging ? (
-              <div className="flex gap-1">
-                <dt className="font-medium text-zinc-800 dark:text-zinc-200">升溫量</dt>
-                <dd>比 3–48 小時前多出的分數，愈大升得愈快</dd>
-              </div>
-            ) : (
-              <div className="flex gap-1">
-                <dt className="font-medium text-zinc-800 dark:text-zinc-200">爆發力</dt>
-                <dd>分數加上近 48 小時的升幅</dd>
-              </div>
-            )}
-            <div className="flex gap-1">
-              <dt className="font-medium text-zinc-800 dark:text-zinc-200">分數</dt>
-              <dd>每家媒體都報一篇約 50 分，同一家多報分數遞減</dd>
-            </div>
-            <div className="flex gap-1">
-              <dt className="font-medium text-zinc-800 dark:text-zinc-200">變動</dt>
-              <dd>名次和 24 小時前相比</dd>
-            </div>
-            <div className="flex items-center gap-1">
-              <dt className="font-semibold text-zinc-900 dark:text-zinc-100">深色</dt>
-              <dd>正在升溫的數字（粗體）與走勢；文字雲裡是橘色</dd>
-            </div>
-          </dl>
         </div>
       )}
       {ranking?.snapshot.available && rows.length > 0 && (
@@ -416,7 +390,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
       {ranking && notice && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-300 bg-zinc-50 p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-300 pt-4 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
         >
           <p>{notice.message}</p>
           {notice.action && (
@@ -479,8 +453,8 @@ function RankingCards({
   footer: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-300 bg-white sm:hidden dark:border-zinc-800 dark:bg-zinc-900">
-      <p className="flex justify-between border-b border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
+    <div className="border-y border-zinc-300 sm:hidden dark:border-zinc-700">
+      <p className="flex justify-between border-b border-zinc-200 py-2 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
         <span>關鍵字（分數・篇數・家數）</span>
         <span>{emerging ? '升溫量' : '爆發力'}・變動</span>
       </p>
@@ -489,7 +463,7 @@ function RankingCards({
           const figure = emerging ? `+${e.signals?.growth?.toFixed(1) ?? '—'}` : (e.burst?.toFixed(1) ?? '—');
           const hot = isRising(e);
           return (
-            <li key={e.tag} className="flex items-center gap-3 px-3 py-2.5">
+            <li key={e.tag} className="flex items-center gap-3 py-2.5">
               <span className="w-6 shrink-0 text-right text-sm tabular-nums text-zinc-600 dark:text-zinc-400">{e.position}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

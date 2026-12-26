@@ -20,9 +20,6 @@ export default async function MediaSourcesPage({ searchParams }: { searchParams:
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold tracking-tight">媒體流量與排名</h1>
       <SectionTabs here="/media/traffic/" />
-      <header>
-        <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">Similarweb 估算月造訪量與 Cloudflare Radar 排名</p>
-      </header>
       <TrafficComparison data={data} weekly={weekly} output={output} initial={params} />
     </div>
   );

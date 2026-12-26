@@ -160,8 +160,8 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
             ? today
               ? '今天到目前為止還沒有事件'
               : '這一天沒有事件'
-            : `${today ? '今天到目前為止' : '整天'}的 ${stories.length} 件事`}
-          {daily && '，依全天熱度排序，同一件事的多條事件串併在一起'} <MethodLink className="text-xs" />
+            : `${today ? '今天到目前為止' : '整天'}的 ${stories.length} 件事`}{' '}
+          <MethodLink className="text-xs" />
         </p>
         {/* The camp baseline only describes the day's events; with none it would contradict the empty table. */}
         {data.baseline && events.length > 0 && (
@@ -179,16 +179,14 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
           hourCount={data.dayHours?.length ?? 0}
           hours={
             <div className="space-y-2">
-              <KeywordFlowLegend major={false}>
-                <span>每欄是一個小時，列出當時前 8 名事件的關鍵字；點時間看那一小時的事件表。</span>
-              </KeywordFlowLegend>
+              <KeywordFlowLegend major={false}></KeywordFlowLegend>
               <KeywordFlow {...flow} unit="名次分" label={`${dayText(data.day)} 各小時的事件關鍵字`} />
             </div>
           }
         />
       )}
       {today && (data.dayHours?.length ?? 0) < 6 && prev && (
-        <p className="rounded-xl border border-zinc-200 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
           今天才過了 {data.dayHours?.length ?? 0} 個小時，事件還在累積。
           <Link href={dayHref(prev)} className="ml-1 text-brand-700 hover:underline dark:text-brand-400">
             看昨天（{shortDay(prev)}）的整理 →

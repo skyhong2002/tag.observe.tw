@@ -74,10 +74,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
           current: data?.hours === hours,
         }))}
       />
-      <form
-        action="/similarity/sources/"
-        className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
-      >
+      <form action="/similarity/sources/" className="flex flex-wrap items-end gap-3">
         {[...filters].map(([key, value]) => (
           <input key={key} type="hidden" name={key} value={value} />
         ))}
@@ -138,7 +135,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
           </p>
           <TableScroller compact={[1, 2, 3]} phoneRows={30} unit="家" card label="來源排行，可左右捲動">
             <table className="w-full whitespace-nowrap text-left text-sm">
-              <thead className="bg-zinc-50 text-xs text-zinc-600 dark:text-zinc-400 dark:bg-zinc-900">
+              <thead className="bg-zinc-50 text-xs text-zinc-600 dark:text-zinc-400 dark:bg-zinc-950">
                 <tr>
                   {(
                     [

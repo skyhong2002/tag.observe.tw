@@ -33,7 +33,7 @@ function Batch({
   const code = error?.match(/HTTP \d+/)?.[0];
   const total = counts.ok + counts.nodata + counts.waiting;
   return (
-    <section aria-label={`${name} 批次狀態`} className="rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+    <section aria-label={`${name} 批次狀態`} className="border-t border-zinc-300 pt-3 text-sm dark:border-zinc-700">
       <h2 className="font-semibold">{name}</h2>
       <p className="meta-dots mt-1">
         <span>
@@ -92,9 +92,8 @@ export default async function TrafficCollectionPage() {
       <h1 className="text-2xl font-semibold tracking-tight">流量資料</h1>
       <SectionTabs here="/crawlers/traffic/" />
       <header>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          「流量與排名」頁用的估算造訪量（Similarweb）與熱門網域排名（Cloudflare
-          Radar）。還在等待或沒有資料的網域，那一頁會顯示「—」，不代表沒有人造訪。 <MethodLink />
+        <p className="mt-1 text-sm">
+          <MethodLink />
         </p>
       </header>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

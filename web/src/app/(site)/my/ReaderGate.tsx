@@ -6,7 +6,7 @@ import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { loginHref, useSession } from '@/lib/session';
 
 export const note = 'mt-4 text-sm text-zinc-600 dark:text-zinc-400';
-export const card = 'rounded-lg border border-zinc-200 bg-white text-sm dark:border-zinc-800 dark:bg-zinc-900';
+export const card = 'border-t border-zinc-200 text-sm dark:border-zinc-800';
 export const button = secondaryAction;
 export const primary = primaryAction;
 export const field =

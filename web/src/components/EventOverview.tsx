@@ -93,22 +93,19 @@ export function CampGap({ events, scope = '本小時' }: { events: EventItem[]; 
   ];
   if (cols.every((c) => c.items.length === 0))
     return (
-      <p className="rounded-xl border border-zinc-200 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
         {scope} {events.length} 件事的藍綠報導比例都在平常範圍內，沒有盲點。 <MethodLink className="text-xs" />
       </p>
     );
   return (
-    <section
-      aria-labelledby="gap-heading"
-      className="rounded-xl border border-brand-200 bg-brand-50/40 p-4 dark:border-brand-900 dark:bg-brand-950/20"
-    >
+    <section aria-labelledby="gap-heading" className="border-t border-zinc-300 pt-3 dark:border-zinc-700">
       <h2 id="gap-heading" className="flex flex-wrap items-baseline gap-x-2 font-semibold">
         藍綠溫差
         <MethodLink className="text-xs font-normal" />
       </h2>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {cols.map((col) => (
-          <div key={col.camp} className="rounded-lg bg-white p-3 text-sm dark:bg-zinc-900">
+          <div key={col.camp} className="text-sm">
             <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
               <span className={`h-2 w-2 rounded-full ${col.camp === 'blue' ? 'bg-blue-600' : 'bg-emerald-600'}`} aria-hidden />
               {col.title}
@@ -141,7 +138,7 @@ export function CampGap({ events, scope = '本小時' }: { events: EventItem[]; 
 
 export function EventIndex({ events, scope = '本小時' }: { events: EventItem[]; scope?: string }) {
   return (
-    <nav aria-label="事件索引" className="rounded-xl border border-zinc-200 p-3 text-sm sm:col-span-2 dark:border-zinc-800">
+    <nav aria-label="事件索引" className="border-t border-zinc-300 pt-3 text-sm sm:col-span-2 dark:border-zinc-700">
       <h2 className="font-semibold">
         {scope} {events.length} 件事
       </h2>

@@ -8,27 +8,18 @@ export default function MyLayout({ children }: { children: React.ReactNode }) {
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">我的新文易數</h1>
       <MyTabs />
-      {/* Lists of follows and saves read best at a column width, with their buttons near the names;
-          wide screens put a short guide to the reader pages beside them. */}
-      <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-6">
-        <div className="min-w-0">{children}</div>
-        <aside className="mt-8 hidden rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700 lg:mt-0 lg:block dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-          <h2 className="font-semibold text-zinc-900 dark:text-zinc-100">這幾頁怎麼用</h2>
+      <div className="mt-6 max-w-5xl">{children}</div>
+      <details className="group mt-10 border-t border-zinc-200 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:text-zinc-100 [&::-webkit-details-marker]:hidden">
+          這幾頁怎麼用
+          <span aria-hidden="true" className="transition-transform group-open:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <div className="pb-4">
           <Guide />
-        </aside>
-        {/* Below that width the guide would follow every page's content in full: one line, open on request. */}
-        <details className="group mt-8 rounded-xl border border-zinc-200 bg-zinc-50 text-sm text-zinc-700 lg:hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 font-semibold text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:text-zinc-100 [&::-webkit-details-marker]:hidden">
-            這幾頁怎麼用
-            <span aria-hidden="true" className="transition-transform group-open:rotate-180">
-              ▾
-            </span>
-          </summary>
-          <div className="px-4 pb-4">
-            <Guide />
-          </div>
-        </details>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }

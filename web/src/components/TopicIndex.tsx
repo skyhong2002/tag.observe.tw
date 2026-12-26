@@ -75,7 +75,6 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{kind === 'feature' ? '專題' : '議題表'}</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {kind === 'feature' ? '媒體一次做完的新聞包：長文、互動網頁或整套系列。' : '媒體為發展中的新聞開的專頁，有新報導就持續加進去。'}{' '}
           <MethodLink className="text-xs" />
         </p>
       </div>
@@ -191,9 +190,6 @@ function KeywordBar({
       )}
       {chips.length > 0 && (
         <PhoneDisclosure label={active ? `關鍵字 · ${active}` : `依關鍵字瀏覽（${chips.length}）`}>
-          <p className="mb-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-            依關鍵字瀏覽，數字是{kind === 'topic' ? '仍在更新的議題數' : '專題數'}
-          </p>
           {shown.length > 0 && <ul className="flex flex-wrap gap-1.5 text-xs">{shown.map(chip)}</ul>}
           {more.length > 0 && (
             <details open={more.some((t) => t.tag === active)} className="text-xs">
@@ -421,7 +417,7 @@ function TagRace({ topics }: { topics: FeedTopic[] }) {
 
 function MediaList({ media, kind }: { media: TopicMedia[]; kind: TopicKind }) {
   return (
-    <nav aria-label="依媒體瀏覽" className="rounded-xl border border-zinc-200 p-3 text-sm sm:col-span-2 dark:border-zinc-800">
+    <nav aria-label="依媒體瀏覽" className="border-t border-zinc-300 pt-3 text-sm sm:col-span-2 dark:border-zinc-700">
       <h2 className="font-semibold">依媒體瀏覽</h2>
       <ul className="mt-2 max-h-[70vh] divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-800">
         {media.map((m) => {

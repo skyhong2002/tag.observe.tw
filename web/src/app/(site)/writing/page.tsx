@@ -51,10 +51,6 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
         <h1 className="text-2xl font-semibold tracking-tight">轉述社群貼文</h1>
         <SectionTabs here="/writing/" query={daysQuery(days)} />
         <div>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            內文開頭寫明「某人在臉書、Threads、X
-            或節目上發文／表示」的報導，以及發言者的角色或背景標籤。這是描述寫法，不評斷報導好壞：轉述官員發文本來就是常見的新聞來源。
-          </p>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
             <DayPicker days={days} path="/writing/" params={{ ...filters, platform: filters.platform }} />
             <MethodLink />
@@ -66,8 +62,8 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
         <LoadFailure noindex title="統計暫時無法載入" />
       ) : (
         <>
-          <section aria-label="總覽" className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-            <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+          <section aria-label="總覽" className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+            <div className="border-t border-zinc-300 pt-4 dark:border-zinc-700">
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
                 近 {days} 天分析 {totals.articles.toLocaleString('zh-TW')} 篇
               </p>
@@ -111,7 +107,7 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
                   ))}
               </p>
             </div>
-            <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+            <div className="border-t border-zinc-300 pt-4 dark:border-zinc-700">
               <h2 className="mb-3 text-sm font-medium">誰的貼文被轉述</h2>
               <ul className="space-y-1.5 text-sm">
                 {ROLES.map((r) => {
@@ -135,9 +131,6 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
                   );
                 })}
               </ul>
-              <p className="mt-3 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-                「尚未標記」表示目前無法辨識角色或背景。同一位發言者可有多個標籤，各標籤篇數與比例可能重疊，不可直接相加。
-              </p>
             </div>
           </section>
 
@@ -145,9 +138,6 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
             <h2 id="outlets" className="text-lg font-semibold">
               各媒體
             </h2>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              比例的分母是各家已分析的文章；近 {days} 天分析不到 100 篇的媒體與轉載站不列入。點比例看那些報導。
-            </p>
             <OutletTable
               caption="各媒體轉述社群貼文的比例，依發言者標籤分列"
               path="/writing/"
@@ -216,7 +206,7 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
               </Link>
             </>
           ) : (
-            '最新的在前；點上方的標籤、媒體或發言者可以篩選。'
+            '最新的在前'
           )}
         </p>
         {list ? (

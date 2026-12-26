@@ -162,11 +162,6 @@ export default function MediaCrawlersTable({ media, initialQuery, asOf }: { medi
           </button>
         )}
       </div>
-      {technical && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          多數網站直接下載網頁（Undici、curl）；要執行程式才有內容的網站用瀏覽器載入（Playwright、Chromium）。抓取方式、工具與程式碼都列在表格裡，也可以用來篩選。
-        </p>
-      )}
       <PhoneDisclosure label={`篩選收錄內容 · ${Object.values(filters).flat().join('、') || '全部'}`}>
         <section className="space-y-2" aria-label="收錄內容篩選">
           {options

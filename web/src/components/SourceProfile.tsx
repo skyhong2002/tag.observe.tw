@@ -97,7 +97,7 @@ export default async function SourceProfile({ media, query }: { media: string; q
               { label: `${data ? periodLabel(data) : ''}被註明來源／引用`, value: node?.incoming ?? 0 },
               { label: '註明其他來源／引用', value: node?.outgoing ?? 0 },
             ].map((item) => (
-              <div key={item.label} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+              <div key={item.label} className="border-t border-zinc-300 pt-3 dark:border-zinc-700">
                 <dt className="text-xs text-zinc-600 dark:text-zinc-400">{item.label}</dt>
                 <dd className="mt-2 text-2xl font-semibold tabular-nums">
                   {item.value.toLocaleString('zh-TW')} <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">篇</span>

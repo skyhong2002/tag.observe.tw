@@ -10,7 +10,7 @@ export default function RecoveryAll() {
   return (
     <div className={`${styles.notice} ${styles.recoveryAll}`}>
       <p role="status">
-        <strong>資料來源暫時沒有回應</strong>，下面有幾區還沒有內容。網頁會自己重試幾次，不必重新整理。
+        <strong>資料來源暫時沒有回應</strong>，正在自動重試。
       </p>
       <button className={styles.rankingRetry} type="button" onClick={() => window.dispatchEvent(new Event(RETRY_ALL))}>
         全部重試

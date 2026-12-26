@@ -27,7 +27,7 @@ export default function TagSummaryCard({
   return (
     <section
       aria-label={`#${tag} 標籤`}
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+      className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-zinc-300 pt-4 dark:border-zinc-700"
     >
       <div className="min-w-0 space-y-0.5">
         <p className="text-lg font-semibold">

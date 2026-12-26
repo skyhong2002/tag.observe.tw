@@ -89,7 +89,7 @@ export default function MyFeed() {
           <h2 className="text-lg font-semibold">追蹤的事件</h2>
           <ul className="mt-3 grid gap-3 md:grid-cols-2">
             {feed.events.map((e) => (
-              <li key={e.id} className={`${card} p-3`}>
+              <li key={e.id} className={`${card} pt-3`}>
                 <p className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                   <span className={`h-2 w-2 rounded-full ${e.active ? 'bg-zinc-500' : 'bg-zinc-400'}`} aria-hidden="true" />
                   {e.active ? '進行中' : '已沉寂'} · 最近更新 {when(e.lastTime)}

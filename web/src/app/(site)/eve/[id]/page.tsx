@@ -411,10 +411,8 @@ export default async function EventThreadPage({
 
       {cov && cov.articles > 0 && (
         <section className="space-y-4">
-          <SectionTitle id="compare" note="偏綠與偏藍媒體各挑幾則，從最貼近這件事、彼此又不重複的標題選起；底線標出最不一樣的一兩處。">
-            同一件事，偏綠與偏藍怎麼下標
-          </SectionTitle>
-          <div className="space-y-5 rounded-xl border border-zinc-300 bg-white p-4 md:p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <SectionTitle id="compare">同一件事，偏綠與偏藍怎麼下標</SectionTitle>
+          <div className="space-y-5">
             <FullBar c={asEventCoverage(cov, 'outlets')} />
             {blindspotText && (
               <p className="text-sm">
@@ -445,9 +443,8 @@ export default async function EventThreadPage({
             id="leads"
             note={
               <>
-                帶到最多事件主要標籤的報導，每家媒體一則；點標題看本站節錄，全文請到原站。
-                <a href="#headlines" className="ml-1 text-brand-700 hover:underline dark:text-brand-400">
-                  最相關的 {count(coreCount)} 篇標題在頁尾 ↓
+                <a href="#headlines" className="text-brand-700 hover:underline dark:text-brand-400">
+                  看全部標題 ↓
                 </a>
               </>
             }
@@ -516,7 +513,7 @@ export default async function EventThreadPage({
           />
         </div>
         {chart && chart.points.length > 1 && (
-          <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
             <EventChart
               points={chart.points}
               tags={series?.tags ?? []}
@@ -559,12 +556,12 @@ export default async function EventThreadPage({
         <SectionTitle id="outlets">各媒體報導量{cov ? `（${cov.outlets} 家 · ${count(cov.articles)} 篇）` : ''}</SectionTitle>
         {!cov && <LoadFailure title="報導分布暫時無法載入" detail="沒有讀到各媒體的完整報導；事件的走勢、標籤與快照標題仍可參考。" />}
         {cov && cov.articles > 0 && (
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-zinc-300 bg-white p-4 text-sm md:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-3 border-t border-zinc-200 pt-4 text-sm md:grid-cols-2 dark:border-zinc-800">
             <div className="space-y-1.5">
-              <FullBar c={asEventCoverage(cov, 'outlets')} />
+              <FullBar titled c={asEventCoverage(cov, 'outlets')} />
             </div>
             <div className="space-y-1.5">
-              <FullBar c={asEventCoverage(cov, 'articles')} unit="篇" />
+              <FullBar titled c={asEventCoverage(cov, 'articles')} unit="篇" />
             </div>
             {breaking.length > 0 && (
               <div className="md:col-span-2">
@@ -604,14 +601,7 @@ export default async function EventThreadPage({
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <SectionTitle
-            id="headlines"
-            note={
-              loose.length > 0 && cov
-                ? `帶到兩個以上主要標籤的 ${count(coreCount)} 篇；另外 ${count(loose.length)} 篇只帶到一個，收在列表最後。合計 ${count(coreCount + loose.length)} 篇。`
-                : undefined
-            }
-          >
+          <SectionTitle id="headlines" note={loose.length > 0 && cov ? `另有 ${count(loose.length)} 篇相關較低，收在最後` : undefined}>
             {loose.length > 0 ? '最相關的標題' : '全部標題'}
             {coreCount > 0 ? `（${count(coreCount)} 篇）` : news.length ? `（${count(news.length)} 篇）` : ''}
           </SectionTitle>
@@ -695,7 +685,7 @@ export default async function EventThreadPage({
           </p>
         )}
         {coreCount > 0 ? null : (
-          <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-300 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+          <ul className="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
             {news.map((n) => (
               <li key={n.url} className="flex gap-3 p-3">
                 {n.image && /^https?:\/\//.test(n.image) && (

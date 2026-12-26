@@ -41,7 +41,6 @@ it('gives standalone homepage controls an explicit hit area in normal and retry 
   for (const selector of [
     '.sectionHeading > a',
     '.heroFoot > a',
-    '.legend > a',
     '.campShareLinks > a',
     '.campShareStatus button',
     '.rankingRetry',

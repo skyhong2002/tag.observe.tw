@@ -66,7 +66,7 @@ async function Relations({ media, hours }: { media: string; hours: number }) {
 
 function RelationsLoading() {
   return (
-    <section aria-label="與其他媒體的關係" aria-busy="true" className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+    <section aria-label="與其他媒體的關係" aria-busy="true" className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700">
       <h2 className="text-sm font-semibold">媒體關係</h2>
       <p className="py-6 leading-6 text-zinc-600 dark:text-zinc-400">比對結果載入中…</p>
     </section>
@@ -159,7 +159,7 @@ export default async function MediaPage({
         <MediaSidebar label={discovery ? '發現來源資料' : '媒體資料、流量與媒體關係'}>
           <section
             aria-label={discovery ? '發現來源資料' : '媒體基本資料'}
-            className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800"
+            className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700"
           >
             <h2 className="mb-3 flex items-baseline justify-between gap-2 text-sm font-semibold">
               {discovery ? '發現來源' : '媒體資料'}

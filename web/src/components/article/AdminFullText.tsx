@@ -61,10 +61,7 @@ export default function AdminFullText({
         excerpt
       )}
       {/* The next step: this page holds an opening at most, the report itself is on the outlet's site. */}
-      <section
-        className="mt-5 rounded-xl border border-zinc-300 bg-zinc-50 p-4 text-sm leading-6 dark:border-zinc-800 dark:bg-zinc-900"
-        aria-label="內文狀態與原文"
-      >
+      <section className="mt-5 border-t border-zinc-300 pt-4 text-sm leading-6 dark:border-zinc-700" aria-label="內文狀態與原文">
         <p className="text-zinc-700 dark:text-zinc-300">
           {full && text ? (
             <>

@@ -66,7 +66,7 @@ export default function MediaTrafficProfile({ outlet }: { outlet: ComparisonOutl
     ],
   ].filter(Boolean) as Array<[string, string, string]>;
   return (
-    <section aria-label="網站流量來源" className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+    <section aria-label="網站流量來源" className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700">
       <h2 className="mb-3 flex items-baseline justify-between gap-2 text-sm font-semibold">
         網站流量來源
         <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">Similarweb · {shortMonth(profile.month)}</span>

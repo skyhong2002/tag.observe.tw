@@ -177,7 +177,7 @@ export default function RelationVote({ tag }: { tag: string }) {
             </div>
           )}
           {current ? (
-            <div className="mt-2 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="mt-2 border-t border-zinc-300 pt-4 dark:border-zinc-700">
               <p className="flex justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                 <span>{current.sourceLabel}</span>
                 {current.agree + current.disagree > 0 && <span>{current.agree + current.disagree} 人回答過</span>}
@@ -307,7 +307,7 @@ export default function RelationVote({ tag }: { tag: string }) {
           </details>
         )}
       </div>
-      <aside className="mt-4 rounded-xl border border-zinc-300 p-4 dark:border-zinc-700">
+      <aside className="mt-4 border-t border-zinc-300 pt-4 dark:border-zinc-700">
         <TagRelationSubmission tag={tag} onDone={() => void load()} />
       </aside>
     </div>

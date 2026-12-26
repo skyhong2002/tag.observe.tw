@@ -193,9 +193,9 @@ export default async function TagPage({ params, searchParams }: { params: Promis
       {status && status.threads.length > 0 && (
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">相關事件</h2>
-          <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-300 bg-white text-sm dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+          <ul className="divide-y divide-zinc-200 border-t border-zinc-300 text-sm dark:divide-zinc-800 dark:border-zinc-700">
             {status.threads.map((t) => (
-              <li key={t.id} className="px-3 py-2">
+              <li key={t.id} className="py-2">
                 <Link href={`/eve/${t.id}/`} className="block hover:underline">
                   <EventId id={t.id} tags={t.majorTags} />
                 </Link>
@@ -265,10 +265,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
           {side}
         </aside>
       </div>
-      <section
-        id="report-trend"
-        className="scroll-mt-20 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
-      >
+      <section id="report-trend" className="scroll-mt-20 border-t border-zinc-300 pt-4 dark:border-zinc-700">
         <h2 className="mb-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">
           報導趨勢（所有媒體 {series.basis.media.length} 家，{span}）
         </h2>

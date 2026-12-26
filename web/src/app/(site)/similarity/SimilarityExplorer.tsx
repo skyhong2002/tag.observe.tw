@@ -52,7 +52,7 @@ const SimilarityGraph = dynamic(() => import('@/components/SimilarityGraph'), {
   ssr: false,
   loading: () => <MediaGraphLoading />,
 });
-const panel = 'rounded-xl border border-zinc-300 bg-white dark:border-zinc-800 dark:bg-zinc-900';
+const panel = 'border-t border-zinc-300 dark:border-zinc-700';
 const control = 'mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950';
 const inlineControl = 'rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-950';
 const linkStyle = 'text-brand-700 hover:underline dark:text-brand-400';
@@ -711,7 +711,7 @@ export default function SimilarityExplorer({
         )}
         <section
           aria-label="媒體關係儀表板"
-          className={`${fullscreen ? '' : panel} flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-zinc-50/60 to-white dark:from-zinc-900 dark:to-zinc-950`}
+          className={`${fullscreen ? '' : `${panel} border-b`} flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-zinc-50/60 to-white dark:from-zinc-900 dark:to-zinc-950`}
         >
           {!fullscreen && (
             <fieldset
@@ -867,23 +867,18 @@ export default function SimilarityExplorer({
                     </button>
                   </>
                 ) : (
-                  <span className="min-w-0 sm:line-clamp-2 leading-5">
-                    {!showAll && '先看篇數或配對數最多的 14 條。'}點媒體看其他連線與原文，放大可分開靠近的圖示。
-                  </span>
+                  <span className="min-w-0 sm:line-clamp-2 leading-5">點媒體看連線與原文</span>
                 )}
               </div>
               <dl className="mt-2 grid gap-x-5 gap-y-2 text-xs leading-5 sm:grid-cols-3">
                 <div>
                   <dt className="font-semibold text-orange-800 dark:text-orange-300">橘線 → 內容相近，未找到來源</dt>
-                  <dd>「未辨識稿源」只看出刊登先後。甲 → 乙表示甲先刊，不能推定乙抄襲。</dd>
                 </div>
                 <div>
                   <dt className="font-semibold text-violet-800 dark:text-violet-300">紫線 → 有寫來源或引用別家</dt>
-                  <dd>乙文寫「據甲報導」，箭頭就從甲指向乙。共同引用第三家時不畫箭頭。</dd>
                 </div>
                 <div>
                   <dt className="font-semibold text-rose-800 dark:text-rose-300">粉紅虛線 ┄ 不同媒體同署名</dt>
-                  <dd>兩篇署名相同，不一定是同一人。這類連線和刊登先後不明的橘線都沒有箭頭。</dd>
                 </div>
               </dl>
             </div>
@@ -909,7 +904,7 @@ export default function SimilarityExplorer({
         hidden={fullscreen}
         className={`${panel} scroll-mt-20`}
       >
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 p-4 dark:border-zinc-800">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 py-4 dark:border-zinc-800">
           <div>
             <h2 id="graph-browser-title" className="text-lg font-semibold">
               媒體比較
@@ -917,7 +912,7 @@ export default function SimilarityExplorer({
           </div>
           <TabButtons label="瀏覽內容" options={views} value={view} onChange={setView} />
         </header>
-        <div className="space-y-5 p-4 sm:p-6">
+        <div className="space-y-5 py-5">
           {view === 'media' && (
             <MediaComparison
               data={scopedData}

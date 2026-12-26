@@ -103,22 +103,16 @@ export function ArticleFacets({
   const top = facets.media[0]?.count ?? 1;
   return (
     <PhoneDisclosure label={`${camp ? campName(camp) + ' ' : ''}${count(camp ? facets.camps[camp] : facets.total)} 篇 · 查看媒體分布`}>
-      <section
-        className="space-y-4 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
-        aria-label="文章的媒體分布"
-      >
+      <section className="space-y-4 border-t border-zinc-300 pt-4 dark:border-zinc-700" aria-label="文章的媒體分布">
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {subject}
           {span}
           <strong className="block text-2xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{count(facets.total)} 篇</strong>
           來自 {facets.media.length} 家媒體
-          <span className="block text-xs text-zinc-600 dark:text-zinc-400">
-            全部收錄媒體；首頁的占比只算「新聞媒體」固定名單，所以比例不同
-          </span>
         </p>
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between text-xs text-zinc-600 dark:text-zinc-400">
-            <span>全部收錄媒體的篇數占比（點選篩選）</span>
+            <span>篇數占比</span>
             {camp && (
               <Link href={link({ camp: null, cursor: null })} scroll={false} className="text-brand-700 hover:underline dark:text-brand-400">
                 看全部

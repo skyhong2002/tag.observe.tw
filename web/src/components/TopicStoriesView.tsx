@@ -57,11 +57,7 @@ export default async function TopicStoriesView({ media, id, kind }: { media: str
       {(data.stories.length > 0 || kind === 'topic') && (
         <div className="space-y-1 border-t border-zinc-200 pt-5 dark:border-zinc-800">
           <h2 className="font-semibold">{kind === 'feature' ? '專題相關新聞' : '議題新聞'}</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {data.mediaTitle}的{noun}頁列出的報導，本站已發現 {count(data.total)} 篇，依報導日期由新到舊排列。哪些新聞放進這一頁由
-            {data.mediaTitle}
-            決定，可能包含原站一併列出的其他新聞。
-          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">共 {count(data.total)} 篇</p>
         </div>
       )}
       {data.stories.length ? (

@@ -66,7 +66,7 @@ it('leads with a paired subevent and keeps news, AI topic hour, and video attrib
   expect($('details a').attr('href')).toBe(article.url);
   expect($('a[href^="https://www.youtube.com/"]').attr('href')).toBe(topic.videos[0].url);
   expect($('a[href*="ai/hours"]').attr('href')).toBe(topic.source);
-  expect($('body').text()).toContain('先後順序不代表引用關係');
+  expect($('body').text()).toContain('配對可能有誤');
   expect($('body').text()).toContain('影片著作權屬原頻道');
 });
 
@@ -79,7 +79,7 @@ it('flags repeated videos, limits initial rows, and reports incomplete data', ()
   });
   expect($('ol > li')).toHaveLength(12);
   expect($('body').text()).toContain('同一影片出現在多則議題');
-  expect($('body').text()).toContain('最多納入');
+  expect($('body').text()).toContain('只比對部分報導');
   expect($('[role=status]').text()).toContain('可能不完整');
   expect($('[role=status]').text()).toContain('快取');
 });

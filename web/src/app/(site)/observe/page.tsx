@@ -53,7 +53,7 @@ const EVENTS: Record<string, string> = {
 const VITALS: Record<string, string> = { LCP: '主要內容出現', INP: '操作反應', CLS: '版面穩定' };
 
 const n = (value: number) => value.toLocaleString('zh-TW');
-const card = 'rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900';
+const card = 'border-t border-zinc-300 pt-4 dark:border-zinc-700';
 const link = 'text-brand-700 hover:underline dark:text-brand-400';
 const shiftDay = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
 
@@ -96,11 +96,6 @@ function Live({ live }: { live: NonNullable<Observation['live']> }) {
         <Sparkline values={live.perMinute} className="h-8 w-40 max-w-full text-zinc-600 dark:text-zinc-400" />
         <span className="shrink-0 text-xs text-zinc-600 dark:text-zinc-400">每分鐘瀏覽 · {time}</span>
       </div>
-      {live.activeUsers === 0 && live.views > 0 && (
-        <p className="w-full text-xs text-zinc-600 dark:text-zinc-400">
-          人數與瀏覽都取自 Google Analytics 即時報表；量很少時兩者可能對不上（例如讀者已離開但瀏覽還在 30 分鐘內）。
-        </p>
-      )}
     </section>
   );
 }

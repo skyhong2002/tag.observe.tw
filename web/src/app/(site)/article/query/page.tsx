@@ -63,7 +63,7 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
 
       <form
         action="/article/query/"
-        className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800 [&>label]:min-w-0 sm:p-4 lg:grid-cols-3"
+        className="grid grid-cols-2 gap-3 border-y border-zinc-200 py-4 dark:border-zinc-800 [&>label]:min-w-0 lg:grid-cols-3"
       >
         <label htmlFor="query-q" className="text-xs text-zinc-600 dark:text-zinc-400">
           標題、摘要或標籤

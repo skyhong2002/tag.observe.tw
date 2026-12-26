@@ -15,7 +15,7 @@ export default function MediaWritingCard({ data }: { data: MediaWriting | null }
   const top = Math.max(...daily.map((v) => v ?? 0)) || 1;
   const scaled = daily.map((v) => (v === null ? null : v / top));
   return (
-    <section aria-label="寫法" className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+    <section aria-label="寫法" className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700">
       <h2 className="mb-3 flex items-baseline justify-between gap-2 text-sm font-semibold">
         寫法
         <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">近 {data.days} 天</span>

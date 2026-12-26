@@ -44,7 +44,6 @@ export default async function TopicMediaView({ media, kind }: { media: string; k
     { key: 'ended', label: '已停更', items: ended },
     { key: 'unknown', label: '更新時間不明', items: live.filter((t) => !updatedAtOf(t)) },
   ].filter((s) => s.items.length);
-  const covered = all.filter((t) => t.coverage).length;
   const count = kindCount(data, kind);
   const base = kind === 'feature' ? '/feature/' : '/topic/';
   const folded = foldedTopics(sections.flatMap((s) => s.items));
@@ -75,15 +74,11 @@ export default async function TopicMediaView({ media, kind }: { media: string; k
         </h1>
         <SourceLink url={data.link} label="官方入口" showUrl className="mt-2" />
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {data.title}官方入口上的{noun}
           {kind === 'feature' && (
-            <>
-              ，另見
-              <Link href={`/topic/${encodeURIComponent(data.media)}/`} className="underline underline-offset-2">
-                {data.title}的議題
-              </Link>
-            </>
-          )}{' '}
+            <Link href={`/topic/${encodeURIComponent(data.media)}/`} className="mr-2 underline underline-offset-2">
+              {data.title}的議題
+            </Link>
+          )}
           <MethodLink className="text-xs" />
         </p>
         <p className="mt-1 text-xs">
@@ -91,10 +86,9 @@ export default async function TopicMediaView({ media, kind }: { media: string; k
           {count != null && (
             <span className="text-zinc-600 dark:text-zinc-400">
               {' '}
-              · 累計追蹤 {total(count)} 個{noun}
+              · 共 {total(count)} 個{noun}
             </span>
           )}
-          <span className="text-zinc-600 dark:text-zinc-400"> · {covered} 個對應到站內標籤</span>
         </p>
       </div>
       <div className="fold space-y-5">

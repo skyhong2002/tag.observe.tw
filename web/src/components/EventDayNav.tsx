@@ -76,7 +76,7 @@ export default function EventDayNav({
   const week = days.slice(Math.max(0, end - WEEK), end);
   const phoneStart = Math.max(0, Math.min(week.indexOf(day) - 2, week.length - PHONE_DAYS));
   return (
-    <nav aria-label="選擇日期" className="rounded-xl border border-zinc-200 bg-white p-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <nav aria-label="選擇日期" className="border-y border-zinc-200 py-2 text-sm dark:border-zinc-800">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center">
           <Arrow day={prev} dir="prev" />

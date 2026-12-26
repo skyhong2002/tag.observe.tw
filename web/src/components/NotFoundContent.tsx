@@ -39,7 +39,7 @@ export default function NotFoundContent() {
           <li key={href}>
             <Link
               href={href}
-              className="block rounded-xl border border-zinc-300 bg-white p-4 hover:border-brand-700 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-400"
+              className="block border-t border-zinc-300 py-3 hover:border-brand-700 dark:border-zinc-700 dark:hover:border-brand-400"
             >
               <span className="font-medium">{label} →</span>
               <span className="mt-1 block text-sm text-zinc-600 dark:text-zinc-400">{note}</span>

@@ -15,7 +15,7 @@ export default async function ContinuationLinks({ ids, label }: { ids: number[];
     ids.map(async (id) => ({ id, data: await fetchThreadPart<RelatedThread>(String(id), '').catch(() => null) })),
   );
   return (
-    <details className="rounded-xl border border-zinc-200 dark:border-zinc-800">
+    <details className="border-t border-zinc-200 dark:border-zinc-800">
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
         {label} <span className="ml-2 text-xs font-normal text-zinc-600 dark:text-zinc-400">{ids.length} 件</span>
       </summary>

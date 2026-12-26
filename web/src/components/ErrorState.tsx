@@ -84,7 +84,7 @@ export default function ErrorState({
     return (
       <div
         role="alert"
-        className="flex flex-col items-start gap-3 rounded-xl border border-zinc-300 bg-white p-4 text-left text-sm font-normal text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+        className="flex flex-col items-start gap-3 border-t border-zinc-300 pt-4 text-left text-sm font-normal text-zinc-900 dark:border-zinc-700 dark:text-zinc-100"
       >
         {robots}
         <div className="space-y-1">

@@ -99,7 +99,7 @@ async function HourView({ sp }: { sp: Search }) {
           </div>
         )}
       </div>
-      <nav className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <nav className="space-y-2 border-y border-zinc-200 py-3 text-sm dark:border-zinc-800">
         <div className="flex flex-wrap items-center gap-2">
           {data.prev ? (
             <Link

@@ -52,18 +52,12 @@ function Overview({ data }: { data: SimilarityData }) {
   const rate = total ? sum('usable') / total : 0;
   const low = counted.filter((row) => row.total > 0 && row.usable / row.total < LOW);
   return (
-    <section
-      aria-label="內文擷取是否正常"
-      className="space-y-2 rounded-xl border border-zinc-300 p-4 text-sm leading-6 dark:border-zinc-800"
-    >
+    <section aria-label="內文擷取是否正常" className="space-y-1 text-sm leading-6">
       <h2 className="text-base font-semibold">{total ? `${Math.round(rate * 100)}% 的報導有內文可以比對` : '這段期間還沒有報導'}</h2>
       <p className="text-zinc-700 dark:text-zinc-300">
-        {periodLabel(data)}收錄 {number(total)} 篇，{number(sum('usable'))} 篇取得了夠長的內文；{number(sum('missing'))} 篇沒取到，
-        {number(sum('pending'))} 篇還在排隊。
-      </p>
-      <p className="text-zinc-700 dark:text-zinc-300">
-        沒有內文的報導不會算進相似與轉載統計，所以缺得多的媒體，那些數字會偏低
-        {low.length > 0 ? `。目前有 ${low.length} 家不到 ${LOW * 100}%，表裡以橘色標出。` : '。目前每家都在 80% 以上。'}
+        {periodLabel(data)}收錄 {number(total)} 篇：有內文 {number(sum('usable'))}、沒取到 {number(sum('missing'))}、排隊中{' '}
+        {number(sum('pending'))}
+        {low.length > 0 && `；${low.length} 家不到 ${LOW * 100}%，以橘色標出`}
       </p>
       <p className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
         <span>統計更新 {taipei(data.generatedAt)}</span>

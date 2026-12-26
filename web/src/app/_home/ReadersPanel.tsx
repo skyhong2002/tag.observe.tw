@@ -12,7 +12,7 @@ export default async function ReadersPanel() {
   if (pages.length < MIN_ITEMS) return null;
   return (
     <>
-      <SectionHead later title="讀者關注" note="近 7 天本站讀者最常打開的頁面" href="/observe/#readers" link="本站流量" />
+      <SectionHead later title="讀者關注" href="/observe/#readers" link="本站流量" />
       <ol className={styles.ranking}>
         {pages.map((p, i) => (
           <li key={p.path}>

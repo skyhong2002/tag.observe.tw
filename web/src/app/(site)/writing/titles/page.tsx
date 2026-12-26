@@ -39,9 +39,6 @@ export default async function WritingTitlesPage({ searchParams }: { searchParams
         <h1 className="text-2xl font-semibold tracking-tight">標題用詞</h1>
         <SectionTabs here="/writing/titles/" query={daysQuery(days)} />
         <div>
-          <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            標題裡固定的幾類用詞：不說重點的懸念詞、強調情緒反應的詞、攻擊性動詞。依詞表比對，一篇可以同時屬於幾類；不判斷內容是否誇大。
-          </p>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
             <DayPicker days={days} path="/writing/titles/" params={{ tag: tag === '懸念' ? undefined : tag, media }} />
             <MethodLink />
@@ -59,7 +56,7 @@ export default async function WritingTitlesPage({ searchParams }: { searchParams
                 key={t}
                 href={href({ tag: t, media })}
                 aria-current={t === tag ? 'true' : undefined}
-                className={`rounded-lg border p-4 max-sm:grid max-sm:grid-cols-[4rem_1fr] max-sm:items-center max-sm:gap-x-3 max-sm:p-2 hover:border-brand-500 ${t === tag ? 'border-brand-500 bg-brand-50/40 dark:bg-brand-950/20' : 'border-zinc-200 dark:border-zinc-800'}`}
+                className={`rounded-lg p-4 max-sm:grid max-sm:grid-cols-[4rem_1fr] max-sm:items-center max-sm:gap-x-3 max-sm:p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 ${t === tag ? 'bg-brand-50 dark:bg-brand-950/40' : ''}`}
               >
                 <p className="text-sm font-medium">{TITLE_TAG_LABEL[t].label}</p>
                 <p className="mt-1 text-2xl max-sm:row-start-2 max-sm:mt-0 max-sm:text-lg font-semibold tabular-nums">
@@ -75,9 +72,6 @@ export default async function WritingTitlesPage({ searchParams }: { searchParams
             <h2 id="outlets" className="text-lg font-semibold">
               各媒體
             </h2>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              分母是各家近 {days} 天已分析的文章；分析不到 100 篇的媒體與轉載站不列入。
-            </p>
             <OutletTable
               caption="各媒體標題用詞的比例"
               path="/writing/titles/"

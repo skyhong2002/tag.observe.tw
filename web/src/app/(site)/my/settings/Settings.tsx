@@ -14,7 +14,7 @@ import { button, card, field, Loading, note, primary } from '../ReaderGate';
 
 export default function Settings() {
   return (
-    <div className="grid gap-5 xl:grid-cols-2 [&_section]:min-w-0 [&>section]:rounded-xl [&>section]:border [&>section]:border-zinc-300 [&>section]:p-4 dark:[&>section]:border-zinc-800">
+    <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2 [&_section]:min-w-0 [&>section]:border-t [&>section]:border-zinc-300 [&>section]:pt-4 dark:[&>section]:border-zinc-700">
       <PrivateFeed />
       <ApiKeys />
       <HiddenMedia />
@@ -236,7 +236,7 @@ function ApiKeys() {
       {keys && keys.keys.length > 0 && (
         <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
           {keys.keys.map((k) => (
-            <li key={k.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+            <li key={k.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <span className="font-medium">{k.label}</span>
               <code className="text-xs text-zinc-600 dark:text-zinc-400">{k.prefix}…</code>
               <span className="text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
@@ -302,7 +302,7 @@ function MyReports() {
       {reports && reports.length > 0 && (
         <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
           {reports.map((r) => (
-            <li key={r.id} className="px-3 py-2">
+            <li key={r.id} className="py-2">
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
                 {when(r.createdAt)} · {REPORT_KIND[r.kind] ?? r.kind} · <span className="font-medium">{REPORT_STATUS[r.status]}</span>
               </p>

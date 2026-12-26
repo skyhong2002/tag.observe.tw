@@ -89,9 +89,6 @@ export default async function NewKeywords({ searchParams }: { searchParams: Prom
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">新出現的關鍵字</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            第一篇帶這個關鍵字的報導在最近 {days} 天內刊登，查遍本站全部收錄的報導
-          </p>
         </div>
         <MethodLink className="text-sm" />
       </div>

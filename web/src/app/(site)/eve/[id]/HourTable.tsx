@@ -94,7 +94,7 @@ export default function HourTable({
   return (
     <section
       aria-label={mode === 'day' ? '每日名次與標籤' : '每小時名次與標籤'}
-      className="scroll-mt-20 rounded-xl border border-zinc-200 dark:border-zinc-800"
+      className="scroll-mt-20 border-t border-zinc-200 dark:border-zinc-800"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <h3 className="text-sm font-medium">

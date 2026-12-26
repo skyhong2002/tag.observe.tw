@@ -42,8 +42,8 @@ type Column = { label: string; sort: string | null; trigger: HTMLElement | null 
 /**
  * Horizontal scroll container for wide tables. Marks where the table is
  * scrolled to (data-scroll-x) so the sticky lead column can cast a shadow and
- * the right edge fades while more columns are hidden. `card` draws the usual
- * rounded border and switches the colour tokens to the card tone.
+ * the right edge fades while more columns are hidden. `card` draws a rule above
+ * and below the table and gives the heading row its band.
  *
  * The header row follows the page down a long table. CSS sticky cannot do it
  * (a sideways scroller is a vertical scroll container too), so the header is
@@ -66,7 +66,7 @@ export default function TableScroller({
   card?: boolean;
   label?: string;
   className?: string;
-  /** Rendered inside the card below the scrolling area, e.g. a "show more" link. */
+  /** Rendered between the rules, below the scrolling area, e.g. a "show more" link. */
   footer?: ReactNode;
   /** Open scrolled to the right edge, for time axes whose newest columns are last. */
   startAtEnd?: boolean;
@@ -272,10 +272,10 @@ export default function TableScroller({
   const hiddenRight = scroll === 'start' || scroll === 'middle';
   return (
     <div
-      className={`table-frame relative ${active >= 0 ? 'compact-table' : ''} ${waiting && !open ? 'rows-waiting' : ''} ${card ? 'table-card overflow-hidden rounded-xl border border-zinc-300 bg-white dark:border-zinc-800 dark:bg-zinc-900' : ''} ${className}`}
+      className={`table-frame relative ${active >= 0 ? 'compact-table' : ''} ${waiting && !open ? 'rows-waiting' : ''} ${card ? 'table-card overflow-hidden border-y border-zinc-300 dark:border-zinc-700' : ''} ${className}`}
     >
       {active >= 0 && (
-        <div className="flex items-center gap-2 border-b border-zinc-200 bg-(--table-head-bg) px-3 py-1.5 text-sm dark:border-zinc-800">
+        <div className="flex items-center gap-2 border-b border-zinc-200 py-1.5 text-sm dark:border-zinc-800">
           <label className="flex min-w-0 flex-1 items-center gap-2">
             <span className="shrink-0 max-[22rem]:sr-only">排序</span>
             <select

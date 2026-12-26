@@ -23,12 +23,11 @@ import CampShareSummary from './_home/CampShareSummary';
 import EventRecovery, { NoEvents } from './_home/EventRecovery';
 import GraphPanel from './_home/GraphPanel';
 import HeadlineSidebar from './_home/HeadlineSidebar';
-import HomeIntro from './_home/HomeIntro';
 import HomeRanking from './_home/HomeRanking';
 import HomeTopicsRecovery from './_home/HomeTopicsRecovery';
 import styles from './_home/home.module.css';
 import JournalistPanel from './_home/JournalistPanel';
-import MastheadCloud from './_home/MastheadCloud';
+import MastheadCloud, { MastheadLines } from './_home/MastheadCloud';
 import NewsImage from './_home/NewsImage';
 import { GapsRecovery, GraphRecovery, JournalistRecovery } from './_home/PanelRecovery';
 import ReadersPanel from './_home/ReadersPanel';
@@ -59,7 +58,7 @@ function Distribution({ coverage, compact = false }: { coverage: EventCoverage |
     <div className={styles.compactDistribution}>
       <SplitBar c={coverage} width="w-16" />
       <span>
-        {coverage.outlets.length} 家媒體 · {count(coverage.articles)} 篇關聯報導
+        {coverage.outlets.length} 家 · {count(coverage.articles)} 篇
       </span>
       <CampBadge c={coverage} />
     </div>
@@ -179,8 +178,8 @@ export default async function HomePage() {
   const [lead, ...rest] = data.stories;
   const ranking = data.ranking;
   const updated = data.events?.builtAt ?? ranking?.snapshot.computedAt;
-  // When the events below were put together: 事件整理於 10/10（六）23:34.
-  const edition = updated ? `事件整理於 ${dayWithWeekday(taipeiDayKey(updated))}${taipeiTime(updated).slice(-5)}` : '等待資料更新';
+  // Under the site's mark: 10/10（六）23:34 更新.
+  const edition = updated ? `${dayWithWeekday(taipeiDayKey(updated))}${taipeiTime(updated).slice(-5)} 更新` : '等待資料更新';
   return (
     <div className={styles.home}>
       <a href="#news-main" className={styles.skip}>
@@ -188,7 +187,10 @@ export default async function HomePage() {
       </a>
       <SiteHeader mastheadId="masthead" />
       <main id="news-main" className={styles.main}>
-        <HomeIntro edition={edition} />
+        <h1 className="sr-only">新文易數：同一件事，各家怎麼說</h1>
+        <div className={styles.phoneTagline}>
+          <MastheadLines edition={edition} />
+        </div>
 
         {data.eventsUnread && !rankingReady(ranking) && <RecoveryAll />}
         {data.events?.stale && <p className={styles.notice}>事件分群更新延遲，目前顯示最近一次的結果。</p>}
@@ -199,17 +201,12 @@ export default async function HomePage() {
           <section className={styles.center} aria-label="焦點事件">
             <SectionHead
               title="焦點事件"
-              note={data.focus.daily || !data.focus.count ? '今天最多媒體持續報導的事件，依全天熱度排序' : '這個小時最多媒體報導的事件'}
               href="/event/"
               link={data.focus.count ? `${data.focus.daily ? '今天' : '本小時'}全部 ${data.focus.count} 件` : '事件表'}
             />
             {lead ? (
               <>
                 <LeadStory story={lead} media={data.media} />
-                <p className={styles.legend}>
-                  <span>占比算的是報導這件事的媒體家數，不是篇數；綠、藍指媒體傾向，不是單篇立場。</span>
-                  <a href="#method">本頁的資料來源與計算方式 ⓘ</a>
-                </p>
                 <div className={styles.storyList}>
                   {rest.map((s, i) => (
                     <article key={s.key} className={styles.story}>
@@ -244,26 +241,21 @@ export default async function HomePage() {
           </section>
 
           <aside className={styles.right} aria-label="標題對照與藍綠溫差">
-            <SectionHead title="同題不同標" note="同一件事，偏綠與偏藍媒體的標題；底線是最不一樣的詞" />
+            <SectionHead title="同題不同標" />
             <Suspense fallback={<p className={styles.notice}>正在整理標題對照…</p>}>
               <HeadlineSidebar query="" />
             </Suspense>
-            <SectionHead later title="藍綠溫差" note="一邊媒體報得多、另一邊報得少的事件" href="/event/" link="今天全部事件" />
+            <SectionHead later title="藍綠溫差" href="/event/" link="今天全部事件" />
             {data.gaps ? <CampGaps gaps={data.gaps} daily={data.gapsDaily} /> : <GapsRecovery />}
           </aside>
 
-          <MastheadCloud />
+          <MastheadCloud edition={edition} />
 
           <aside className={styles.left} aria-label="關鍵字排行、記者與讀者關注">
-            <SectionHead
-              title="熱門關鍵字"
-              note={`${ranking?.snapshot.basis.media.length ? `「新聞媒體」${ranking.snapshot.basis.media.length} 家` : '「新聞媒體」類別'}過去 24 小時，依分數排序`}
-              href="/ranking/?category=news"
-              link="完整排行"
-            />
+            <SectionHead title="熱門關鍵字" href="/ranking/?category=news" link="完整排行" />
             <HomeRanking initialRows={rankingReady(ranking) ? homeRankingRows(ranking) : null} />
 
-            <SectionHead later title="記者動態" note="過去 48 小時署名報導最多的記者" href="/journalist/" link="全部記者" />
+            <SectionHead later title="記者動態" href="/journalist/" link="全部記者" />
             {/* Space is held only while a panel loads: a failed or absent one must not leave a hole. */}
             <div className="has-[>[role=status]]:min-h-72" data-vital-region="home-journalists">
               <Suspense fallback={<PanelLoading />}>
@@ -280,7 +272,7 @@ export default async function HomePage() {
 
         <div className={styles.band}>
           <section className={styles.panel} aria-label="媒體關係圖摘要">
-            <SectionHead title="媒體關係圖" note="過去 24 小時，誰的內文和別家相近、誰寫明引用誰" href="/similarity/" link="看整張圖" />
+            <SectionHead title="媒體關係圖" href="/similarity/" link="看整張圖" />
             <div className="has-[>[role=status]]:min-h-80" data-vital-region="home-graph">
               <Suspense fallback={<PanelLoading />}>
                 <DeferredGraph data={graph} />
@@ -288,7 +280,7 @@ export default async function HomePage() {
             </div>
           </section>
           <section className={styles.panel} aria-label="最近更新的議題">
-            <SectionHead title="最近更新的議題" note="媒體自己整理、持續加入新報導的專頁" href="/topic/" link="議題表" />
+            <SectionHead title="最近更新的議題" href="/topic/" link="議題表" />
             <div className={styles.topicPanel} data-vital-region="home-topics">
               <Suspense fallback={<PanelLoading />}>
                 <DeferredTopics data={topics} />

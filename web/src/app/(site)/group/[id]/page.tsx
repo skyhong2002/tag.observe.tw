@@ -61,9 +61,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{group.label}</h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          {group.kind === 'topic' ? '主題大類' : '身分／類型群組'}，共 {group.tags.toLocaleString('zh-TW')} 個標籤
-          {group.subgroups.length > 0 && '（含子群組）'}。下表是最近 {days} 天上過新聞排行門檻的標籤，依報導篇數排序，並和再之前的 {days}{' '}
-          天比較。
+          共 {group.tags.toLocaleString('zh-TW')} 個標籤{group.subgroups.length > 0 && '（含子群組）'}
         </p>
         {group.children.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-1 text-xs" aria-label="子群組">

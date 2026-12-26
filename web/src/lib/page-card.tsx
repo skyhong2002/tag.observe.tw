@@ -110,15 +110,10 @@ export function CampSplit({ camps }: { camps: { blue: number; green: number; oth
   const total = camps.blue + camps.green + camps.other;
   if (!total) return null;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: 256 }}>
-      <span
-        style={{ fontSize: 16, whiteSpace: 'nowrap', marginBottom: 0 }}
-      >{`偏綠 ${camps.green} · 其他 ${camps.other} · 偏藍 ${camps.blue} 家`}</span>
-      <div style={{ display: 'flex', height: 9, width: 256, borderRadius: 6, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', width: `${(camps.green / total) * 100}%`, background: C.green }} />
-        <div style={{ display: 'flex', width: `${(camps.other / total) * 100}%`, background: C.other }} />
-        <div style={{ display: 'flex', width: `${(camps.blue / total) * 100}%`, background: C.blue }} />
-      </div>
+    <div style={{ display: 'flex', height: 12, width: 220, borderRadius: 6, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', width: `${(camps.green / total) * 100}%`, background: C.green }} />
+      <div style={{ display: 'flex', width: `${(camps.other / total) * 100}%`, background: C.other }} />
+      <div style={{ display: 'flex', width: `${(camps.blue / total) * 100}%`, background: C.blue }} />
     </div>
   );
 }
@@ -168,9 +163,7 @@ export async function pageCard({
       <div style={{ display: 'flex', alignItems: 'baseline', marginTop: live ? 22 : 90 }}>
         <span style={{ fontSize: live ? 54 : 96, color: C.text }}>{title}</span>
       </div>
-      <div style={{ display: 'flex', fontSize: live ? 24 : 34, color: C.muted, marginTop: live ? 4 : 18, lineHeight: 1.5 }}>
-        {description}
-      </div>
+      {!live && <div style={{ display: 'flex', fontSize: 34, color: C.muted, marginTop: 18, lineHeight: 1.5 }}>{description}</div>}
       {live ? (
         <div style={{ display: 'flex', flexGrow: 1, flexShrink: 1, flexBasis: 0, marginTop: 20, minHeight: 0 }}>{children}</div>
       ) : (

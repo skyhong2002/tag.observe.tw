@@ -73,7 +73,7 @@ export default async function ApiStatusPage() {
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {data.services.map((service) => (
-                <div key={service.name} className="rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <div key={service.name} className="border-t border-zinc-300 pt-3 dark:border-zinc-700">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-semibold">
                       {service.name.toLowerCase() === 'nearline' ? '封存資料查詢與取回（Nearline）' : plainName(service.name)}

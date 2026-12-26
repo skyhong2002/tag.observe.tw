@@ -112,7 +112,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                           <li key={e.relatedEventPk}>
                             <Link
                               href={`/eve/${e.relatedEventPk}/`}
-                              className="block h-full rounded-xl border border-zinc-300 bg-white p-3 text-sm hover:border-brand-700 dark:border-zinc-800 dark:bg-zinc-900"
+                              className="block h-full border-t border-zinc-200 pt-2 text-sm hover:underline dark:border-zinc-800"
                             >
                               <EventId id={e.relatedEventPk} tags={eventName(e)} />
                               <span className="mt-1 line-clamp-2 block font-medium">

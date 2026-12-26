@@ -66,7 +66,6 @@ export function SplitBar({ c, width = 'w-20', labelled = true }: { c: EventCover
   const pct = (k: Camp) => Math.round((c.camps[k] / total) * 100);
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5" title={text}>
-      {labelled && <span className="text-xs text-zinc-600 dark:text-zinc-400">媒體家數占比</span>}
       <span className="sr-only">{text}</span>
       <span className={`inline-flex h-2 ${width} shrink-0 overflow-hidden rounded-full`} aria-hidden>
         {order
@@ -99,7 +98,15 @@ export function CampLine({ c, compact = false }: { c: EventCoverage; compact?: b
 }
 
 /** Three segments with labels, as on the home page, for the lead tier. */
-export function FullBar({ c, unit = '家' }: { c: EventCoverage; unit?: '家' | '篇' }) {
+export function FullBar({
+  c,
+  unit = '家',
+  titled = false,
+}: {
+  c: EventCoverage;
+  unit?: '家' | '篇' /** Say what is counted, where two bars stand together. */;
+  titled?: boolean;
+}) {
   const order: Camp[] = ['green', 'other', 'blue'];
   const total = order.reduce((n, k) => n + c.camps[k], 0);
   if (!total) return null;
@@ -127,7 +134,7 @@ export function FullBar({ c, unit = '家' }: { c: EventCoverage; unit?: '家' | 
 
   return (
     <div className="space-y-1">
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">{unit === '篇' ? '報導這件事的篇數占比' : '報導這件事的媒體家數占比'}</p>
+      {titled && <p className="text-xs text-zinc-600 dark:text-zinc-400">{unit === '篇' ? '篇數占比' : '媒體家數占比'}</p>}
       {bar}
       {unlabelled && (
         <p className="flex flex-wrap gap-x-3 text-xs tabular-nums" aria-hidden>
@@ -152,18 +159,15 @@ export function BaselineBar({ b, label = '過去 24 小時' }: { b: CampBaseline
   const text = order.map((k, i) => `${CAMP_LABEL[k]} ${shares[i]}%（${b.outlets[k]} 家、${b.articles[k].toLocaleString()} 篇）`).join('、');
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-      <span>對照基準：{label}全部收錄媒體的篇數</span>
+      <span>{label}全部報導</span>
       <span className="flex h-2.5 w-28 overflow-hidden rounded-full" title={text} aria-hidden>
         {order.map((k) => (
           <span key={k} className={CAMP_FILL[k]} style={{ flexGrow: b.articles[k] }} />
         ))}
       </span>
       {order.map((k, i) => (
-        <span key={k} className="whitespace-nowrap tabular-nums">
-          <span className={`font-medium ${CAMP_TEXT[k]}`}>
-            {CAMP_LABEL[k]} {shares[i]}%
-          </span>
-          （{b.outlets[k]} 家）
+        <span key={k} className={`whitespace-nowrap font-medium tabular-nums ${CAMP_TEXT[k]}`}>
+          {CAMP_LABEL[k]} {shares[i]}%
         </span>
       ))}
     </p>

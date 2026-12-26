@@ -318,9 +318,9 @@ function OutletTable({
             {descending ? '由大到小 ↓' : '由小到大 ↑'}
           </button>
         </div>
-        <ol className="divide-y divide-zinc-200 rounded-xl border border-zinc-300 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+        <ol className="divide-y divide-zinc-200 border-y border-zinc-300 dark:divide-zinc-800 dark:border-zinc-700">
           {rows.map((row) => (
-            <li key={row.media} className="px-3 py-2">
+            <li key={row.media} className="py-2">
               <div className="flex items-center gap-2.5">
                 <input
                   type="checkbox"

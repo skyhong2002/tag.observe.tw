@@ -374,7 +374,7 @@ function Upload({ tag, kind, left, onDone }: { tag: string; kind: State['kind'];
     }
   };
   return (
-    <section aria-busy={!!busy} className="mt-6 rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
+    <section aria-busy={!!busy} className="mt-6 border-t border-zinc-300 pt-4 text-sm dark:border-zinc-700">
       <h2 className="font-semibold">上傳一張</h2>
       <p className={note}>
         {kind === 'avatar' ? '人物的照片會轉成素描；請用只有這個人、臉清楚的照片。' : '圖會去背、裁邊並轉成網站的單色。'}

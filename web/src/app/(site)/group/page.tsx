@@ -32,7 +32,7 @@ function Change({ recent, previous }: { recent: number; previous: number }) {
 function GroupCard({ group, parents, days }: { group: TagGroupSummary; parents: string[]; days: number }) {
   const max = group.top[0]?.recent ?? 1;
   return (
-    <li className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+    <li className="border-t border-zinc-300 pt-3 pb-2 dark:border-zinc-700">
       {parents.length > 0 && <p className="text-xs text-zinc-600 dark:text-zinc-400">{parents.join(' › ')} ›</p>}
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-semibold">
@@ -86,9 +86,6 @@ export default async function GroupIndexPage({ searchParams }: { searchParams: P
       <RankingTabs current="group" />
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">標籤群組</h1>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          每張卡片是一組關鍵字最近 {days} 天報導最多的前幾名；▲▼ 是和再之前 {days} 天相比。點群組名稱看完整排名。
-        </p>
         <div className="mt-4 flex gap-1 text-sm">
           {DAYS.map((d) => (
             <Link key={d} href={d === 7 ? '/group/' : `/group/?days=${d}`} className={filterChipClass(d === days)}>
@@ -110,7 +107,7 @@ export default async function GroupIndexPage({ searchParams }: { searchParams: P
         return (
           <section key={kind}>
             <h2 className="text-lg font-semibold">{title}</h2>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
               {busy.map((g) => (
                 <GroupCard key={g.id} group={g} parents={parentsOf(g)} days={days} />
               ))}

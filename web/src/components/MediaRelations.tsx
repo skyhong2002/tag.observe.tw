@@ -60,7 +60,7 @@ export default function MediaRelations({ data, media, hours }: { data: Similarit
     { label: '未辨識稿源', value: node?.unattributed ?? 0 },
   ];
   return (
-    <section aria-label="與其他媒體的關係" className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+    <section aria-label="與其他媒體的關係" className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold">媒體關係</h2>
         <span className="text-zinc-600 dark:text-zinc-400">近 {period}</span>

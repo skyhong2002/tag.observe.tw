@@ -225,10 +225,6 @@ export default function TrafficComparison({
           </select>
         </label>
       </div>
-      <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-        月造訪為全網域估算值。「人工校訂」指管理員修正了台灣占比。
-        {view === 'change' && '上月造訪未滿 10 萬次標為「基數小」，少量增減就可能造成很大的百分比變化。'}
-      </p>
       <p className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
         <span>
           <MethodLink />

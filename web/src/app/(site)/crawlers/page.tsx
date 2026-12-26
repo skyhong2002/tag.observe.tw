@@ -35,23 +35,19 @@ export default async function CrawlersPage({ searchParams }: { searchParams: Pro
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold tracking-tight">資料收錄狀況</h1>
       <SectionTabs here="/crawlers/" />
-      <section aria-label="收錄是否正常" className="space-y-2 rounded-xl border border-zinc-300 p-4 text-sm leading-6 dark:border-zinc-800">
+      <section aria-label="收錄是否正常" className="space-y-1 text-sm leading-6">
         <h2 className="text-base font-semibold">
           {active.length - states.most - states.none} 家媒體收錄正常
           {states.most > 0 && `，${states.most} 家最近常失敗`}
         </h2>
         <p className="text-zinc-700 dark:text-zinc-300">
-          本站定時到 {count(active.length)} 個來源找新報導。過去 24 小時，{states.ok} 家每次都成功，{states.some} 家偶有失敗
-          {states.most > 0 && `，${states.most} 家有一半以上的次數失敗`}
-          {states.none > 0 && `，${states.none} 家還沒有紀錄`}。
-        </p>
-        <p className="text-zinc-700 dark:text-zinc-300">
-          某一次失敗不會刪掉已收錄的報導，但新報導可能晚一點才出現，常失敗的媒體這段期間的篇數也會偏低。
+          過去 24 小時：全部成功 {states.ok} 家、偶有失敗 {states.some} 家{states.most > 0 && `、常失敗 ${states.most} 家`}
+          {states.none > 0 && `、還沒有紀錄 ${states.none} 家`}
         </p>
         <p className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
           {data.summaryWindow && (
             <span>
-              近 7 天有文章的 {count(observed.length)} 家媒體中，{count(withSummary)} 家有取得摘要
+              有摘要 {count(withSummary)}／{count(observed.length)} 家
             </span>
           )}
           <span>統計更新 {taipei(data.generatedAt)}</span>

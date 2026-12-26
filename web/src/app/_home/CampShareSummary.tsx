@@ -37,8 +37,6 @@ export default function CampShareSummary({
       <p className={styles.campShareLabel}>
         過去 24 小時・{scope}
         <span>{share ? `${share.articles.toLocaleString()} 篇` : '—'}</span>
-        {/* The event table counts every collected outlet; say which outlets this one counts. */}
-        <small className={styles.campShareScope}>只算固定名單裡的「新聞媒體」；事件表算全部收錄媒體，所以比例不同</small>
       </p>
       <div className={styles.campShareChart}>
         {share ? (

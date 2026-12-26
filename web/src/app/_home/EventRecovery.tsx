@@ -49,7 +49,7 @@ export default function EventRecovery() {
                 <div className={styles.compactDistribution}>
                   <SplitBar c={event.coverage} width="w-16" />
                   <span>
-                    {event.coverage.outlets.length} 家媒體 · {count(event.coverage.articles)} 篇關聯報導
+                    {event.coverage.outlets.length} 家 · {count(event.coverage.articles)} 篇
                   </span>
                   <CampBadge c={event.coverage} />
                 </div>

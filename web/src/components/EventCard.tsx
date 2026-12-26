@@ -316,10 +316,7 @@ export default function EventCard({
   if (tier === 'hero') {
     const shown = [img, pair?.blue, pair?.green];
     return (
-      <li
-        id={eventAnchor(e.rank)}
-        className="flex scroll-mt-20 flex-col gap-3 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
-      >
+      <li id={eventAnchor(e.rank)} className="flex scroll-mt-20 flex-col gap-3 border-t border-zinc-300 pt-4 pb-3 dark:border-zinc-700">
         {/* The headline beside its picture, then the comparison across the whole card. */}
         <div className="flex items-start gap-3 md:gap-6">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -360,10 +357,7 @@ export default function EventCard({
   const first = [sides.green, sides.blue].filter((n): n is EventNews => !!n && n !== img);
   const leading = first.length ? first : e.news.filter((n) => n !== img).slice(0, 1);
   return (
-    <li
-      id={eventAnchor(e.rank)}
-      className="flex scroll-mt-20 flex-col gap-2 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
-    >
+    <li id={eventAnchor(e.rank)} className="flex scroll-mt-20 flex-col gap-2 border-t border-zinc-300 pt-4 pb-2 dark:border-zinc-700">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {rank}
         <EventId id={e.relatedEventPk} tags={eventName(e)} />

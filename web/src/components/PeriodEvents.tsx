@@ -100,10 +100,14 @@ export default function PeriodEvents({ threads, days, media }: { threads: Period
       <Link
         prefetch={false}
         href={threadHref(lead)}
-        className="group grid grid-cols-1 overflow-hidden rounded-xl border border-zinc-300 bg-white hover:border-brand-700 md:grid-cols-[18rem_minmax(0,1fr)] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-500"
+        className="group grid grid-cols-1 gap-x-5 border-t border-zinc-300 pt-4 md:grid-cols-[18rem_minmax(0,1fr)] dark:border-zinc-700"
       >
-        <Cover t={lead} className="relative max-md:hidden md:h-full [&_img]:absolute [&_img]:inset-0" sizes="288px" />
-        <span className="flex min-w-0 flex-col justify-center gap-2 p-4 md:col-start-2">
+        <Cover
+          t={lead}
+          className="relative overflow-hidden rounded-lg max-md:hidden md:h-full [&_img]:absolute [&_img]:inset-0"
+          sizes="288px"
+        />
+        <span className="flex min-w-0 flex-col justify-center gap-2 md:col-start-2">
           {/* Phones: a small picture beside the headline, so the first event and the list below share a screen. */}
           <span className="flex items-start gap-3">
             <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -127,7 +131,7 @@ export default function PeriodEvents({ threads, days, media }: { threads: Period
                 <Link
                   prefetch={false}
                   href={threadHref(t)}
-                  className="group flex h-full gap-3 rounded-xl border border-zinc-300 bg-white p-3 hover:border-brand-700 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-500"
+                  className="group flex h-full gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-800"
                 >
                   <Cover t={t} className="aspect-square w-16 rounded-lg sm:w-20" sizes="80px" />
                   <span className="flex min-w-0 flex-col gap-1">

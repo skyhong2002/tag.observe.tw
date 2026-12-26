@@ -31,7 +31,7 @@ function Scope({
   extra?: React.ReactNode;
 }) {
   return (
-    <section className="min-w-0 p-4" aria-label={`${name} ${outlets} 家的排行`}>
+    <section className="min-w-0" aria-label={`${name} ${outlets} 家的排行`}>
       <h2 className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-medium">
         <span>
           {name} <span className="tabular-nums">{outlets} 家</span>
@@ -60,7 +60,7 @@ export default function TagScopes({ status, series }: { status: TagStatus | null
   if (!news && !last) return null;
   const delta = news && news.rank24h !== null ? news.rank24h - news.rank : null;
   return (
-    <div className="grid grid-cols-2 divide-x divide-zinc-200 rounded-xl border border-zinc-300 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="grid grid-cols-2 gap-4 border-t border-zinc-300 pt-3 dark:border-zinc-700">
       {news ? (
         <Scope
           name="新聞媒體"
@@ -87,7 +87,7 @@ export default function TagScopes({ status, series }: { status: TagStatus | null
           }
         />
       ) : (
-        <p className={`p-4 text-sm ${muted}`}>目前不在新聞媒體排行榜上。</p>
+        <p className={`text-sm ${muted}`}>目前不在新聞媒體排行榜上。</p>
       )}
       {last ? (
         <Scope
@@ -100,7 +100,7 @@ export default function TagScopes({ status, series }: { status: TagStatus | null
           hour={last.t}
         />
       ) : (
-        <p className={`p-4 text-sm ${muted}`}>所有媒體的排行暫時沒有資料。</p>
+        <p className={`text-sm ${muted}`}>所有媒體的排行暫時沒有資料。</p>
       )}
     </div>
   );

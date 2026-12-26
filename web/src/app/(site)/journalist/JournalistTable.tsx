@@ -358,9 +358,9 @@ export default function JournalistTable({
             ))}
           </select>
         </label>
-        <ol className="divide-y divide-zinc-200 rounded-xl border border-zinc-300 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+        <ol className="divide-y divide-zinc-200 border-y border-zinc-300 dark:divide-zinc-800 dark:border-zinc-700">
           {visible.map((row) => (
-            <li key={row.name} className="px-3 py-2.5">
+            <li key={row.name} className="py-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <Link href={personLink(row.name)} className="min-w-0 truncate text-base font-medium hover:text-brand-700 hover:underline">
                   {row.name}

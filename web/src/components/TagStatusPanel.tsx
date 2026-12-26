@@ -42,10 +42,7 @@ export default function TagStatusPanel({ status }: { status: TagStatus }) {
       ]
     : [];
   return (
-    <section
-      aria-label="關鍵字狀態"
-      className="space-y-3 rounded-xl border border-zinc-300 bg-white p-4 text-sm dark:border-zinc-800 dark:bg-zinc-900"
-    >
+    <section aria-label="關鍵字狀態" className="space-y-3 border-t border-zinc-300 pt-4 text-sm dark:border-zinc-700">
       <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-300">關鍵字狀態</h2>
       {r ? (
         <dl className="grid grid-cols-3 gap-3">

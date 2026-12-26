@@ -34,7 +34,7 @@ export default async function JournalistOverview({
       </header>
       {data ? (
         <>
-          <dl className="mb-4 flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-zinc-200 p-3 text-xs dark:border-zinc-800 text-zinc-600 dark:text-zinc-400">
+          <dl className="mb-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700 text-zinc-600 dark:text-zinc-400">
             <div>
               <dt>個人／筆名署名</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
