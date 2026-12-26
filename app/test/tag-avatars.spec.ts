@@ -235,6 +235,29 @@ describe.skipIf(!url)('tag avatar routes (MariaDB)', () => {
     await close?.();
   });
 
+  it('keeps five full word clouds independent of ordinary API requests from the same IP', async () => {
+    const limited = await buildApp({ tagDbUrl: null, uiOrigin: 'http://127.0.0.1:1' }, { db });
+    const headers = { 'cf-connecting-ip': '198.51.100.9' };
+    const get = (url: string) => limited.inject({ url, headers });
+    const avatar = (await person()).avatar.url + '&layer=color';
+    try {
+      const ordinary = '/api/v1/no-such?next=/avatar';
+      for (let i = 0; i < 60; i++) expect((await get(ordinary)).statusCode).toBe(404);
+      expect((await get('/api/v1/tags/demo/person')).statusCode).toBe(429);
+      for (let i = 0; i < 150; i++) {
+        const image = await get(avatar);
+        expect(image.statusCode).toBe(200);
+        expect(image.headers['content-type']).toBe('image/webp');
+      }
+      const over = await get('/api/v1/tags/demo/visual-image');
+      expect(over.statusCode).toBe(429);
+      expect(over.headers['x-ratelimit-limit']).toBe('150');
+      expect(over.headers['cache-control']).toBe('no-store');
+    } finally {
+      await limited.close();
+    }
+  });
+
   it('serves the person, the shown avatar and its attribution', async () => {
     const p = await person();
     expect(p).toMatchObject({ wikidataId: 'Q3847080', avatar: { file: '賴清德 1.jpg', license: 'CC BY 4.0', artist: '總統府' } });
