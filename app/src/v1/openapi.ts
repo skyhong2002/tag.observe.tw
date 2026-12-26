@@ -1679,7 +1679,7 @@ export const ENDPOINTS: Endpoint[] = [
       unknownGrowthCount: int('符合媒體門檻、但升溫量因歷史不足而未知的候選詞數'),
       entries: arr(ref('RankingEntry')),
     }),
-    errors: { '400': '`at` 格式錯誤，或 order／gate 不支援', '404': '未知分類，或該時間以前沒有快照' },
+    errors: { '400': '`at` 格式錯誤、`limit` 不是 1 到 500 的整數，或 order／gate 不支援', '404': '未知分類，或該時間以前沒有快照' },
     example: '/api/v1/ranking?category=news&limit=20',
   },
   {
