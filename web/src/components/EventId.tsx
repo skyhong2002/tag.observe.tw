@@ -4,7 +4,9 @@
  */
 export function ObservedTitle({ page }: { page: Pick<import('@/lib/observation').ObservedPage, 'path' | 'title' | 'threadTags'> }) {
   const id = page.path.match(/^\/eve\/(\d+)\/$/)?.[1];
-  return id ? <EventId id={id} tags={page.threadTags} /> : page.title;
+  if (!id) return page.title;
+  if (!page.threadTags?.some((tag) => tag.trim())) return `事件名稱暫缺（#${id}）`;
+  return <EventId id={id} tags={page.threadTags} />;
 }
 
 export default function EventId({
