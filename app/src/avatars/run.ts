@@ -6,7 +6,7 @@ import { selectDiscoveryEntries } from '../v1/ranking-discovery.ts';
 import { loadRanking } from '../v1/routes.ts';
 import { inspect, quality, renderAvatar, sameFace, sameShot, type Verdict } from './portrait.ts';
 import { alignFace, cosine, decode, embed, type Rgb } from './vision.ts';
-import { candidateFiles, download, type FileInfo, fileInfo, findPerson, personById } from './wikidata.ts';
+import { candidateFiles, download, type FileInfo, fileInfo, findPerson, PINNED, personById } from './wikidata.ts';
 
 // One person tag → Wikidata person → best Commons photos → sketch avatars
 // (docs/tag-avatars.md). Every photo that passes is scored; the best is
@@ -55,13 +55,6 @@ async function reference(seen: Seen[]) {
   return best;
 }
 
-/**
- * An admin's pick among namesakes (`qid`, e.g. the politician 吳宗憲 rather
- * than the better-known entertainer) is kept in the note, so later runs,
- * `--force` included, look up that person instead of searching again.
- */
-export const PINNED = /^管理員指定 (Q\d+)/;
-
 export async function processTag(
   db: Db,
   tag: string,
@@ -75,7 +68,7 @@ export async function processTag(
   const now = new Date();
   const pinned = qid ?? prior?.note?.match(PINNED)?.[1] ?? null;
   const person = pinned ? await personById(pinned, tag) : await findPerson(tag);
-  if (qid && !person) throw Error(`${qid} is not a human on Wikidata`);
+  if (pinned && !person) throw Error(`${pinned} is not a human on Wikidata`);
   // Votes name candidate ranks of the previous person's photos.
   const switched = !!person && !!prior?.wikidataId && prior.wikidataId !== person.qid;
   const save = async (status: TagPersonStatus, note: string | null, rows: (typeof tagAvatarCandidates.$inferInsert)[], show = true) => {
@@ -93,16 +86,27 @@ export async function processTag(
       reviewedBy: null,
       reviewedAt: null,
     };
-    const saved = await db.transaction(async (tx) => {
-      const [current] = await tx.select({ status: tagPeople.status }).from(tagPeople).where(eq(tagPeople.tag, tag)).for('update');
-      if (current?.status === 'nonhuman') return false;
+    const skipped = await db.transaction(async (tx) => {
+      // A slow lookup must not overwrite a newer person or photo decision.
+      const [current] = await tx.select().from(tagPeople).where(eq(tagPeople.tag, tag)).for('update');
+      if (
+        current &&
+        (current.status === 'nonhuman' ||
+          current.status !== prior?.status ||
+          current.shownRank !== prior.shownRank ||
+          current.reviewedAt?.getTime() !== prior.reviewedAt?.getTime() ||
+          current.checkedAt.getTime() !== prior.checkedAt.getTime() ||
+          current.wikidataId !== prior.wikidataId ||
+          current.note?.match(PINNED)?.[1] !== prior?.note?.match(PINNED)?.[1])
+      )
+        return current.status;
       await tx.insert(tagPeople).values(row).onDuplicateKeyUpdate({ set: row });
       await tx.delete(tagAvatarCandidates).where(eq(tagAvatarCandidates.tag, tag));
       if (rows.length) await tx.insert(tagAvatarCandidates).values(rows);
       if (switched) await tx.delete(tagPictureVotes).where(and(eq(tagPictureVotes.tag, tag), eq(tagPictureVotes.kind, 'avatar')));
-      return true;
+      return null;
     });
-    if (!saved) return { tag, status: 'nonhuman' as const, skipped: true };
+    if (skipped) return { tag, status: skipped, skipped: true };
     return { tag, qid: person?.qid ?? null, status: row.status, note: row.note, kept: rows.length };
   };
   if (!person) return save('none', null, []);
@@ -192,7 +196,7 @@ export const PHOTO_REJECTED: Partial<Record<Verdict, string>> = {
  * of (docs/tag-avatars.md): the same face checks and sketch as a Commons
  * photo, minus the identity check (the uploader chose the person). It
  * becomes the next candidate. An admin's upload is shown at once, as if
- * chosen; a reader's (`userId`) stays in a private submission until reviewed
+ * chosen; a reader's (`userId`) becomes a public candidate
  * (docs/tag-pictures.md).
  */
 export async function addPhoto(db: Db, tag: string, photo: Uint8Array, email: string, userId?: number) {
@@ -213,6 +217,7 @@ export async function addPhoto(db: Db, tag: string, photo: Uint8Array, email: st
       return await submitPicture(db, {
         tag,
         pictureKind: 'avatar',
+        expectedPerson: person.wikidataId,
         image,
         userId,
         pictureMeta: { score, scores: parts, verdict: insp.verdict },
@@ -223,11 +228,12 @@ export async function addPhoto(db: Db, tag: string, photo: Uint8Array, email: st
   }
   return db.transaction(async (tx) => {
     const [current] = await tx
-      .select({ wikidataId: tagPeople.wikidataId, status: tagPeople.status })
+      .select({ wikidataId: tagPeople.wikidataId, status: tagPeople.status, note: tagPeople.note })
       .from(tagPeople)
       .where(eq(tagPeople.tag, tag))
       .for('update');
     if (!current || current.status === 'nonhuman') return { tag, error: '這個標籤已更正為非人物，請重新上傳一般圖片' };
+    if (current.wikidataId !== person.wikidataId) return { tag, error: '人物已變更，請重新確認照片' };
     const [{ top }] = await tx
       .select({ top: max(tagAvatarCandidates.rank) })
       .from(tagAvatarCandidates)
@@ -249,7 +255,7 @@ export async function addPhoto(db: Db, tag: string, photo: Uint8Array, email: st
     });
     await tx
       .update(tagPeople)
-      .set({ status: 'chosen', shownRank: rank, note: null, reviewedBy: email, reviewedAt: at })
+      .set({ status: 'chosen', shownRank: rank, note: current.note?.match(PINNED)?.[0] ?? null, reviewedBy: email, reviewedAt: at })
       .where(eq(tagPeople.tag, tag));
     await tx.insert(tagPeopleLog).values({ tag, action: 'show', fromRank: person.shownRank, toRank: rank, email, at });
     return { tag, rank, score, verdict: insp.verdict };

@@ -30,7 +30,14 @@ export const pictureSubmissionKey = (tag: string, kind: PictureKind, image: Buff
  */
 export async function submitPicture(
   db: Db,
-  input: { tag: string; pictureKind: PictureKind; image: Buffer; userId: number; pictureMeta?: PictureMetadata },
+  input: {
+    tag: string;
+    pictureKind: PictureKind;
+    image: Buffer;
+    userId: number;
+    pictureMeta?: PictureMetadata;
+    expectedPerson?: string | null;
+  },
 ) {
   const { tag, pictureKind, image, userId, pictureMeta } = input;
   const dedupeKey = pictureSubmissionKey(tag, pictureKind, image);
@@ -50,6 +57,7 @@ export async function submitPicture(
         .where(eq(tagPeople.tag, tag))
         .for('update');
       if (!person?.wikidataId || person.status === 'nonhuman') throw Error('這個標籤已更正為非人物，請重新上傳一般圖片');
+      if (input.expectedPerson !== undefined && input.expectedPerson !== person.wikidataId) throw Error('人物已變更，請重新確認照片');
     }
     const [inserted] = await tx
       .insert(tagSubmissions)

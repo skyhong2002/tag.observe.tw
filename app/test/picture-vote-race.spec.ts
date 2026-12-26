@@ -8,7 +8,7 @@ import { applyVotes, type PictureKind } from '../src/pictures/votes.ts';
 function fixture(kind: PictureKind, shownRank: number | null, affectedRows: number, status = 'voted') {
   const rows: unknown[][] = [
     [{ rank: 2, n: 3 }],
-    [{ status, shownRank }],
+    [{ status, shownRank, note: null }],
     ...(kind === 'visual' && !['chosen', 'hidden'].includes(status)
       ? [[{ tag: '甲', rank: 2, uploadedBy: null, uploadedAt: null, image: 'candidate.webp' }]]
       : []),
@@ -51,6 +51,7 @@ describe.each(['avatar', 'visual'] as const)('picture vote CAS: %s', (kind) => {
     const query = f.sql();
     expect(query?.sql).toContain('`status` = ?');
     expect(query?.sql).toContain(shownRank === null ? '`shown_rank` is null' : '`shown_rank` = ?');
+    if (kind === 'avatar') expect(query?.sql).toContain('`note` is null');
     expect(query?.params).toEqual(shownRank === null ? ['甲', 'voted'] : ['甲', 'voted', shownRank]);
   });
   it('returns the concurrent admin selection after a failed CAS without retrying a stale vote', async () => {
