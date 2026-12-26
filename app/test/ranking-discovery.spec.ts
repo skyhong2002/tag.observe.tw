@@ -54,6 +54,14 @@ describe('discovery ranking API', () => {
       expect((await app.inject('/api/v1/ranking?category=news&gate=bogus')).statusCode).toBe(400);
       expect((await app.inject('/api/v1/ranking?category=news&order=bogus')).statusCode).toBe(400);
       expect((await app.inject('/api/v1/ranking?category=bogus')).statusCode).toBe(404);
+      for (const query of ['limit=abc', 'limit=', 'limit=0', 'limit=-1', 'limit=1.5', 'limit=501', 'limit=1&limit=2']) {
+        const bad = await app.inject('/api/v1/ranking?category=news&' + query);
+        expect(bad.statusCode, query).toBe(400);
+        expect(bad.json()).toEqual({ error: 'bad limit' });
+      }
+      current.entries = Array.from({ length: 51 }, (_, i) => ({ ...current.entries[0], tag: '測試詞' + i }));
+      expect((await app.inject('/api/v1/ranking?category=news')).json().entries).toHaveLength(50);
+      expect((await app.inject('/api/v1/ranking?category=news&limit=500')).json().entries).toHaveLength(51);
       expect((await app.inject('/api/v1/ranking?at=bogus')).statusCode).toBe(400);
     } finally {
       await app.close();

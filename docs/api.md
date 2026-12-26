@@ -831,7 +831,7 @@ curl -s 'https://tag.observe.tw/api/v1/ranking?category=news&limit=20'
 | `entries[].rankTrail[].t` | string (ISO 時間) | 快照所屬小時（UTC） |
 | `entries[].rankTrail[].position` | integer \| null | 該小時依爆發力排序的名次；沒有快照、不在榜上或當時爆發力無法比較為 null |
 
-錯誤：`400` `at` 格式錯誤，或 order／gate 不支援；`404` 未知分類，或該時間以前沒有快照。
+錯誤：`400` `at` 格式錯誤、`limit` 不是 1 到 500 的整數，或 order／gate 不支援；`404` 未知分類，或該時間以前沒有快照。
 
 ## 文章搜尋
 
