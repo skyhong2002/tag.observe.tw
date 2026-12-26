@@ -145,11 +145,7 @@ function PageList({ pages, value }: { pages: Array<Omit<ObservedPage, 'views'>>;
           <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
             {KIND_LABELS[p.kind]}
           </span>
-          <Link
-            href={pageHref(p.path)}
-            className={`min-w-0 flex-1 truncate ${link}`}
-            title={[p.title, ...(p.threadTags ?? []).slice(0, 3)].join(' ')}
-          >
+          <Link href={pageHref(p.path)} className={`min-w-0 flex-1 truncate ${link}`} title={p.kind === 'event' ? undefined : p.title}>
             <ObservedTitle page={p} />
           </Link>
           <span className="shrink-0 tabular-nums text-zinc-600 dark:text-zinc-400">{value(i)}</span>

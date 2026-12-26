@@ -40,7 +40,7 @@ describe('observed page names', () => {
     });
     const result = await siteObservation(db as unknown as Db, 7, new Date('2026-11-01T01:00:00Z'));
     expect(batches).toEqual([[914, 915, 916]]);
-    expect(result.pages.map((row) => row.title)).toEqual(['事件 #914', '事件 #915', '事件 #916']);
+    expect(result.pages.map((row) => row.title)).toEqual(['事件 #914', '事件 #915', '已記錄的標題']);
     expect(result.pages.map((row) => row.threadTags)).toEqual([['關鍵字'], ['台北', '天氣'], ['交通']]);
     expect(result.content).toEqual(result.pages);
   });

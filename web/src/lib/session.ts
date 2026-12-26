@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { RequestError, requestJson } from './request';
 
 // Who is signed in, from the gateway's /auth/me (app/src/auth/google-login.ts).
-// Pages stay static and cacheable; the browser asks once per page load.
+// Pages stay static and cacheable; signed-in tabs also recheck when they return to the foreground.
 export type SessionUser = { id: number; email: string; name: string | null; picture: string | null; role: 'admin' | 'reader' };
 export type Session = {
   /** Whether sign-in is set up on this server. Means nothing while `unknown`. */
@@ -16,6 +16,8 @@ export type Session = {
   expired?: boolean;
   /** Keeps an unsaved note mounted only for its original author. */
   expiredUserId?: number;
+  /** A different tab may have changed the cookie. Conceal private pages until verified. */
+  checking?: boolean;
 };
 
 let current: Session | null = null;
@@ -49,22 +51,28 @@ async function ask(): Promise<Session> {
 
 /** Asks /auth/me again, whatever is known now. */
 export function reloadSession(): Promise<Session> {
-  pending ??= ask().then((session) => {
+  if (pending) return pending;
+  const request: Promise<Session> = ask().then((session) => {
+    if (pending !== request) return pending ?? current ?? session;
     pending = null;
-    // A failed re-check does not undo what is already known.
-    if (!session.unknown || !current || current.unknown) publish(session);
+    // An unverified account cannot resume showing private data.
+    if (!session.unknown || !current || current.unknown || current.checking) publish(session);
     return current ?? session;
   });
-  return pending;
+  pending = request;
+  return request;
 }
 
 export function loadSession(): Promise<Session> {
+  watch();
   return current && !current.unknown ? Promise.resolve(current) : reloadSession();
 }
 
 /** A reader's call answered 401: the session ended while the page was open. */
 export function expireSession() {
-  if (current?.user) publish({ enabled: true, user: null, expired: true, expiredUserId: current.user.id });
+  if (!current?.user) return;
+  pending = null;
+  publish({ enabled: true, user: null, expired: true, expiredUserId: current.user.id });
 }
 
 export function onSession(listener: (session: Session) => void) {
@@ -79,7 +87,11 @@ function watch() {
   if (watching || typeof window === 'undefined') return;
   watching = true;
   const recheck = () => {
-    if (document.visibilityState === 'visible' && (current?.unknown || current?.expired)) void reloadSession();
+    if (document.visibilityState !== 'visible' || !current) return;
+    // A request started before this tab came back may still describe the previous cookie.
+    pending = null;
+    if (current.user) publish({ ...current, checking: true });
+    if (current.user || current.unknown || current.expired) void reloadSession();
   };
   window.addEventListener('online', recheck);
   document.addEventListener('visibilitychange', recheck);
@@ -88,7 +100,6 @@ function watch() {
 /** null while loading. */
 export function useSession() {
   useEffect(() => {
-    watch();
     void loadSession();
   }, []);
   return useSyncExternalStore(

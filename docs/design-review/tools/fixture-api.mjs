@@ -193,8 +193,8 @@ function asServed(path, json) {
     const name = (row) => {
       const id = Number(/^\/eve\/(\d+)\/$/.exec(row.path)?.[1]);
       if (!id) return row;
-      const threadTags = data.get(`/api/v1/events/threads/${id}`)?.thread?.majorTags ?? [];
-      return { ...row, title: fallbackTitle(row.path), threadTags };
+      const tags = threadTags.get(String(id)) ?? data.get(`/api/v1/events/threads/${id}`)?.thread?.majorTags ?? [];
+      return { ...row, title: row.title || fallbackTitle(row.path), threadTags: tags };
     };
     const search = json.search && { ...json.search, pages: json.search.pages?.map(name) };
     return { ...json, search, content: json.content?.map(name), pages: json.pages?.map(name) };

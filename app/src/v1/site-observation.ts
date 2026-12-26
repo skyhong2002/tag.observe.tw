@@ -169,7 +169,7 @@ export async function siteObservation(db: Db, days: number, now = new Date()) {
     return rows.map((r) => ({
       path: r.path,
       kind: pageKind(r.path),
-      title: tags.has(r.path) ? fallbackTitle(r.path) : r.title || fallbackTitle(r.path, articleTitles),
+      title: r.title || fallbackTitle(r.path, articleTitles),
       threadTags: tags.get(r.path),
       views: Number(r.value),
     }));

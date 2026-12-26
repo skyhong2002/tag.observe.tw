@@ -74,6 +74,36 @@ describe('session and the stores that depend on it', () => {
     expect(await reader.saves.get()).toEqual([]);
   });
 
+  it('conceals a signed-in page until the latest tab return verifies the account, even without a 401', async () => {
+    const tab = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', tab);
+    vi.stubGlobal('window', new EventTarget());
+    const fetch = vi.fn<() => Promise<Response>>();
+    vi.stubGlobal('fetch', fetch);
+    const { session } = await load();
+    fetch.mockResolvedValueOnce(Response.json({ enabled: true, user }));
+    await session.loadSession();
+    let finish!: (result: Response) => void;
+    fetch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    tab.dispatchEvent(new Event('visibilitychange'));
+    const first = session.reloadSession();
+    expect((await session.loadSession()).checking).toBe(true);
+    const other = { ...user, id: 702 };
+    fetch.mockResolvedValueOnce(Response.json({ enabled: true, user: other }));
+    tab.dispatchEvent(new Event('visibilitychange'));
+    expect(await session.reloadSession()).toEqual({ enabled: true, user: other });
+    finish(Response.json({ enabled: true, user }));
+    await first;
+    expect(await session.loadSession()).toEqual({ enabled: true, user: other });
+    fetch.mockResolvedValueOnce(new Response(null, { status: 429 }));
+    tab.dispatchEvent(new Event('visibilitychange'));
+    expect(await session.reloadSession()).toEqual({ enabled: false, user: null, unknown: true });
+  });
+
   it('fails a read it could not make instead of answering "nothing saved"', async () => {
     let broken = true;
     vi.stubGlobal(
