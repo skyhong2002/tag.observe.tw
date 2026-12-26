@@ -95,7 +95,7 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
                   </div>
                 </div>
               )}
-              <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs leading-6">
                 {Object.entries(totals.platforms)
                   .filter(([, n]) => n)
                   .sort((a, b) => b[1] - a[1])
