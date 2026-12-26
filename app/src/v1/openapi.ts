@@ -928,7 +928,7 @@ interface Endpoint {
   authorized?: boolean;
   status?: number;
   /** Not JSON: true = gzip, or the response's media type. */
-  binary?: true | 'image/webp' | 'image/svg+xml';
+  binary?: true | 'image/png' | 'image/webp' | 'image/svg+xml';
   tag: string;
   summary: string;
   description?: string;
@@ -2642,11 +2642,54 @@ export const ENDPOINTS: Endpoint[] = [
     response: map(
       obj({
         title: nullable(str('媒體名稱')),
-        icon: nullable(str('favicon 網址；已存放在本站的為 https://tag.observe.tw/favicons/<媒體代碼>.png（64×64 PNG）')),
+        icon: nullable(str('本站圖示為 192×192 PNG。後端取圖見 /api/v1/media/{media}/identity')),
         camp,
       }),
       '媒體代碼 → 名稱、圖示與政治傾向分組',
     ),
+  },
+  {
+    path: '/api/v1/media/{media}/identity',
+    tag: 'media',
+    summary: '媒體識別資料與圖片版本',
+    description: '不含立場分類。圖示缺少或無法驗證時顯示 shortName。跨站呈現與下載圖卡須自行確認權利。',
+    params: [p('media', '媒體代碼', ref('MediaKey'), 'udn')],
+    response: obj({
+      media: ref('MediaKey'),
+      name: str('媒體名稱'),
+      shortName: str('未收錄簡稱時沿用名稱'),
+      wordmark: nullable(str('獨立文字標誌網址，目前均為 null')),
+      icon: nullable(
+        obj(
+          {
+            url: str('含版本的本站相對路徑'),
+            revision: str('PNG 的 SHA-256 前 12 碼'),
+            format: str('image/png'),
+            width: int('192 px'),
+            height: int('192 px'),
+            dark: str('深色底建議使用原色、反相或淡描邊', { enum: ['original', 'invert', 'outline'] }),
+            source: str('來源網址'),
+            fetchedAt: str('來源擷取日期'),
+          },
+          '未收錄時為 null',
+        ),
+      ),
+      rights: str('識別用途與權利限制'),
+    }),
+    errors: { '404': '未知媒體' },
+    example: '/api/v1/media/udn/identity',
+  },
+  {
+    path: '/api/v1/media/{media}/icon',
+    tag: 'media',
+    summary: '後端取得媒體識別圖',
+    description:
+      '沿用 API 限流。只接受 HTTP 200、image/png 且版本相符的圖檔。版本失效時用 Cache-Control: no-cache 重新驗證識別資料一次。仍失敗或遇驗證頁時請改用簡稱。',
+    params: [p('media', '媒體代碼', ref('MediaKey'), 'udn'), q('v', '識別資料的 revision', str())],
+    binary: 'image/png',
+    response: str('192×192 PNG', { format: 'binary' }),
+    errors: { '404': '未知媒體、缺圖或版本不符', '503': '圖檔暫時無法提供' },
+    example: '/api/v1/media/udn/icon',
   },
   {
     path: '/api/v1/media/{media}',

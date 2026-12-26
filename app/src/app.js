@@ -33,6 +33,7 @@ import { registerJournalists } from './v1/journalists.ts';
 import { registerLiveboard } from './v1/liveboard.ts';
 import { registerLiveboardScenes } from './v1/liveboard-scenes.ts';
 import { registerLiveboardVideos } from './v1/liveboard-videos.ts';
+import { registerMediaIdentity } from './v1/media-identity.ts';
 import { registerMediaKeywords } from './v1/media-keywords.ts';
 import { registerMediaStats } from './v1/media-stats.ts';
 import { registerMediaTrafficComparison } from './v1/media-traffic-comparison.ts';
@@ -269,6 +270,7 @@ export async function buildApp(
     });
   if (config.login && config.adminer)
     registerDbConsole(app, { currentUser: login.currentUser, origin: config.login.origin, adminer: config.adminer });
+  registerMediaIdentity(app);
   registerReaderPresence(app);
   registerVocabulary(app);
   registerNearline(app);
