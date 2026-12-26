@@ -52,6 +52,10 @@ import { registerVocabulary } from './v1/vocabulary.ts';
 import { registerWriting } from './v1/writing.ts';
 import { registerWritingAdmin } from './writing/admin.ts';
 
+// Five full 30-word home clouds per minute without spending the JSON API budget.
+const TAG_IMAGE_MAX_PER_MINUTE = 150;
+const TAG_IMAGE_ROUTES = new Set(['/api/v1/tags/:tag/avatar', '/api/v1/tags/:tag/visual-image']);
+
 export async function buildApp(
   config,
   {
@@ -144,19 +148,19 @@ export async function buildApp(
     await app.register(rateLimit, {
       global: true,
       timeWindow: '1 minute',
-      max: (request, key) =>
-        request.serviceClient
-          ? clients.perServiceMax
-          : key.startsWith('key:')
-            ? API_KEY_MAX_PER_MINUTE
-            : request.url.startsWith('/api/')
-              ? API_MAX_PER_MINUTE
-              : 1200,
+      max: (request, key) => {
+        if (request.serviceClient) return clients.perServiceMax;
+        if (key.startsWith('key:')) return API_KEY_MAX_PER_MINUTE;
+        if (key.endsWith(':tag-image')) return TAG_IMAGE_MAX_PER_MINUTE;
+        return request.url.startsWith('/api/') ? API_MAX_PER_MINUTE : 1200;
+      },
       keyGenerator: async (request) => {
         if (request.serviceClient) return `svc:${request.serviceClient.service}`;
         const api = request.url.startsWith('/api/');
         const keyId = api && apiKeys ? await apiKeys.identify(request) : null;
-        return keyId ? `key:${keyId}` : `${clientIp(request)}:${api ? 'api' : 'web'}`;
+        if (keyId) return `key:${keyId}`;
+        if (TAG_IMAGE_ROUTES.has(request.routeOptions.url)) return `${clientIp(request)}:tag-image`;
+        return `${clientIp(request)}:${api ? 'api' : 'web'}`;
       },
       // Local callers are free, except a service token from loopback, which
       // still counts so a runaway local sync cannot flood the app.
