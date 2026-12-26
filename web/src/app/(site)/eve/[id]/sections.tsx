@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CAMP_LONG, CAMP_TEXT, CampDot } from '@/components/EventCampDot';
 import MediaHoverLink from '@/components/MediaHoverLink';
+import Phrases from '@/components/Phrases';
 import SafeImage from '@/components/SafeImage';
 import SourceLink from '@/components/SourceLink';
 import { taipei, taipeiHour } from '@/lib/api';
@@ -15,7 +16,10 @@ import {
   type ThreadHour,
   type TimedArticle,
 } from '@/lib/event-thread.mts';
+import { count } from '@/lib/numbers';
 import { articleHref } from '@/lib/reading.mts';
+import { dayWithWeekday } from '@/lib/taipei-time';
+import { CampJump, CampRows } from './CampComparison';
 import HeadlineRowView from './HeadlineRowView';
 
 // Presentational pieces of the event thread page. Pure shaping lives in
@@ -23,7 +27,7 @@ import HeadlineRowView from './HeadlineRowView';
 
 export { CAMP_TEXT, CampDot } from '@/components/EventCampDot';
 
-const card = 'rounded-xl border border-zinc-300 bg-white dark:border-zinc-800 dark:bg-zinc-900';
+const card = 'border-t border-zinc-300 dark:border-zinc-700';
 
 export function SectionTitle({ id, children, note }: { id: string; children: React.ReactNode; note?: React.ReactNode }) {
   return (
@@ -39,9 +43,9 @@ export function SectionTitle({ id, children, note }: { id: string; children: Rea
 /** Four headline numbers: the run, the peak, the reach, the split. */
 export function StatTiles({ tiles }: { tiles: Array<{ label: string; value: React.ReactNode; note?: React.ReactNode }> }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
       {tiles.map((t) => (
-        <div key={t.label} className={`${card} px-4 py-3`}>
+        <div key={t.label} className="border-t border-zinc-300 pt-2 dark:border-zinc-700">
           <dt className="text-xs text-zinc-600 dark:text-zinc-400">{t.label}</dt>
           <dd className="mt-1 text-xl font-semibold tabular-nums leading-tight">{t.value}</dd>
           {t.note && <dd className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t.note}</dd>}
@@ -58,15 +62,19 @@ function HeadlineRow({
   time = true,
   showOutlet = true,
   compact = false,
+  column = false,
 }: {
   a: TimedArticle;
   showCamp?: boolean;
   time?: boolean;
   showOutlet?: boolean;
   compact?: boolean;
+  column?: boolean;
 }) {
   return (
     <HeadlineRowView
+      column={column}
+      titleNode={<Phrases text={a.title} />}
       a={{
         id: a.id,
         title: a.title,
@@ -90,8 +98,8 @@ export function LeadStories({ items }: { items: TimedArticle[] }) {
   return (
     <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {items.map((a, i) => (
-        <li key={a.id} className={`${card} flex gap-3 p-3 ${i === 0 ? 'md:col-span-2 md:p-4' : ''}`}>
-          <div className="min-w-0 flex-1 space-y-1">
+        <li key={a.id} className={`${card} flex gap-3 pt-3 ${i === 0 ? 'md:col-span-2' : ''}`}>
+          <div className="news-row flex-1 space-y-1">
             <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-600 dark:text-zinc-400">
               <CampDot camp={a.outlet.camp} />
               <MediaHoverLink media={a.outlet.media} icon={14} className="hover:underline">
@@ -100,7 +108,7 @@ export function LeadStories({ items }: { items: TimedArticle[] }) {
               <span className="tabular-nums">{taipei(a.publishedAt)}</span>
             </p>
             <Link href={articleHref(a)} className={`block font-semibold leading-snug hover:underline ${i === 0 ? 'text-lg' : ''}`}>
-              {a.title}
+              <Phrases text={a.title} />
             </Link>
             {a.description && (
               <p className={`text-sm leading-relaxed text-zinc-700 dark:text-zinc-300 ${i === 0 ? 'line-clamp-4' : 'line-clamp-3'}`}>
@@ -108,7 +116,7 @@ export function LeadStories({ items }: { items: TimedArticle[] }) {
               </p>
             )}
             {/* The article page only keeps an excerpt; the full text is on the outlet's site. */}
-            <SourceLink url={a.url} label="原站全文" showUrl className="!min-h-5" />
+            <SourceLink url={a.url} label="原站全文" showUrl />
           </div>
           {a.image && /^https?:\/\//.test(a.image) && (
             <Link href={articleHref(a)} tabIndex={-1} aria-hidden="true" className="flex-none">
@@ -131,9 +139,9 @@ export function LeadStories({ items }: { items: TimedArticle[] }) {
 /** Reports that share only one broad tag with the event, folded away. */
 export function LooseReports({ items }: { items: TimedArticle[] }) {
   return (
-    <details className={`${card} px-3 py-2 text-sm`}>
+    <details className={`${card} py-2 text-sm`}>
       <summary className="cursor-pointer select-none py-1 text-zinc-700 dark:text-zinc-300">
-        只帶到一個主要標籤的報導（{items.length} 篇）
+        只帶到一個主要標籤的報導（{count(items.length)} 篇）
         <span className="ml-2 text-xs text-zinc-600 dark:text-zinc-400">多半是同一標籤下的其他新聞</span>
       </summary>
       <ul className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -146,7 +154,6 @@ export function LooseReports({ items }: { items: TimedArticle[] }) {
 }
 
 export type GroupSpan = 'day' | 'hour';
-const dayLabel = (day: string) => `${day.slice(5).replace('-', '/')}（${'日一二三四五六'[new Date(`${day}T00:00:00Z`).getUTCDay()]}）`;
 
 function HourHeading({ g, rankAt, span }: { g: HourGroup; rankAt: Map<number, ThreadHour>; span: GroupSpan }) {
   if (span === 'day') return <DayHeading g={g} rankAt={rankAt} />;
@@ -155,7 +162,7 @@ function HourHeading({ g, rankAt, span }: { g: HourGroup; rankAt: Map<number, Th
   return (
     <h3 className="mb-1 flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
       {taipeiHour(iso)}
-      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 篇</span>
+      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{count(g.items.length)} 篇</span>
       <span className="flex items-center gap-1.5 text-xs font-normal text-zinc-600 dark:text-zinc-400">
         {CAMP_ORDER.filter((c) => g.byCamp[c].length > 0).map((c) => (
           <span key={c} className="inline-flex items-center gap-1">
@@ -185,8 +192,8 @@ function DayHeading({ g, rankAt }: { g: HourGroup; rankAt: Map<number, ThreadHou
   const best = ranks.length ? Math.min(...ranks.map((h) => h.rank)) : null;
   return (
     <h3 className="mb-1 flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
-      {dayLabel(day)}
-      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 篇</span>
+      {dayWithWeekday(day)}
+      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{count(g.items.length)} 篇</span>
       <span className="flex items-center gap-1.5 text-xs font-normal text-zinc-600 dark:text-zinc-400">
         {CAMP_ORDER.filter((c) => g.byCamp[c].length > 0).map((c) => (
           <span key={c} className="inline-flex items-center gap-1">
@@ -213,7 +220,7 @@ export function Timeline({ groups, rankAt, span }: { groups: HourGroup[]; rankAt
       {groups.map((g) => (
         <li key={g.key}>
           <HourHeading g={g} rankAt={rankAt} span={span} />
-          <ul className={`${card} divide-y divide-zinc-100 px-3 text-sm dark:divide-zinc-800`}>
+          <ul className={`${card} divide-y divide-zinc-100 text-sm dark:divide-zinc-800`}>
             {g.items.map((a) => (
               <HeadlineRow key={a.id} a={a} />
             ))}
@@ -228,10 +235,10 @@ export function Timeline({ groups, rankAt, span }: { groups: HourGroup[]; rankAt
  *  other outlets ran side by side, so the framing can be read across. */
 export function CampColumns({ groups, rankAt, span }: { groups: HourGroup[]; rankAt: Map<number, ThreadHour>; span: GroupSpan }) {
   const head = (c: Camp, n: number) => (
-    <p className={`mb-1 flex items-center gap-1.5 text-xs font-medium ${CAMP_TEXT[c]}`}>
-      <CampDot camp={c} />
+    <p className={`mb-1 flex items-center gap-1.5 text-xs font-medium ${c === 'other' ? '' : 'max-md:sr-only'} ${CAMP_TEXT[c]}`}>
+      <CampDot camp={c} labelled={false} />
       {CAMP_LONG[c]}
-      <span className="font-normal text-zinc-600 dark:text-zinc-400">{n ? `${n} 篇` : '沒有報導'}</span>
+      <span className="font-normal text-zinc-600 dark:text-zinc-400">{n ? `${count(n)} 篇` : '沒有報導'}</span>
     </p>
   );
   return (
@@ -239,19 +246,21 @@ export function CampColumns({ groups, rankAt, span }: { groups: HourGroup[]; ran
       {groups.map((g) => (
         <li key={g.key}>
           <HourHeading g={g} rankAt={rankAt} span={span} />
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <CampJump prefix={`camp-${g.key}`} counts={CAMP_ORDER.map((camp) => ({ camp, n: g.byCamp[camp].length }))} unit="篇" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {CAMP_ORDER.map((c) => (
               <div
                 key={c}
-                className={`${card} px-3 py-2 ${g.byCamp[c].length === 0 ? 'border-dashed bg-transparent dark:bg-transparent' : ''}`}
+                id={`camp-${g.key}-${c}`}
+                className={`${card} min-w-0 scroll-mt-32 py-2 max-md:border-0 ${c === 'other' ? 'max-md:order-last max-md:col-span-2' : ''}`}
               >
                 {head(c, g.byCamp[c].length)}
                 {g.byCamp[c].length > 0 && (
-                  <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
+                  <CampRows label="篇" className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
                     {g.byCamp[c].map((a) => (
-                      <HeadlineRow key={a.id} a={a} showCamp={false} time={false} />
+                      <HeadlineRow key={a.id} a={a} showCamp={false} time={false} column={c !== 'other'} />
                     ))}
-                  </ul>
+                  </CampRows>
                 )}
               </div>
             ))}
@@ -267,13 +276,13 @@ export function ByOutlet({ byOutlet, order }: { byOutlet: CoverageOutlet[]; orde
   return (
     <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {byOutlet.map((o) => (
-        <li key={o.media} className={`${card} p-3`}>
+        <li key={o.media} className={`${card} pt-3`}>
           <div className="mb-1 flex items-center gap-1.5 text-sm font-medium">
             <CampDot camp={o.camp} />
             <MediaHoverLink media={o.media} icon={16} className="hover:underline">
               {o.title}
             </MediaHoverLink>
-            <span className="ml-auto text-xs font-normal tabular-nums text-zinc-600 dark:text-zinc-400">{o.articles.length} 篇</span>
+            <span className="ml-auto text-xs font-normal tabular-nums text-zinc-600 dark:text-zinc-400">{count(o.articles.length)} 篇</span>
           </div>
           <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
             {[...o.articles]

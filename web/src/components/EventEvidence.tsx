@@ -14,11 +14,16 @@ const action = `inline-flex min-h-11 items-center rounded-md px-2 font-medium ho
 function ArticleSource({ article }: { article: Article }) {
   // Some historical articles no longer have a public reading page.
   return /^https?:\/\//i.test(article.url) ? (
-    <SourceLink
-      url={article.url}
-      label={article.title}
-      className="text-sm whitespace-normal! font-medium text-zinc-950! hover:underline dark:text-zinc-100!"
-    />
+    <div>
+      <SourceLink
+        url={article.url}
+        label={article.title}
+        className="text-sm whitespace-normal! font-medium text-zinc-950! hover:underline dark:text-zinc-100!"
+      />
+      <div>
+        <SourceLink url={article.url} showUrl />
+      </div>
+    </div>
   ) : (
     <span className="font-medium">{article.title}</span>
   );
@@ -192,14 +197,11 @@ export function EvidenceResults({ data, retry }: { data: EvidenceResponse; retry
   return (
     <div className="space-y-4">
       <div className={`space-y-1 text-[13px] leading-relaxed ${muted}`}>
-        <p>
-          以新聞標題比對前後 24 小時的有影 AI
-          議題，可能誤配或漏配。同場活動的不同進展也可能被分在一起。議題時段由有影彙整，並非影片發布時間。先後順序不代表引用關係。
-        </p>
+        <p>影片議題由「有影」以 AI 彙整，配對可能有誤。</p>
         {data.dates.length > 0 && (
           <p>
             比對日期（台北）：{data.dates.join('、')}
-            {data.truncated && '。最多納入 300 篇新聞，以主要標籤重疊較多者優先，同分取最新。最多比對報導較多的 3 天。'}
+            {data.truncated && '，只比對部分報導'}
           </p>
         )}
         <p role="status" className="font-medium text-zinc-900 dark:text-zinc-100">
@@ -303,10 +305,7 @@ function Panel({ threadId }: { threadId: number }) {
     </button>
   );
   return (
-    <section
-      id="evidence"
-      className="scroll-mt-20 rounded-xl border border-zinc-300 bg-white text-sm wrap-anywhere dark:border-zinc-800 dark:bg-zinc-900"
-    >
+    <section id="evidence" className="scroll-mt-20 border-t border-zinc-300 text-sm wrap-anywhere dark:border-zinc-700">
       <h2>
         <button
           type="button"

@@ -1,12 +1,20 @@
 import { API_ORIGIN, fetchMedia, fetchRanking, type MediaInfo, type Ranking } from './api';
-import { type CampOutlet, type CampShare, campShareCounts, type DemoCamp } from './camp-share.mts';
+import { campOutlets, type MediaStatRow } from './camp-outlets.mts';
+import { type CampShare, campShareCounts } from './camp-share.mts';
 
+export { campOutlets, DEMO_CAMPS, type MediaStatRow } from './camp-outlets.mts';
 export type { CampOutlet, CampShare, DemoCamp } from './camp-share.mts';
+export { type CampGap, campGaps } from './home-events.mts';
+export { type GraphOutlet, type GraphSummary, graphSummary } from './home-graph.mts';
+export type { JournalistBrief } from './home-journalists.mts';
 
 import { clipHeadline, headlineTags, selectEventCover, selectEventLead } from './event-presentation.mts';
+import { campGaps } from './home-events.mts';
+import { graphSummary } from './home-graph.mts';
+import { type JournalistBrief, journalistBrief } from './home-journalists.mts';
 import { summarizeHomeTopics } from './home-topics.mts';
 import { isAllowedImage } from './images';
-import { fetchJournalists, type JournalistSummary } from './journalists';
+import { fetchJournalists } from './journalists';
 import {
   dayStories,
   dayStoryAsEvent,
@@ -17,13 +25,8 @@ import {
   fetchTopics,
   threadAsEvent,
 } from './pages';
-import { fetchSimilarity, type SimilarityData, type SimilarityEdge } from './similarity';
+import { fetchSimilarity, type SimilarityData } from './similarity';
 
-export const DEMO_CAMPS: Array<{ key: DemoCamp; label: string; short: string }> = [
-  { key: 'green', label: '綠營傾向', short: '綠' },
-  { key: 'other', label: '其他', short: '其他' },
-  { key: 'blue', label: '藍營傾向', short: '藍' },
-];
 export interface DemoStory {
   key: string;
   href: string;
@@ -79,141 +82,11 @@ function story(event: EventItem, media: MediaInfo): DemoStory | null {
   };
 }
 
-/** The rows of /api/v1/media-stats this needs. */
-export interface MediaStatRow {
-  media: string;
-  title: string;
-  icon: string | null;
-  category: string | null;
-  camp?: DemoCamp;
-  last24h: number;
-  status: string;
-}
-/**
- * Outlets behind each segment: every blue/green outlet (inactive ones too, so
- * the lists are complete), and for 未列藍綠 the other news outlets that are
- * crawled, matching the news ranking the counts come from.
- */
-export function campOutlets(rows: MediaStatRow[]): Record<DemoCamp, CampOutlet[]> {
-  const out: Record<DemoCamp, CampOutlet[]> = { green: [], other: [], blue: [] };
-  for (const r of rows) {
-    const camp = r.camp ?? 'other';
-    if (camp === 'other' && (r.category !== 'news' || r.status === 'disabled')) continue;
-    out[camp].push({ media: r.media, title: r.title, icon: r.icon, last24h: r.last24h, active: r.last24h > 0 });
-  }
-  for (const list of Object.values(out)) list.sort((a, b) => b.last24h - a.last24h || a.media.localeCompare(b.media));
-  return out;
-}
 export function campShare(news: Ranking | null, blue: Ranking | null, green: Ranking | null, stats: MediaStatRow[] = []): CampShare | null {
   const share = campShareCounts(news, blue, green);
   if (!share) return null;
   const outlets = campOutlets(stats);
   return { ...share, camps: share.camps.map((c) => ({ ...c, outlets: outlets[c.camp] })) };
-}
-
-/** The events one camp is barely on, or pushing far harder than usual:
- *  today's event archive's 藍綠溫差 boiled down to a few lines per side. */
-export interface CampGap {
-  camp: 'blue' | 'green';
-  title: string;
-  items: EventItem[];
-}
-export function campGaps(events: EventItem[], perSide = 3): CampGap[] {
-  const pick = (camp: 'blue' | 'green') =>
-    events
-      .filter((e) => e.coverage && (e.coverage.blindspot.includes(camp === 'blue' ? 'green' : 'blue') || e.coverage.tilt === camp))
-      .sort((a, b) => {
-        const spot = (e: EventItem) => (e.coverage?.blindspot.length ? 1 : 0);
-        return spot(b) - spot(a) || Math.abs(b.coverage?.lean ?? 0) - Math.abs(a.coverage?.lean ?? 0);
-      })
-      .slice(0, perSide);
-  return [
-    { camp: 'blue', title: '藍營在推、綠營少報', items: pick('blue') },
-    { camp: 'green', title: '綠營在推、藍營少報', items: pick('green') },
-  ];
-}
-
-/** What the similarity graph says today, small enough for a home panel:
- *  who publishes a story first, who follows, who gets cited and who cites. */
-export interface GraphOutlet {
-  media: string;
-  name: string;
-  /** Distinct articles in the period. */
-  count: number;
-  /** The outlet most often on the other end of those links. */
-  partner: string | null;
-  partnerName: string | null;
-}
-export interface GraphSummary {
-  hours: number;
-  outlets: number;
-  similarityEdges: number;
-  citationEdges: number;
-  pairs: number;
-  citations: number;
-  analyzed: number;
-  /** Earliest in a story group that another outlet later matched. */
-  earliest: GraphOutlet[];
-  /** Matched a story another outlet had published earlier. */
-  later: GraphOutlet[];
-  /** Credited by name in other outlets' articles. */
-  cited: GraphOutlet[];
-  /** Credited another outlet by name. */
-  citing: GraphOutlet[];
-}
-const TOP = 5;
-export function graphSummary(data: SimilarityData | null): GraphSummary | null {
-  if (!data) return null;
-  const nodes = new Map(data.nodes.map((n) => [n.id, n]));
-  const name = (id: string) => nodes.get(id)?.name ?? id;
-  const similarity = data.edges.filter((e) => e.kind === 'similarity');
-  const citation = data.edges.filter((e) => e.kind === 'citation');
-  // Similarity edges point from the later outlet to its group's earliest;
-  // citation edges from the citing outlet to the cited one.
-  const tally = (edges: SimilarityEdge[], self: 'source' | 'target') => {
-    const other = self === 'source' ? 'target' : 'source';
-    const partners = new Map<string, Map<string, number>>();
-    for (const e of edges) {
-      const counts = partners.get(e[self]) ?? new Map<string, number>();
-      counts.set(e[other], (counts.get(e[other]) ?? 0) + e.count);
-      partners.set(e[self], counts);
-    }
-    return (id: string) => [...(partners.get(id) ?? [])].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
-  };
-  const list = (key: 'earliest' | 'later' | 'incoming' | 'outgoing', partnerOf: (id: string) => string | null, externalToo = false) =>
-    data.nodes
-      .filter((n) => n[key] > 0 && (externalToo || !n.external))
-      .sort((x, y) => y[key] - x[key] || y.articles - x.articles)
-      .slice(0, TOP)
-      .map((n) => {
-        const partner = partnerOf(n.id);
-        return { media: n.id, name: n.name, count: n[key], partner, partnerName: partner ? name(partner) : null };
-      });
-  return {
-    hours: data.hours ?? 24,
-    outlets: data.nodes.filter((n) => !n.external).length,
-    similarityEdges: similarity.length,
-    citationEdges: citation.length,
-    pairs: data.index.pairs,
-    citations: data.index.citations,
-    analyzed: data.index.analyzed,
-    earliest: list(
-      'earliest',
-      tally(
-        similarity.flatMap((edge) => [edge, { ...edge, source: edge.target, target: edge.source }]),
-        'target',
-      ),
-    ),
-    later: list(
-      'later',
-      tally(
-        similarity.flatMap((edge) => [edge, { ...edge, source: edge.target, target: edge.source }]),
-        'source',
-      ),
-    ),
-    cited: list('incoming', tally(citation, 'target'), true),
-    citing: list('outgoing', tally(citation, 'source')),
-  };
 }
 
 async function similarity(): Promise<SimilarityData | null> {
@@ -222,12 +95,6 @@ async function similarity(): Promise<SimilarityData | null> {
   } catch {
     return null;
   }
-}
-
-export interface JournalistBrief {
-  hours: number;
-  totals: { journalists: number; articles: number; credited: number };
-  top: JournalistSummary[];
 }
 
 export async function loadDemo() {
@@ -263,20 +130,31 @@ export async function loadDemo() {
     media,
     stories,
     campShare: share,
+    /** No story to lead with, and a read failed: not the same as a quiet day. */
+    eventsUnread: stories.length === 0 && (!day || !events),
     // The whole day, not just this hour: a camp's blind spots show up over hours.
     // This hour's events too, so the column is not empty just after midnight.
-    gaps: campGaps([
-      ...new Map(
-        [...(day?.threads ?? []).map((t, i) => threadAsEvent(t, i + 1)), ...unique].map((e) => [e.relatedEventPk ?? `rank-${e.rank}`, e]),
-      ).values(),
-    ]),
+    // null when neither was read: then nobody can say there is no gap.
+    gaps:
+      day || events
+        ? campGaps([
+            ...new Map(
+              [...(day?.threads ?? []).map((t, i) => threadAsEvent(t, i + 1)), ...unique].map((e) => [
+                e.relatedEventPk ?? `rank-${e.rank}`,
+                e,
+              ]),
+            ).values(),
+          ])
+        : null,
+    /** Whether `gaps` covers the day or, with the day unread, only this hour. */
+    gapsDaily: Boolean(day),
   };
 }
 
 // These panels stream independently; a slow graph must not hold up the lead story.
 export async function loadHomeJournalists(): Promise<JournalistBrief | null> {
   const data = await fetchJournalists(48, 0.65, 6);
-  return data ? { hours: data.hours, totals: data.totals, top: data.journalists.slice(0, 6) } : null;
+  return data ? journalistBrief(data) : null;
 }
 
 export async function loadHomeGraph() {

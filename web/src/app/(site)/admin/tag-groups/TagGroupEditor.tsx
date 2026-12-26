@@ -1,7 +1,12 @@
 'use client';
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
+import { filterChipClass } from '@/components/FilterChips';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
+import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
+import { BatchBar, BatchCheck, useBatch, useQueueWrite } from '../batch';
 
 // Tag groups (docs/tag-groups.md): look a tag up and tick its groups, or
 // open a group and confirm or reject what the rules filed there, rename it,
@@ -61,40 +66,36 @@ function treeOrder(groups: Group[], kind: Group['kind']) {
   walk(null, 0);
   return out;
 }
-const pill = 'min-h-9 rounded-full px-3 text-sm';
-const pillOff = 'border border-zinc-300 dark:border-zinc-700';
-const pillOn = 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900';
+const pillOff = secondaryAction;
+
 const input = 'min-h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 
 export default function TagGroupEditor({ initialTag = '' }: { initialTag?: string }) {
   return (
     <AdminGate next={`/admin/tags/?${new URLSearchParams({ tag: initialTag })}`}>
-      <p className={note}>
-        分類適用於人物、機構、地點、事件與概念，一個標籤可以同時屬於多個分類。分類可再放入上層分類；相關角色與背景也會用於「看寫法」的統計。自動判斷的來源有舊站標記、人物的
-        Wikidata 資料（國籍、現任職位、政黨）、Wikidata 項目類型與各媒體的版別。「待確認」的不會公開；排除後，之後自動重跑也不會再加回來。
-      </p>
+      <details className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
+        <summary className="inline-flex cursor-pointer items-center text-brand-700 dark:text-brand-400">分類怎麼來、會影響什麼</summary>
+        <p className="mt-1 max-w-4xl leading-6">
+          分類適用於人物、機構、地點、事件與概念，一個標籤可以同時屬於多個分類。分類可再放入上層分類；相關角色與背景也會用於「看寫法」的統計。自動判斷的來源有舊站標記、人物的
+          Wikidata 資料（國籍、現任職位、政黨）、Wikidata 項目類型與各媒體的版別。「待確認」的不會公開；排除後，之後自動重跑也不會再加回來。
+        </p>
+      </details>
       <Editor initialTag={initialTag} />
     </AdminGate>
   );
 }
 
 function Editor({ initialTag }: { initialTag: string }) {
-  const saving = useRef(false);
-  const [busy, setBusy] = useState(false);
-  const [groups, setGroups] = useState<Group[] | null>(null);
+  const write = useQueueWrite();
+  const list = useLoad('groups', () => adminFetch<{ groups: Group[] }>('/auth/admin/tag-groups').then((r) => r.groups));
+  const groups = list.data ?? null;
+  const loadGroups = () => void list.reload();
+  /** Why the last change was not made. */
   const [error, setError] = useState('');
   const tag = initialTag;
   const [groupId, setGroupId] = useState<number | null>(null);
-  const loadGroups = useCallback(() => {
-    adminFetch<{ groups: Group[] }>('/auth/admin/tag-groups')
-      .then((r) => setGroups(r.groups))
-      .catch((e: Error) => setError(e.message));
-  }, []);
-  useEffect(loadGroups, [loadGroups]);
   const decide = async (group: number, name: string, status: 'confirmed' | 'rejected') => {
-    if (saving.current) return false;
-    saving.current = true;
-    setBusy(true);
+    if (!write.begin()) return false;
     try {
       await adminFetch(`/auth/admin/tag-groups/${group}/tags/${encodeURIComponent(name)}`, { method: 'PUT', body: { status } });
       setError('');
@@ -104,14 +105,18 @@ function Editor({ initialTag }: { initialTag: string }) {
       setError((e as Error).message);
       return false;
     } finally {
-      saving.current = false;
-      setBusy(false);
+      write.end();
     }
   };
   return (
-    <fieldset disabled={busy} aria-label="分類管理" className="min-w-0">
-      {error && <p className="mt-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
+    <fieldset disabled={write.busy} aria-label="分類管理" className="min-w-0">
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
+          沒有更改成功。{error}
+        </p>
+      )}
       <TagLookup groups={groups} tag={tag} decide={decide} />
+      {(!groups || list.error) && <AdminLoad what={groups ? '最新的群組清單' : '群組清單'} error={list.error} retry={list.reload} />}
       {groups && (
         <section className="mt-8">
           <h2 className="text-lg font-semibold">群組</h2>
@@ -122,7 +127,7 @@ function Editor({ initialTag }: { initialTag: string }) {
                   key={g.id}
                   type="button"
                   onClick={() => setGroupId(g.id === groupId ? null : g.id)}
-                  className={`${pill} ${g.id === groupId ? pillOn : pillOff}`}
+                  className={filterChipClass(g.id === groupId)}
                 >
                   {depth > 0 && <span className="mr-0.5 opacity-60">{'↳'.repeat(depth)}</span>}
                   {g.label}
@@ -152,9 +157,11 @@ function Editor({ initialTag }: { initialTag: string }) {
           )}
           {groupId !== null && groups.some((g) => g.id === groupId) && (
             <GroupMembers
+              write={write}
               key={groupId}
               group={groups.find((g) => g.id === groupId) as Group}
               decide={decide}
+              onChanged={loadGroups}
               openTag={(t) => {
                 window.location.assign(`/admin/tags/?tag=${encodeURIComponent(t)}`);
               }}
@@ -170,16 +177,15 @@ type Decide = (group: number, tag: string, status: 'confirmed' | 'rejected') => 
 
 function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: string; decide: Decide }) {
   const [draft, setDraft] = useState(tag);
-  const [page, setPage] = useState<TagPage | null>(null);
-  const load = useCallback(() => {
-    if (!tag) return setPage(null);
-    adminFetch<TagPage>(`/auth/admin/tag-groups/tags/${encodeURIComponent(tag)}`).then(setPage, () => setPage(null));
-  }, [tag]);
-  useEffect(load, [load]);
+  const {
+    data: page,
+    error,
+    reload,
+  } = useLoad(tag, async () => (tag ? adminFetch<TagPage>(`/auth/admin/tag-groups/tags/${encodeURIComponent(tag)}`) : null));
   useEffect(() => setDraft(tag), [tag]);
   const byGroup = new Map(page?.members.map((m) => [m.groupId, m]));
   const toggle = async (g: Group) => {
-    if (await decide(g.id, tag, shown(byGroup.get(g.id)?.status) ? 'rejected' : 'confirmed')) load();
+    if (await decide(g.id, tag, shown(byGroup.get(g.id)?.status) ? 'rejected' : 'confirmed')) await reload();
   };
   const types = page?.wikidata?.types?.map((t) => t.label).join('、');
   return (
@@ -196,10 +202,11 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
           placeholder="例如 台積電、台北市、川普"
           className={`${input} w-56`}
         />
-        <button type="submit" className={`${pill} ${pillOff}`}>
+        <button type="submit" className={primaryAction}>
           查詢
         </button>
       </form>
+      {tag && (!page || error) && <AdminLoad what={`「${tag}」的分類`} error={error} retry={reload} />}
       {page && groups && (
         <div className="mt-3">
           <p className="text-sm">
@@ -242,7 +249,7 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
                           ? `${SOURCE[m.source] ?? m.source}${m.note ? `：${m.note}` : ''}${m.reviewedBy ? `（${m.reviewedBy}）` : ''}`
                           : undefined
                       }
-                      className={`${pill} ${on ? pillOn : pillOff} ${m?.status === 'review' ? 'border-2 border-amber-500' : ''} ${m?.status === 'rejected' ? 'line-through opacity-60' : ''}`}
+                      className={`${filterChipClass(on)} ${m?.status === 'review' ? 'border-2 border-amber-500' : ''} ${m?.status === 'rejected' ? 'line-through opacity-60' : ''}`}
                     >
                       {g.label}
                     </button>
@@ -256,24 +263,47 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
   );
 }
 
-function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide; openTag: (tag: string) => void }) {
+function GroupMembers({
+  write,
+  group,
+  decide,
+  openTag,
+  onChanged,
+}: {
+  group: Group;
+  decide: Decide;
+  openTag: (tag: string) => void;
+  onChanged: () => void;
+  write: ReturnType<typeof useQueueWrite>;
+}) {
   const [status, setStatus] = useState<Status>(group.counts.review ? 'review' : 'auto');
   const [offset, setOffset] = useState(0);
-  const [page, setPage] = useState<GroupPage | null>(null);
   const [adding, setAdding] = useState('');
-  const load = useCallback(() => {
-    adminFetch<GroupPage>(`/auth/admin/tag-groups/${group.id}?status=${status}&offset=${offset}`).then(setPage, () => setPage(null));
-  }, [group.id, status, offset]);
-  useEffect(load, [load]);
+  const query = `/auth/admin/tag-groups/${group.id}?status=${status}&offset=${offset}`;
+  const { data: page, error, reload } = useLoad(query, () => adminFetch<GroupPage>(query));
+  const batch = useBatch(
+    (page?.members ?? []).map((m) => ({ id: m.tag, name: m.tag })),
+    query,
+    write,
+  );
+  const decideAll = (to: 'confirmed' | 'rejected') =>
+    batch.run(
+      ({ name }) =>
+        adminFetch(`/auth/admin/tag-groups/${group.id}/tags/${encodeURIComponent(name)}`, { method: 'PUT', body: { status: to } }),
+      () => {
+        onChanged();
+        return reload();
+      },
+    );
   const act = async (tag: string, to: 'confirmed' | 'rejected') => {
-    if (await decide(group.id, tag, to)) load();
+    if (await decide(group.id, tag, to)) await reload();
   };
   const add = async (e: FormEvent) => {
     e.preventDefault();
     const tag = adding.trim();
     if (tag && (await decide(group.id, tag, 'confirmed'))) {
       setAdding('');
-      load();
+      await reload();
     }
   };
   return (
@@ -287,7 +317,7 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
           placeholder="加入標籤"
           className={`${input} w-56`}
         />
-        <button type="submit" className={`${pill} ${pillOff}`}>
+        <button type="submit" className={primaryAction}>
           加入
         </button>
       </form>
@@ -300,42 +330,62 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
               setStatus(key);
               setOffset(0);
             }}
-            className={`${pill} ${key === status ? pillOn : pillOff}`}
+            className={filterChipClass(key === status)}
           >
             {label}
             <span className="ml-1 tabular-nums opacity-70">{group.counts[key] ?? 0}</span>
           </button>
         ))}
       </div>
+      {page && error && <AdminLoad what="最新的標籤" error={error} retry={reload} />}
       {!page ? (
-        <p className={note}>載入中…</p>
+        <AdminLoad what="這個群組的標籤" error={error} retry={reload} />
       ) : !page.members.length ? (
-        <p className={note}>沒有標籤。</p>
+        <p className={note}>這個群組沒有「{TABS.find(([key]) => key === status)?.[1]}」的標籤，可以切到其他狀態看。</p>
       ) : (
-        <ul className="mt-3 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
-          {page.members.map((m) => (
-            <li key={m.tag} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-              <button type="button" onClick={() => openTag(m.tag)} className="font-medium underline">
-                {m.tag}
+        <>
+          <BatchBar batch={batch}>
+            {status !== 'confirmed' && (
+              <button type="button" onClick={() => decideAll('confirmed')} className={pillOff}>
+                {status === 'rejected' ? '加回選取的' : '確認選取的'}
               </button>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">{SOURCE[m.source] ?? m.source}</span>
-              {m.note && <span className="text-zinc-600 dark:text-zinc-400">{m.note}</span>}
-              {m.reviewedBy && <span className="text-xs text-zinc-500 dark:text-zinc-400">{m.reviewedBy}</span>}
-              <span className="ml-auto flex gap-1">
-                {m.status !== 'confirmed' && (
-                  <button type="button" onClick={() => act(m.tag, 'confirmed')} className={`${pill} ${pillOff} hover:border-brand-600`}>
-                    {m.status === 'rejected' ? '加回' : '確認'}
-                  </button>
-                )}
-                {m.status !== 'rejected' && (
-                  <button type="button" onClick={() => act(m.tag, 'rejected')} className={`${pill} ${pillOff} hover:border-red-600`}>
-                    排除
-                  </button>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
+            )}
+            {status !== 'rejected' && (
+              <button type="button" onClick={() => decideAll('rejected')} className={pillOff}>
+                排除選取的
+              </button>
+            )}
+          </BatchBar>
+          {/* The decision sits right after the name it is about; where it came from follows. */}
+          <ul className="mt-1 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
+            {page.members.map((m) => (
+              <li
+                key={m.tag}
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 lg:grid-cols-[auto_minmax(0,16rem)_auto_minmax(0,1fr)]"
+              >
+                <BatchCheck batch={batch} id={m.tag} name={m.tag} />
+                <button type="button" onClick={() => openTag(m.tag)} className="min-w-0 text-left font-medium underline wrap-anywhere">
+                  {m.tag}
+                </button>
+                <span className="flex gap-1">
+                  {m.status !== 'confirmed' && (
+                    <button type="button" onClick={() => act(m.tag, 'confirmed')} className={`${pillOff} hover:border-brand-600`}>
+                      {m.status === 'rejected' ? '加回' : '確認'}
+                    </button>
+                  )}
+                  {m.status !== 'rejected' && (
+                    <button type="button" onClick={() => act(m.tag, 'rejected')} className={`${pillOff} hover:border-red-600`}>
+                      排除
+                    </button>
+                  )}
+                </span>
+                <span className="text-xs text-zinc-600 max-lg:col-span-2 max-lg:col-start-2 dark:text-zinc-400">
+                  {[SOURCE[m.source] ?? m.source, m.note, m.reviewedBy && `${m.reviewedBy} 審核`].filter(Boolean).join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {page && (page.offset > 0 || page.next !== null) && (
         <div className="mt-4 flex gap-2 text-sm">
@@ -343,7 +393,7 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
             type="button"
             disabled={page.offset === 0}
             onClick={() => setOffset(Math.max(0, page.offset - 100))}
-            className={`${pill} ${pillOff} disabled:opacity-40`}
+            className={`${pillOff} disabled:opacity-40`}
           >
             上一頁
           </button>
@@ -351,7 +401,7 @@ function GroupMembers({ group, decide, openTag }: { group: Group; decide: Decide
             type="button"
             disabled={page.next === null}
             onClick={() => page.next !== null && setOffset(page.next)}
-            className={`${pill} ${pillOff} disabled:opacity-40`}
+            className={`${pillOff} disabled:opacity-40`}
           >
             下一頁
           </button>
@@ -382,7 +432,7 @@ function NewGroup({ onAdded, onError }: { onAdded: () => void; onError: (message
         <option value="group">類型／角色分類</option>
         <option value="topic">主題分類</option>
       </select>
-      <button type="submit" className={`${pill} ${pillOff}`}>
+      <button type="submit" className={primaryAction}>
         新增群組
       </button>
     </form>
@@ -449,7 +499,7 @@ function GroupSettings({
         className="flex gap-2"
       >
         <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={32} aria-label="群組名稱" className={`${input} w-40`} />
-        <button type="submit" className={`${pill} ${pillOff}`}>
+        <button type="submit" className={primaryAction}>
           改名
         </button>
       </form>
@@ -468,20 +518,14 @@ function GroupSettings({
           ))}
         </select>
       </label>
-      <button
-        type="button"
-        disabled={at <= 0}
-        onClick={() => move(-1)}
-        className={`${pill} ${pillOff} disabled:opacity-40`}
-        aria-label="往前移"
-      >
+      <button type="button" disabled={at <= 0} onClick={() => move(-1)} className={`${pillOff} disabled:opacity-40`} aria-label="往前移">
         ←
       </button>
       <button
         type="button"
         disabled={at < 0 || at >= siblings.length - 1}
         onClick={() => move(1)}
-        className={`${pill} ${pillOff} disabled:opacity-40`}
+        className={`${pillOff} disabled:opacity-40`}
         aria-label="往後移"
       >
         →
@@ -489,7 +533,7 @@ function GroupSettings({
       <a href={`/group/${group.id}/`} className="underline">
         公開頁
       </a>
-      <button type="button" onClick={remove} className={`${pill} ${pillOff} ml-auto hover:border-red-600`}>
+      <button type="button" onClick={remove} className={`${pillOff} ml-auto hover:border-red-600`}>
         刪除群組
       </button>
     </div>

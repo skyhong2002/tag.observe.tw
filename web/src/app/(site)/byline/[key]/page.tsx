@@ -1,11 +1,17 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AuthorCredits from '@/components/AuthorCredits';
+import Breadcrumb from '@/components/Breadcrumb';
 import FilterChips from '@/components/FilterChips';
+import { campChip } from '@/components/MediaTagChips';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SourceLink from '@/components/SourceLink';
-import { taipei } from '@/lib/api';
+import { fetchMedia, taipei } from '@/lib/api';
 import { authorCreditParts } from '@/lib/author-display.mts';
 import { BYLINE_HOURS, type BylineDetail, bylineHours, bylineHref, CREDIT_LABELS, fetchBylines, periodLabel } from '@/lib/bylines';
+import { count } from '@/lib/numbers';
+import { PageDataError } from '@/lib/pages';
 import { graphHref } from '@/lib/relationship-query.mts';
 import { decodeRouteParam } from '@/lib/seo.mts';
 
@@ -19,26 +25,21 @@ export default async function BylinePage({ params, searchParams }: Props) {
   const key = decodeRouteParam((await params).key),
     sp = await searchParams,
     hours = bylineHours(sp.hours);
-  const data = await fetchBylines<BylineDetail>(`/${encodeURIComponent(key)}`, { hours: String(hours), page: sp.page, media: sp.media });
+  const [data, outlets] = await Promise.all([
+    fetchBylines<BylineDetail>(`/${encodeURIComponent(key)}`, { hours: String(hours), page: sp.page, media: sp.media }),
+    fetchMedia().catch(() => null),
+  ]);
   if (data === 'missing') notFound();
-  if (!data)
-    return (
-      <p role="status" className="py-8 text-zinc-600 dark:text-zinc-400">
-        暫時無法取得署名文章，請稍後重新整理。
-      </p>
-    );
+  if (!data) throw new PageDataError('The byline');
   const { byline } = data;
   const href = (page: number, media = sp.media) =>
     `/byline/${encodeURIComponent(key)}/?${new URLSearchParams({ hours: String(hours), page: String(page), ...(media ? { media } : {}) })}`;
   return (
     <div className="space-y-5 pb-8">
-      <nav aria-label="麵包屑" className="text-xs text-zinc-600 dark:text-zinc-400">
-        <Link href={`/byline/?hours=${hours}&kind=${byline.kind}`} className="hover:underline">
-          署名 · {CREDIT_LABELS[byline.kind]}
-        </Link>
-        <span className="mx-2">/</span>
-        {byline.name}
-      </nav>
+      <Breadcrumb
+        items={[{ href: `/byline/?hours=${hours}&kind=${byline.kind}`, label: `署名 · ${CREDIT_LABELS[byline.kind]}` }]}
+        current={byline.name}
+      />
       <Link
         href={`/article/query/?credit=${encodeURIComponent(byline.name)}&days=${Math.min(hours / 24, 31)}`}
         className="inline-block text-sm text-brand-700 hover:underline dark:text-brand-400"
@@ -91,56 +92,66 @@ export default async function BylinePage({ params, searchParams }: Props) {
           { href: href(0, ''), label: '全部媒體', current: !sp.media },
           ...byline.outlets.map((outlet) => ({
             href: href(0, outlet.media),
-            label: `${outlet.name} ${outlet.count}`,
+            label: `${outlet.name} ${count(outlet.count)}`,
             current: sp.media === outlet.media,
           })),
         ]}
       />
+      <h2 className="sr-only">署名文章</h2>
       <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
         符合 {data.total.toLocaleString('zh-TW')} 篇 · 依刊登時間排序
       </p>
-      <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-        {data.articles.map((article) => (
-          <li key={article.id} className="space-y-2 py-4">
-            <div className="flex flex-wrap gap-3 text-xs text-zinc-600 dark:text-zinc-400">
-              <Link
-                href={`/media/${article.media}/?hours=${Math.min(hours, 168)}`}
-                className="text-brand-700 hover:underline dark:text-brand-400"
-              >
-                {article.mediaTitle}
-              </Link>
-              <time dateTime={article.publishedAt}>{taipei(article.publishedAt)}</time>
-            </div>
-            <h2 className="text-base font-medium leading-7">
-              <Link href={`/article/${article.id}/`} className="hover:text-brand-700 dark:hover:text-brand-400">
-                {article.title}
-              </Link>
-            </h2>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">原文署名：{article.credits.join('、')}</p>
-            {/* An outlet's own name in the byline leaves no author role; the raw line above already says it. */}
-            {authorCreditParts(article.credits, { media: article.media })[0].text !== '未署名' && (
-              <div className="text-xs">
-                <AuthorCredits credits={article.credits} media={article.media} hours={hours} />
-              </div>
-            )}
-            {article.attributions.length > 0 && (
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                明示引用：
-                {article.attributions.map((source) => (
+      <NewsList>
+        {data.articles.map((article) => {
+          const parts = authorCreditParts(article.credits, { media: article.media });
+          const camp = outlets?.[article.media]?.camp;
+          const raw = article.credits.join('、');
+          return (
+            <li key={article.id} className="news-row py-2.5">
+              <div className="min-w-0">
+                <div className="news-meta flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                   <Link
-                    key={source.media}
-                    href={`/media/${encodeURIComponent(source.media)}/?hours=${Math.min(hours, 168)}`}
-                    className="mr-3 text-brand-700 hover:underline dark:text-brand-400"
+                    href={`/media/${article.media}/?hours=${Math.min(hours, 168)}`}
+                    className="text-brand-700 hover:underline dark:text-brand-400"
                   >
-                    {source.name}
+                    {article.mediaTitle}
                   </Link>
-                ))}
-              </p>
-            )}
-            <SourceLink url={article.url} className="!min-h-6 !text-xs" />
-          </li>
-        ))}
-      </ul>
+                  <time dateTime={article.publishedAt}>{taipei(article.publishedAt)}</time>
+                  {camp && camp !== 'other' && <span className={campChip[camp]}>{camp === 'blue' ? '偏藍' : '偏綠'}</span>}
+                </div>
+                <h3 className="text-base font-medium leading-6">
+                  <Link href={`/article/${article.id}/`} className="news-headline block hover:text-brand-700 dark:hover:text-brand-400">
+                    <Phrases text={article.title} />
+                  </Link>
+                </h3>
+                <SourceLink url={article.url} showUrl />
+              </div>
+              <div className="news-credits min-w-0 break-words text-xs leading-5">
+                {parts.map((p) => p.text).join('、') !== raw && <p className="text-xs text-zinc-600 dark:text-zinc-400">原文署名：{raw}</p>}
+                {parts[0].text !== '未署名' && (
+                  <div className="text-xs">
+                    <AuthorCredits credits={article.credits} media={article.media} hours={hours} />
+                  </div>
+                )}
+                {article.attributions.length > 0 && (
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    明示引用：
+                    {article.attributions.map((source) => (
+                      <Link
+                        key={source.media}
+                        href={`/media/${encodeURIComponent(source.media)}/?hours=${Math.min(hours, 168)}`}
+                        className="mr-3 text-brand-700 hover:underline dark:text-brand-400"
+                      >
+                        {source.name}
+                      </Link>
+                    ))}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </NewsList>
       {!data.articles.length && <p className="py-8 text-center text-zinc-600 dark:text-zinc-400">這一頁沒有文章。</p>}
       <nav aria-label="署名文章分頁" className="flex justify-between text-sm">
         {data.page > 0 ? (

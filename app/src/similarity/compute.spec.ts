@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { Db } from '../db/client.ts';
 import { evidenceFilter, similarityParams } from '../v1/similarity.ts';
-import { compareBodies, prepareBody } from './compute.ts';
+import { compareBodies, originalPassage, prepareBody } from './compute.ts';
 import { findCandidates, minhash, type SketchedArticle, shingleHashes, sketchFromBuffer, sketchToBuffer } from './minhash.ts';
-import { type StoredPair, storyGroups } from './store.ts';
+import { type StoredPair, storyGroups, versionDiffs } from './store.ts';
+import type { SimilarityArticle } from './types.ts';
 
 // Unique prose-like strings exercise overlap, not a repeated single sentence.
 const text = Array.from({ length: 90 }, (_, i) => `第${i}項採訪紀錄指出地方建設需要公開審查與居民參與討論`).join('。');
@@ -10,6 +12,31 @@ const unrelated = Array.from({ length: 90 }, (_, i) => `球員${i}在棒球比�
 const body = (value: string) => prepareBody(value)!;
 
 describe('body similarity', () => {
+  it('recovers punctuation and original casing only for exact normalized matches', () => {
+    expect(originalPassage('前言。記者說：「ＡＢＣ，漲了 ５％！」後續', '記者說abc漲了5')).toBe('記者說：「ＡＢＣ，漲了 ５');
+    expect(originalPassage('𠮷：今天，天氣好。', '今天天氣好')).toBe('今天，天氣好');
+    expect(originalPassage('內容已改', '原文')).toBeUndefined();
+    expect(originalPassage('㍿', '株式')).toBeUndefined();
+    expect(originalPassage('同' + '。'.repeat(400) + '文', '同文')).toBeUndefined();
+    const match = compareBodies(body(text), body(text.replaceAll('。', '！')))!;
+    expect(originalPassage(text, match.evidence)).toContain('。');
+  });
+  it('quotes only a verified match while both articles are public', async () => {
+    const earlier = { id: 1, title: '早', publishedAt: '2026-10-01T00:00:00Z' } as SimilarityArticle;
+    const later = { ...earlier, id: 2, title: '晚', publishedAt: '2026-10-02T00:00:00Z' };
+    const pair = { earlier, later, evidence: '兩篇文章同一段落' };
+    const rows = [
+      { id: 1, body: '兩篇文章，同一段落。', status: 'ok' },
+      { id: 2, body: '兩篇文章：同一段落！', status: 'ok' },
+    ];
+    const db = { select: () => ({ from: () => ({ where: () => rows }) }) } as unknown as Db;
+    const current = new Date('2026-10-07T12:00:00Z');
+    expect((await versionDiffs(db, [pair], current))[0].originalPassage).toBe('兩篇文章，同一段落');
+    rows[1].body = '後來更正的內容';
+    expect((await versionDiffs(db, [pair], current))[0].originalPassage).toBeUndefined();
+    rows[1].body = rows[0].body;
+    expect((await versionDiffs(db, [pair], new Date('2026-10-10T12:00:00Z')))[0].originalPassage).toBeUndefined();
+  });
   it('detects normalized identical bodies and exposes only a short matching passage', () => {
     const match = compareBodies(body(text), body(text.replaceAll('。', '！\n')))!;
     expect(match).toMatchObject({ kind: 'identical', score: 1, containment: 1 });

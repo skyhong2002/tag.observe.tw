@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Sparkline from '@/components/Sparkline';
+import { primaryAction } from '@/lib/action-styles';
 import type { SeriesPoint, TagStatus } from '@/lib/api';
 
 // Shown on 搜尋 when the query is also a tag: how many reports carry it, where
@@ -26,7 +27,7 @@ export default function TagSummaryCard({
   return (
     <section
       aria-label={`#${tag} 標籤`}
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+      className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-zinc-300 pt-4 dark:border-zinc-700"
     >
       <div className="min-w-0 space-y-0.5">
         <p className="text-lg font-semibold">
@@ -38,8 +39,11 @@ export default function TagSummaryCard({
           {span}有 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{tagged.toLocaleString()}</strong> 篇標成這個標籤 ·{' '}
           {r ? (
             <>
-              關鍵字排行第 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{r.position}</strong> 名
-              {r.new && <span className="ml-1 text-brand-700 dark:text-brand-400">新上榜</span>}
+              <Link href={`/ranking/?category=${r.category}`} className="text-brand-700 hover:underline dark:text-brand-400">
+                新聞媒體 {r.basisMediaCount} 家的排行
+              </Link>
+              依分數第 <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">{r.rank}</strong> 名
+              {r.new && <span className="ml-1 font-medium text-zinc-900 dark:text-zinc-100">新上榜</span>}
             </>
           ) : (
             '目前不在排行榜上'
@@ -48,12 +52,12 @@ export default function TagSummaryCard({
       </div>
       {values.some((v) => v) && (
         <div className="space-y-0.5">
-          <Sparkline values={values} className="h-10 w-40" />
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">過去 3 天每小時篇數</p>
+          <Sparkline values={values} className="h-10 w-40 text-zinc-600 dark:text-zinc-400" />
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">全部媒體 · 過去 3 天每小時篇數</p>
         </div>
       )}
-      <Link href={href} className="ml-auto rounded-lg bg-brand-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-800">
-        看 #{tag} 的趨勢 →
+      <Link href={href} className={`${primaryAction} ml-auto`}>
+        看關鍵字趨勢 →
       </Link>
     </section>
   );

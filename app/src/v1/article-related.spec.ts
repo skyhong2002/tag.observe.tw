@@ -8,6 +8,7 @@ const candidate = (id: number, title: string, sharedTags: string[], hours = 1, m
   media,
   title,
   publishedAt: at(hours),
+  url: `https://example.com/${id}`,
   sharedTags,
 });
 // Rare tags weigh more, as with IDF over the window.
@@ -25,6 +26,7 @@ describe('rankRelated', () => {
       weight,
     );
     expect(ranked.map((c) => c.id)).toEqual([2, 1]);
+    expect(ranked.map((c) => c.url)).toEqual(['https://example.com/2', 'https://example.com/1']);
   });
   it('drops weak matches: one tag with a different title, two generic tags with no title overlap', () => {
     const ranked = rankRelated(
@@ -57,6 +59,7 @@ describe('rankRelated', () => {
       weight,
     );
     expect(ranked.map((c) => c.id)).toEqual([2, 1]);
+    expect(ranked.map((c) => c.url)).toEqual(['https://example.com/2', 'https://example.com/1']);
   });
 });
 

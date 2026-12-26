@@ -83,8 +83,8 @@ async function FooterStats() {
   return (
     <Link prefetch={false} href="/media/" className="group inline-flex items-center gap-2 text-[13px] text-zinc-600 dark:text-zinc-400">
       <span className="relative flex h-2 w-2" aria-hidden="true">
-        <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60 motion-safe:animate-ping" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+        <span className="absolute inline-flex h-full w-full rounded-full bg-zinc-500 opacity-60 motion-safe:animate-ping" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-zinc-500" />
       </span>
       <span className="group-hover:text-brand-700 group-hover:underline underline-offset-4 dark:group-hover:text-brand-400">
         今天已收錄 <span className="font-medium tabular-nums text-zinc-900 dark:text-zinc-100">{totals.today.toLocaleString('zh-TW')}</span>{' '}

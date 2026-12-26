@@ -1,102 +1,154 @@
-// Screenshot inventory for the design review. docs/design-review/states.md
-// documents the same IDs; change both together and only between rounds that
-// re-shoot the baseline.
-//
-// data:    normal | empty | error | loading   (fixture-api.mjs modes; a server restart per mode)
-// session: out | in                           theme: light | dark
-// review:  true = in the blind review set; the rest are shot every round for
-//          the maintainer's own regression check
-// click:   selectors clicked in order after load   viewportOnly: one screen only
+// The product inventory owns IDs, role assignments, sizes and review selection.
+import { readFileSync } from 'node:fs';
 export const SIZES = {
   desktop: { width: 1440, height: 900, deviceScaleFactor: 1, maxHeight: 2400 },
   mobile: { width: 390, height: 844, deviceScaleFactor: 2, maxHeight: 1688, isMobile: true, hasTouch: true },
 };
 
-const EVE = '/eve/4128/';
-const TAG = `/tag/${encodeURIComponent('黃仁勳')}/`;
-const TOPIC = '/topic/setn/3656074/';
-const OUTLET = '/media/udn/';
-const JOURNALIST = `/journalist/${encodeURIComponent('廖賢龍')}/`;
-export const ARTICLE = '/article/103767383/';
-const q = (s) => encodeURIComponent(s);
+const inventory = readFileSync(new URL('../coverage.md', import.meta.url), 'utf8')
+  .split('### 4.3')[1]
+  .split('### 4.4')[0];
+const click = (text) => ['click', 'button:has-text("' + text + '")'];
+const card = 'main a[href^="/media/"][aria-label]:visible';
+const method = 'summary:has-text("本頁的資料來源與計算方式")';
+const actions = {
+  'nav-open': [['click', 'button[aria-label="開啟導覽選單"]']],
+  'search-suggest': [
+    // Phones may keep the field behind the search button.
+    ['open', 'button[aria-controls="header-search"]', null, 'mobile'],
+    ['fill', '#header-search input', '黃仁勳'],
+  ],
+  'account-menu': [['click', 'button[aria-label^="帳號："]']],
+  'media-card': [
+    ['hover', card, null, 'desktop'],
+    // On phones the outlet may be a printed name instead of an icon.
+    ['tap', 'main a[href^="/media/"]:visible', null, 'mobile'],
+  ],
+  'touch-hint': [
+    ['scroll', 'span[title^="這一天出現在"]:visible', 'center'],
+    ['tap', 'span[title^="這一天出現在"]:visible'],
+  ],
+  'footer-method': [
+    ['click', method],
+    ['scroll', method],
+  ],
+  'install-dialog': [click('安裝 Web App')],
+  'pwa-standalone': [['scroll', 'text=已安裝 Web App']],
+  'event-hours-open': [click('各時段關鍵字')],
+  'eve-evidence': [click('展開子事件'), ['scroll', '#evidence']],
+  'tag-history-error': [click('更早')],
+  'tag-follow-error': [click('已追蹤')],
+  'tag-relations': [['click', 'summary:has-text("全部候選")']],
+  'media-outlet-sidebar': [click('媒體資料、流量與媒體關係')],
+  'media-traffic-admin': [['click', 'button[aria-label^="修正"][aria-label$="台灣占比"]:visible']],
+  'similarity-full': [['click', 'button[aria-label="全螢幕"]']],
+  'journalist-filters': [
+    ['click', 'summary:has-text("進階篩選")'],
+    ['click', 'label:has-text("詳細欄位")'],
+  ],
+  'article-report': [click('回報錯誤')],
+  'article-report-error': [click('回報錯誤'), ['click', 'dialog[open] button[type=submit]']],
+  'my-saved-edit': [click('修改註記')],
+  'my-following-suggest': [['fill', 'input[placeholder^="搜尋標籤"]', '黃']],
+  'my-reading-error': [click('開啟閱讀紀錄')],
+  'my-settings-key': [['fill', 'input[placeholder^="用途"]', '研究筆記'], click('建立金鑰')],
+  'admin-reports-error': [click('已採納')],
+  'admin-media-refetch': [click('重抓這一篇')],
+  'admin-tags': [click('政治人物')],
+  'observe-opt-out': [click('關閉這個瀏覽器的統計')],
+};
 
-export const STATES = [
-  // Home
-  { id: 'home', path: '/', review: true },
-  { id: 'home-dark', path: '/', theme: 'dark', review: true },
-  { id: 'home-signed-in', path: '/', session: 'in', viewportOnly: true, review: true },
-  { id: 'home-empty', path: '/', data: 'empty', warm: true },
-  // Events: table and one event
-  { id: 'event', path: '/event/', review: true },
-  { id: 'event-dark', path: '/event/', theme: 'dark' },
-  { id: 'event-hour', path: '/event/?view=hour', review: true },
-  { id: 'event-empty', path: '/event/', data: 'empty', review: true },
-  { id: 'event-loading', path: '/event/', data: 'loading', viewportOnly: true, review: true },
-  { id: 'event-error', path: '/event/', data: 'error', viewportOnly: true },
-  { id: 'eve', path: EVE, review: true },
-  { id: 'eve-dark', path: EVE, theme: 'dark', review: true },
-  { id: 'eve-error', path: EVE, data: 'error', viewportOnly: true, review: true },
-  // Topics
-  { id: 'topic', path: '/topic/', review: true },
-  { id: 'topic-story', path: TOPIC, review: true },
-  { id: 'topic-empty', path: '/topic/', data: 'empty' },
-  { id: 'topic-loading', path: '/topic/', data: 'loading', viewportOnly: true },
-  // Tag
-  { id: 'tag', path: TAG, review: true },
-  { id: 'tag-dark', path: TAG, theme: 'dark' },
-  { id: 'tag-camp', path: `${TAG}?camp=green`, review: true },
-  { id: 'tag-empty', path: TAG, data: 'empty' },
-  { id: 'tag-error', path: TAG, data: 'error', viewportOnly: true },
-  // Media: directory and one outlet
-  { id: 'media', path: '/media/', review: true },
-  { id: 'media-camp', path: '/media/?camp=green' },
-  { id: 'media-outlet', path: OUTLET, review: true },
-  { id: 'media-outlet-dark', path: OUTLET, theme: 'dark', review: true },
-  { id: 'media-error', path: '/media/', data: 'error', viewportOnly: true },
-  // Ranking
-  { id: 'ranking', path: '/ranking/', review: true },
-  { id: 'ranking-dark', path: '/ranking/', theme: 'dark', review: true },
-  { id: 'ranking-blue', path: '/ranking/?category=blue', review: true },
-  { id: 'ranking-empty', path: '/ranking/', data: 'empty' },
-  { id: 'ranking-loading', path: '/ranking/', data: 'loading', viewportOnly: true },
-  { id: 'ranking-error', path: '/ranking/', data: 'error', viewportOnly: true, review: true },
-  // Similarity: daily and reposts
-  { id: 'similarity-daily', path: '/similarity/daily/', review: true },
-  { id: 'similarity-daily-empty', path: '/similarity/daily/', data: 'empty' },
-  { id: 'similarity-reposts', path: '/similarity/reposts/', review: true },
-  { id: 'similarity-reposts-dark', path: '/similarity/reposts/', theme: 'dark' },
-  // Journalists
-  { id: 'journalist', path: '/journalist/', review: true },
-  { id: 'journalist-person', path: JOURNALIST, review: true },
-  { id: 'journalist-empty', path: '/journalist/', data: 'empty' },
-  // Article
-  { id: 'article', path: ARTICLE, review: true },
-  { id: 'article-dark', path: ARTICLE, theme: 'dark' },
-  { id: 'article-signed-in', path: ARTICLE, session: 'in', viewportOnly: true },
-  // Search
-  { id: 'search', path: '/search/', review: true },
-  { id: 'search-results', path: `/search/?q=${q('黃仁勳')}`, review: true },
-  { id: 'search-none', path: '/search/?q=zzqxv', review: true },
-  { id: 'search-loading', path: `/search/?q=${q('黃仁勳')}`, data: 'loading', viewportOnly: true },
-  { id: 'search-error', path: `/search/?q=${q('黃仁勳')}`, data: 'error', viewportOnly: true },
-  // My: saved and following
-  { id: 'my-saved-out', path: '/my/saved/', review: true },
-  { id: 'my-saved', path: '/my/saved/', session: 'in', review: true },
-  { id: 'my-saved-empty', path: '/my/saved/', session: 'in', data: 'empty', review: true },
-  { id: 'my-following', path: '/my/following/', session: 'in', review: true },
-  { id: 'my-following-dark', path: '/my/following/', session: 'in', theme: 'dark' },
-  { id: 'my-following-empty', path: '/my/following/', session: 'in', data: 'empty' },
+for (const [id, base] of Object.entries({
+  'media-card-error': 'media-card',
+  'account-menu-admin': 'account-menu',
+  'eve-evidence-partial': 'eve-evidence',
+  'eve-evidence-error': 'eve-evidence',
+  'article-report-sent': 'article-report-error',
+}))
+  actions[id] = actions[base];
+
+const serverCases = [
+  'event-hour-stale',
+  'event-hour-missing',
+  'eve-partial',
+  'topic-story-empty',
+  'feature-story-pending',
+  'ranking-unavailable',
+  'article-no-body',
+  'media-outlet-none',
+  'observe-empty',
+  'ranking-new-none',
+  'group-detail-empty',
 ];
-
-// Reference sites: photographed once and reused in every round (same sizes).
-// dismiss: accessible names of buttons that close a first-visit promo or dialog.
-const GROUND_DISMISS = ['Ground News homepage', 'Close this dialog', 'Close promotional banner'];
-export const REFERENCES = [
-  { id: 'ground-news-home', url: 'https://ground.news/', dismiss: GROUND_DISMISS },
-  { id: 'ground-news-story', url: 'https://ground.news/interest/nvidia', dismiss: GROUND_DISMISS },
-  // allsides.com answers a Cloudflare human check to any automated browser; Verity is the same kind of bias-comparison site.
-  { id: 'verity-home', url: 'https://www.improvethenews.org/', dismiss: ['Close'] },
-  { id: 'google-news-tw', url: 'https://news.google.com/home?hl=zh-TW&gl=TW&ceid=TW:zh-Hant', locale: 'zh-TW' },
-];
-
-export const DATA_ORDER = ['normal', 'empty', 'error', 'loading'];
+const resolvePath = (id, route) => {
+  // The parallel notes on /topic/ wait for the same query, so Next never
+  // streams its loading.tsx there. The child route streams that exact boundary.
+  if (id === 'topic-loading') return '/topic/setn/';
+  if (id.startsWith('gateway-')) return '/';
+  if (id.startsWith('og-')) return id === 'og-eve' ? '/eve/4128/' : '/event/';
+  if (id.startsWith('journalist-person')) return '/journalist/虛星舟/';
+  if (id === 'similarity-evidence-none') return '/similarity/?view=evidence&node=udn&q=zzqxv#graph-browser';
+  if (id === 'admin-tags-relations') return '/admin/tags/?view=relations&tag=黃仁勳';
+  return route
+    .split('`')[1]
+    .replace('<快照前一天>', '2026-11-12')
+    .replace('<快照中的議題關鍵字>', '黃仁勳')
+    .replace('<media>', 'setn')
+    .replace('<key>', 'desk:udn:編輯中心')
+    .replace('<id>', id.startsWith('group') ? '1' : id.startsWith('feature') ? '900001' : '103767383')
+    .replace('<文章網址>', encodeURIComponent('https://udn.com/news/story/7331/9874012'));
+};
+export const STATES = inventory
+  .split('\n')
+  .filter((line) => line.startsWith('| `'))
+  .map((line) => {
+    const [, raw, route, role, label, setup, , star] = line.split('|').map((s) => s.trim());
+    const id = raw.slice(1, -1);
+    const path = resolvePath(id, route);
+    const session = id === 'my-expired' ? 'expired' : role === '管理員' ? 'admin' : role === '讀者' ? 'reader' : 'out';
+    // This case also changes the thread used by eve-partial. Isolate its Next cache.
+    const data =
+      id === 'eve-headlines-empty'
+        ? 'headlines-empty'
+        : serverCases.includes(id)
+          ? 'variants'
+          : id.endsWith('-loading')
+            ? 'loading'
+            : setup.includes('data error') ||
+                [
+                  'topic-media-error',
+                  'group-error',
+                  'media-outlet-error',
+                  'media-references-error',
+                  'similarity-error',
+                  'journalist-person-error',
+                  'article-error',
+                  'api-status-error',
+                ].includes(id)
+              ? 'error'
+              : setup.includes('data empty')
+                ? 'empty'
+                : 'normal';
+    const steps = actions[id] ?? (path.includes('#') ? [['scroll', '#' + path.split('#')[1]]] : []);
+    const viewportOnly = Boolean(
+      (steps.length && !['admin-tags', 'tag-relations', 'journalist-filters'].includes(id)) ||
+        ['loading'].includes(data) ||
+        ['home-signed-in', 'article-signed-in', 'gateway-down', 'gateway-limited', 'not-found', 'eve-error', 'ranking-error'].includes(id),
+    );
+    return {
+      id,
+      path,
+      review: star === '★',
+      session,
+      data,
+      actions: steps,
+      viewportOnly,
+      theme: id.endsWith('-dark') ? 'dark' : 'light',
+      mobileOnly: label.includes('只有 mobile'),
+      og: id.startsWith('og-'),
+      history: ['my-reading-off', 'my-reading-error'].includes(id) ? 'off' : 'on',
+      writes: ['my-reading-error', 'tag-follow-error'].includes(id) ? 'fail' : 'ok',
+      warm: ['home-empty', 'home-recovery'].includes(id),
+    };
+  });
+export const DATA_ORDER = ['normal', 'variants', 'headlines-empty', 'empty', 'error', 'loading'];

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { filterChipClass } from '@/components/FilterChips';
+import RankingTabs from '@/components/RankingTabs';
 import { fetchTagGroupOverview, type TagGroupSummary } from '@/lib/api';
 import { pageMetadata } from '@/lib/seo.mts';
 
@@ -19,11 +20,7 @@ function Change({ recent, previous }: { recent: number; previous: number }) {
   const d = recent - previous;
   if (!previous) return <span className="text-zinc-600 dark:text-zinc-400">新</span>;
   return (
-    <span
-      className={
-        d > 0 ? 'text-red-700 dark:text-red-400' : d < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-600 dark:text-zinc-400'
-      }
-    >
+    <span className={d > 0 ? 'font-medium text-zinc-900 dark:text-zinc-100' : 'text-zinc-600 dark:text-zinc-400'}>
       {d > 0 ? '▲' : d < 0 ? '▼' : '–'}
       {d ? n(Math.abs(d)) : ''}
     </span>
@@ -35,7 +32,7 @@ function Change({ recent, previous }: { recent: number; previous: number }) {
 function GroupCard({ group, parents, days }: { group: TagGroupSummary; parents: string[]; days: number }) {
   const max = group.top[0]?.recent ?? 1;
   return (
-    <li className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+    <li className="border-t border-zinc-300 pt-3 pb-2 dark:border-zinc-700">
       {parents.length > 0 && <p className="text-xs text-zinc-600 dark:text-zinc-400">{parents.join(' › ')} ›</p>}
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-semibold">
@@ -62,7 +59,10 @@ function GroupCard({ group, parents, days }: { group: TagGroupSummary; parents: 
               </span>
             </div>
             <div aria-hidden="true" className="mt-0.5 h-1.5 rounded-sm bg-zinc-100 dark:bg-zinc-800">
-              <div className="h-full rounded-sm bg-brand-500" style={{ width: `${Math.max(2, (t.recent / max) * 100)}%` }} />
+              <div
+                className="h-full rounded-sm bg-zinc-500 dark:bg-zinc-400"
+                style={{ width: `${Math.max(2, (t.recent / max) * 100)}%` }}
+              />
             </div>
           </li>
         ))}
@@ -74,7 +74,7 @@ function GroupCard({ group, parents, days }: { group: TagGroupSummary; parents: 
 export default async function GroupIndexPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const sp = await searchParams;
   const days = DAYS.find((d) => String(d) === sp.days) ?? 7;
-  const groups = await fetchTagGroupOverview(days).catch((): TagGroupSummary[] => []);
+  const groups = await fetchTagGroupOverview(days);
   const byId = new Map(groups.map((g) => [g.id, g]));
   const parentsOf = (g: TagGroupSummary) => {
     const out: string[] = [];
@@ -82,13 +82,10 @@ export default async function GroupIndexPage({ searchParams }: { searchParams: P
     return out;
   };
   return (
-    <div className="space-y-8 py-4">
+    <div className="space-y-5">
+      <RankingTabs current="group" />
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">標籤群組</h1>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          新聞標籤依身分（政治人物、藝人…）與主題（政治、體育…）分組，一個標籤可以在多個群組。每張卡片是一個群組最近 {days}{' '}
-          天報導最多的標籤，▲▼ 是和再之前 {days} 天相比；點群組名稱看完整排名。
-        </p>
         <div className="mt-4 flex gap-1 text-sm">
           {DAYS.map((d) => (
             <Link key={d} href={d === 7 ? '/group/' : `/group/?days=${d}`} className={filterChipClass(d === days)}>
@@ -110,7 +107,7 @@ export default async function GroupIndexPage({ searchParams }: { searchParams: P
         return (
           <section key={kind}>
             <h2 className="text-lg font-semibold">{title}</h2>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
               {busy.map((g) => (
                 <GroupCard key={g.id} group={g} parents={parentsOf(g)} days={days} />
               ))}

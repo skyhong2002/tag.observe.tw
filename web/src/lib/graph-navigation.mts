@@ -39,10 +39,17 @@ export function bindGraphNavigation(element: HTMLElement, camera: Camera) {
     const rect = element.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   };
+  // Set while a zoom without easing waits to see whether another wheel step follows.
+  let resting: ReturnType<typeof setTimeout> | undefined;
+  /** Whether a movement was under way, so its settled() is still owed. */
   const stop = () => {
+    const running = frame !== 0 || resting !== undefined;
     cancelAnimationFrame(frame);
+    clearTimeout(resting);
+    resting = undefined;
     frame = 0;
     targetZoom = camera.zoom();
+    return running;
   };
   const settle = () => {
     frame = 0;
@@ -56,8 +63,16 @@ export function bindGraphNavigation(element: HTMLElement, camera: Camera) {
     const remaining = Math.log(targetZoom / current);
     const done = Math.abs(remaining) < 0.001 || reducedMotion.matches;
     camera.scale(done ? targetZoom : current * Math.exp(remaining * (1 - Math.exp(-dt / 65))), anchor);
-    if (done) settle();
-    else frame = requestAnimationFrame(animateZoom);
+    if (!done) frame = requestAnimationFrame(animateZoom);
+    else if (reducedMotion.matches) {
+      // Every wheel step is its own finished zoom here; settling is the costly part, once is enough.
+      frame = 0;
+      clearTimeout(resting);
+      resting = setTimeout(() => {
+        resting = undefined;
+        settle();
+      }, 150);
+    } else settle();
   };
   const zoomTo = (zoom: number, origin: Point) => {
     targetZoom = clampGraphZoom(zoom);
@@ -78,7 +93,9 @@ export function bindGraphNavigation(element: HTMLElement, camera: Camera) {
   };
   const down = (event: PointerEvent) => {
     if (event.button !== 0) return;
-    stop();
+    // Settle now, before the chart sees this press: settling on release would swap the
+    // pressed icon for a new one, and the chart drops a click that ends on another element.
+    if (stop()) camera.settled();
     pointers.set(event.pointerId, point(event));
     if (pointers.size === 1) {
       start = point(event);

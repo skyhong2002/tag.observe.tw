@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loginHref, useSession } from '@/lib/session';
+import ErrorState from '@/components/ErrorState';
+import { requestError } from '@/lib/request';
+import { loginHref, onUnauthorized, reloadSession, useSession } from '@/lib/session';
+import CurrentPicture from './CurrentPicture';
 
 // Vote for a tag's picture or upload one (docs/tag-pictures.md). The most
 // voted candidate is the tag's picture unless an admin locked one; admins
@@ -41,34 +44,65 @@ const note = 'mt-3 text-sm text-zinc-600 dark:text-zinc-400';
 const button = 'min-h-11 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 dark:border-zinc-700';
 
 async function call<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+  const expireSession = onUnauthorized();
   const response = await fetch(path, {
     method: init.method ?? 'GET',
     cache: 'no-store',
     credentials: 'same-origin',
     signal: init.signal,
     ...(init.body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(init.body) }),
+  }).catch((error: unknown) => {
+    // An abort is this page's own doing; anything else never reached the server.
+    if (init.signal?.aborted) throw error;
+    throw requestError(null);
   });
   const body = await response.json().catch((error: unknown) => {
     if (init.signal?.aborted || (error instanceof Error && error.name === 'AbortError') || response.ok) throw error;
     return {};
   });
   init.signal?.throwIfAborted();
-  if (!response.ok) throw Error(body.error ?? `HTTP ${response.status}`);
+  if (response.status === 401) expireSession();
+  if (!response.ok) throw requestError(response.status, body.error);
   return body as T;
 }
 
 export default function PictureVote({ tag }: { tag: string }) {
   const session = useSession();
-  if (!session) return <p className={note}>載入中…</p>;
+  if (!session)
+    return (
+      <p role="status" className={note}>
+        載入中…
+      </p>
+    );
+  if (session.unknown)
+    return (
+      <div className="mt-4">
+        <ErrorState
+          inline
+          title="暫時無法確認登入狀態"
+          detail="伺服器沒有回應，所以候選圖還不能顯示。"
+          back={{ href: `/tag/${encodeURIComponent(tag)}/`, label: '回標籤頁' }}
+          retry={reloadSession}
+        />
+        <CurrentPicture tag={tag} />
+      </div>
+    );
   if (!session.enabled) return <p className={note}>登入功能尚未開放。</p>;
   if (!session.user)
     return (
-      <p className={note}>
-        <a href={loginHref(`/tag/${encodeURIComponent(tag)}/picture/`)} className="text-brand-700 underline dark:text-brand-400">
-          登入
-        </a>
-        後可以投票選這個標籤的圖，或上傳一張成為候選（由大家投票決定顯示哪一張）。
-      </p>
+      <>
+        <CurrentPicture tag={tag} />
+        <p className={note}>
+          {session.expired && '登入已過期。'}
+          <a
+            href={loginHref(`/tag/${encodeURIComponent(tag)}/picture/`)}
+            className="inline-flex items-center text-brand-700 underline pointer-coarse:min-h-11 dark:text-brand-400"
+          >
+            {session.expired ? '重新登入' : '登入'}
+          </a>
+          後可以看所有候選圖與票數、投票選這個標籤的圖，或上傳一張成為候選（由大家投票決定顯示哪一張）。
+        </p>
+      </>
     );
   return <Board key={tag} tag={tag} />;
 }
@@ -83,7 +117,7 @@ function Board({ tag }: { tag: string }) {
   const path = `/auth/pictures/${encodeURIComponent(tag)}`;
   const load = useCallback(() => {
     const id = ++latest.current;
-    call<State>(path)
+    return call<State>(path)
       .then((s) => {
         if (!active.current || id !== latest.current) return;
         setState(s);
@@ -95,7 +129,7 @@ function Board({ tag }: { tag: string }) {
   }, [path]);
   useEffect(() => {
     active.current = true;
-    load();
+    void load();
     return () => {
       active.current = false;
       latest.current++;
@@ -116,73 +150,76 @@ function Board({ tag }: { tag: string }) {
       if (active.current) setBusy(false);
     }
   };
+  if (!state && error)
+    return (
+      <div className="mt-4">
+        <ErrorState inline title="候選圖暫時無法載入" detail={error} retry={load} />
+      </div>
+    );
   if (!state)
     return (
-      <div className={note}>
-        <p role={error ? 'alert' : 'status'}>{error || '載入中…'}</p>
-        {error && (
-          <button type="button" className={button} onClick={load}>
-            重新載入
-          </button>
-        )}
-      </div>
+      <p role="status" className={note}>
+        載入中…
+      </p>
     );
   const vote = (rank: number | null) => act(() => call(`${path}/vote`, { method: 'PUT', body: { rank } }));
   const lock = (rank: number | null) => act(() => call(`${path}/lock`, { method: 'PUT', body: { rank } }));
   return (
-    <div aria-busy={busy}>
-      <p className={note}>
-        {state.hidden
-          ? '管理員目前隱藏了這個標籤的圖；票數照算。'
-          : state.locked
-            ? '管理員選定了目前的圖；票數照算，解除選定後由票數決定。'
-            : '票數最多的那張就是這個標籤的圖。每人一票，可以改投。'}
-      </p>
-      {state.admin && state.kind === 'avatar' && (
-        <div className={note}>
-          <p>如果這個標籤指的是品牌、組織或其他事物，可以更正種類後上傳 logo。</p>
-          <button
-            type="button"
-            disabled={busy}
-            className={`${button} mt-2`}
-            onClick={() => act(() => call(`${path}/kind`, { method: 'PUT', body: { kind: 'visual' } }))}
-          >
-            這不是人物，改用一般圖片
-          </button>
-        </div>
-      )}
-      {state.admin && state.kind === 'visual' && state.restorable && (
-        <div className={note}>
-          <p>這個標籤曾被更正為非人物。如果更正錯了，可以改回原本比對的人物，恢復原來的頭像。</p>
-          <button
-            type="button"
-            disabled={busy}
-            className={`${button} mt-2`}
-            onClick={() => act(() => call(`${path}/kind`, { method: 'PUT', body: { kind: 'avatar' } }))}
-          >
-            這是人物，改回人物頭像
-          </button>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
-          {error}
+    <div aria-busy={busy} className="lg:grid lg:grid-cols-[fit-content(46rem)_24rem] lg:items-start lg:gap-8">
+      <div>
+        <p className={note}>
+          {state.hidden
+            ? '管理員目前隱藏了這個標籤的圖；票數照算。'
+            : state.locked
+              ? '管理員選定了目前的圖；票數照算，解除選定後由票數決定。'
+              : '票數最多的那張就是這個標籤的圖。每人一票，可以改投。'}
         </p>
-      )}
-      {state.candidates.length ? (
-        <div className="mt-4 flex flex-wrap items-start gap-3">
-          {state.candidates.map((c) => (
-            <Card key={c.rank} c={c} state={state} busy={busy} onVote={vote} onLock={lock} />
-          ))}
-        </div>
-      ) : (
-        <p className={note}>還沒有任何圖，可以上傳第一張。</p>
-      )}
-      {state.admin && state.locked && (
-        <button type="button" disabled={busy} className={`${button} mt-4`} onClick={() => lock(null)}>
-          解除選定，改由票數決定
-        </button>
-      )}
+        {state.admin && state.kind === 'avatar' && (
+          <div className={note}>
+            <p>如果這個標籤指的是品牌、組織或其他事物，可以更正種類後上傳 logo。</p>
+            <button
+              type="button"
+              disabled={busy}
+              className={`${button} mt-2`}
+              onClick={() => act(() => call(`${path}/kind`, { method: 'PUT', body: { kind: 'visual' } }))}
+            >
+              這不是人物，改用一般圖片
+            </button>
+          </div>
+        )}
+        {state.admin && state.kind === 'visual' && state.restorable && (
+          <div className={note}>
+            <p>這個標籤曾被更正為非人物。如果更正錯了，可以改回原本比對的人物，恢復原來的頭像。</p>
+            <button
+              type="button"
+              disabled={busy}
+              className={`${button} mt-2`}
+              onClick={() => act(() => call(`${path}/kind`, { method: 'PUT', body: { kind: 'avatar' } }))}
+            >
+              這是人物，改回人物頭像
+            </button>
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
+            {error}
+          </p>
+        )}
+        {state.candidates.length ? (
+          <div className="mt-4 flex flex-wrap items-start gap-3">
+            {state.candidates.map((c) => (
+              <Card key={c.rank} c={c} state={state} busy={busy} onVote={vote} onLock={lock} />
+            ))}
+          </div>
+        ) : (
+          <p className={note}>還沒有任何圖，可以上傳第一張。</p>
+        )}
+        {state.admin && state.locked && (
+          <button type="button" disabled={busy} className={`${button} mt-4`} onClick={() => lock(null)}>
+            解除選定，改由票數決定
+          </button>
+        )}
+      </div>
       <Upload key={state.kind} tag={tag} kind={state.kind} left={state.uploadsLeft} onDone={load} />
     </div>
   );
@@ -229,7 +266,7 @@ function Card({
           disabled={busy}
           onClick={() => onVote(mine ? null : c.rank)}
           aria-pressed={mine}
-          className={`mt-1.5 w-full rounded-full px-2 py-1 ${mine ? 'bg-brand-600 text-white' : 'border border-zinc-300 hover:border-brand-600 dark:border-zinc-700'}`}
+          className={`mt-1.5 w-full rounded-full px-2 py-1 pointer-coarse:min-h-11 ${mine ? 'bg-brand-700 text-white' : 'border border-zinc-300 hover:border-brand-600 dark:border-zinc-700'}`}
         >
           {mine ? '已投（再按取消）' : '投這張'}
         </button>
@@ -338,7 +375,7 @@ function Upload({ tag, kind, left, onDone }: { tag: string; kind: State['kind'];
     }
   };
   return (
-    <section aria-busy={!!busy} className="mt-6 border-t border-zinc-200 pt-4 text-sm dark:border-zinc-800">
+    <section aria-busy={!!busy} className="mt-6 border-t border-zinc-300 pt-4 text-sm dark:border-zinc-700">
       <h2 className="font-semibold">上傳一張</h2>
       <p className={note}>
         {kind === 'avatar' ? '人物的照片會轉成素描；請用只有這個人、臉清楚的照片。' : '圖會去背、裁邊並轉成網站的單色。'}
@@ -364,6 +401,7 @@ function Upload({ tag, kind, left, onDone }: { tag: string; kind: State['kind'];
           }}
         />
       </label>
+      {!agree && left > 0 && <p className={note}>請先勾選使用權聲明，才能選擇圖片。</p>}
       {message && (
         <p role="status" className="mt-2 text-zinc-600 dark:text-zinc-400">
           {message}

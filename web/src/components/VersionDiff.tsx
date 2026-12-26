@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { DiffSegment, TextDiff } from '../../../app/src/similarity/text-diff.ts';
+import SourceLink from './SourceLink';
 
 // Changes between two versions of a story: text only in the first struck
 // through in red, text only in the second on green. Used by the comparison
@@ -11,7 +12,7 @@ const LONG = 40;
 export const removedStyle =
   'rounded-sm bg-rose-100 px-0.5 text-rose-800 line-through decoration-rose-500/70 box-decoration-clone dark:bg-rose-950/70 dark:text-rose-300';
 export const addedStyle =
-  'rounded-sm bg-emerald-100 px-0.5 text-emerald-900 no-underline box-decoration-clone dark:bg-emerald-950/70 dark:text-emerald-300';
+  'rounded-sm bg-violet-100 px-0.5 text-violet-900 no-underline box-decoration-clone dark:bg-violet-950/70 dark:text-violet-300';
 
 /** The same changes read the other way round. */
 export function invertSegments(segments: DiffSegment[]): DiffSegment[] {
@@ -88,7 +89,7 @@ export function BodyChanges({
           {removed} {number(diff.removed)} 字
         </span>
         <span className="mx-1.5">·</span>
-        <span className="whitespace-nowrap text-emerald-700 dark:text-emerald-400">
+        <span className="whitespace-nowrap text-violet-700 dark:text-violet-400">
           {added} {number(diff.added)} 字
         </span>
       </p>
@@ -111,11 +112,12 @@ const cell = 'min-w-0 break-words';
  * Two versions side by side on wide screens: the first with its removals in red
  * on the left, the second with its additions in green on the right. Each title
  * and changed spot is one grid row, so both sides always line up. Narrow screens
- * get one merged column.
+ * keep both titles and combine body changes in one column.
  */
 export function VersionCompare({
   heads,
   links,
+  originals,
   title,
   body,
   label = '內文改了',
@@ -123,6 +125,7 @@ export function VersionCompare({
   added = '增',
 }: {
   heads: [ReactNode, ReactNode];
+  originals?: [string, string];
   /** Each side's article page and plain title. */
   links: [{ href: string; title: string }, { href: string; title: string }];
   title: DiffSegment[] | null | undefined;
@@ -134,7 +137,7 @@ export function VersionCompare({
   const retitled = !!title?.some(([op]) => op !== 0);
   const changed = !!body && !body.identical;
   const linked = (side: 0 | 1, content: ReactNode) => (
-    <Link href={links[side].href} className="hover:text-brand-700 dark:hover:text-brand-400">
+    <Link href={links[side].href} className="news-title hover:text-brand-700 dark:hover:text-brand-400">
       {content}
     </Link>
   );
@@ -144,20 +147,25 @@ export function VersionCompare({
       <div className={`${cell} text-xs max-sm:order-3`}>{heads[1]}</div>
       {retitled ? (
         <>
-          <p className={`${cell} hidden text-[15px] font-medium leading-7 sm:block`}>
+          <p className={`${cell} text-[15px] font-medium leading-6 max-sm:order-2`}>
             {linked(0, <DiffText segments={keep(title!, -1)} />)}
           </p>
-          <p className={`${cell} hidden text-[15px] font-medium leading-7 sm:block`}>
-            {linked(1, <DiffText segments={keep(title!, 1)} />)}
-          </p>
-          <p className={`${cell} text-[15px] font-medium leading-7 max-sm:order-4 sm:hidden`}>
-            {linked(1, <DiffText segments={title!} />)}
-          </p>
+          <p className={`${cell} text-[15px] font-medium leading-6 max-sm:order-4`}>{linked(1, <DiffText segments={keep(title!, 1)} />)}</p>
         </>
       ) : (
         <>
           <p className={`${cell} text-[15px] font-medium leading-7 max-sm:order-2`}>{linked(0, links[0].title)}</p>
           <p className={`${cell} text-[15px] font-medium leading-7 max-sm:order-4`}>{linked(1, links[1].title)}</p>
+        </>
+      )}
+      {originals && (
+        <>
+          <div className="min-w-0 max-sm:order-2">
+            <SourceLink url={originals[0]} label="第一篇原文" showUrl />
+          </div>
+          <div className="min-w-0 max-sm:order-4">
+            <SourceLink url={originals[1]} label="第二篇原文" showUrl />
+          </div>
         </>
       )}
       {changed && (
@@ -174,7 +182,7 @@ export function VersionCompare({
               {removed} {number(body.removed)} 字
             </span>
             <span className="mx-1.5">·</span>
-            <span className="whitespace-nowrap text-emerald-700 dark:text-emerald-400">
+            <span className="whitespace-nowrap text-violet-700 dark:text-violet-400">
               {added} {number(body.added)} 字
             </span>
           </p>

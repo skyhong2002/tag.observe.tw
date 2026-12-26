@@ -30,7 +30,7 @@ export interface MediaProfile {
   status: 'ok' | 'stale' | 'failing' | 'disabled';
 }
 export const profileStatus = { ok: '持續收錄', stale: '近期無新文章', failing: '暫時無法更新', disabled: '已停止收錄' };
-export const profileCamp = { blue: '藍營傾向', green: '綠營傾向', other: '其他' };
+export const profileCamp = { blue: '偏藍', green: '偏綠', other: '其他' };
 
 async function get<T>(path: string): Promise<T | null> {
   try {
@@ -41,8 +41,9 @@ async function get<T>(path: string): Promise<T | null> {
   }
 }
 export async function loadMediaProfile(media: string) {
-  const data = await get<{ media: MediaProfile[] }>('/api/v1/media-stats');
-  return data?.media.find((item) => item.media === media) ?? null;
+  const data = await get<{ generatedAt: string; media: MediaProfile[] }>('/api/v1/media-stats');
+  const profile = data?.media.find((item) => item.media === media);
+  return profile ? { ...profile, generatedAt: data?.generatedAt } : null;
 }
 export const loadMediaKeywords = (media: string, hours: number) =>
   get<MediaKeywords>(`/api/v1/media/${encodeURIComponent(media)}/keywords?hours=${hours}`);

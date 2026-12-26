@@ -6,8 +6,8 @@ export function edgeColor(edge: SimilarityEdge, dark: boolean) {
   const category = edgeCategory(edge);
   return category === 'same-byline'
     ? dark
-      ? '#2dd4bf'
-      : '#0d9488'
+      ? '#fb7185'
+      : '#be185d'
     : category === 'attributed'
       ? dark
         ? '#a78bfa'

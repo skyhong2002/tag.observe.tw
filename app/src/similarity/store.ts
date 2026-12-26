@@ -5,7 +5,7 @@ import { bodyIsPublic } from '../article-retention.ts';
 import type { Db } from '../db/client.ts';
 import { articleCitations, articleSketches, articles, similarityPairs } from '../db/schema.ts';
 import { type Attribution, outletIdentity } from './attribution.ts';
-import { PAIR_WINDOW_MS, publicArticle } from './compute.ts';
+import { normalizeBody, originalPassage, PAIR_WINDOW_MS, publicArticle } from './compute.ts';
 import { classifyRelation, similarityConnection } from './relation.ts';
 import { diffBody, diffTitle } from './text-diff.ts';
 import type {
@@ -580,7 +580,7 @@ export async function loadEvidence(db: Db, view: IndexView, filter: EvidenceFilt
  */
 export async function versionDiffs(
   db: Db,
-  versions: Array<{ earlier: SimilarityArticle; later: SimilarityArticle }>,
+  versions: Array<{ earlier: SimilarityArticle; later: SimilarityArticle; evidence?: string }>,
   now = new Date(),
 ): Promise<VersionDiff[]> {
   const ids = new Set(
@@ -597,10 +597,15 @@ export async function versionDiffs(
       .from(articles)
       .where(inArray(articles.id, list.slice(i, i + CHUNK))))
       if (row.status === 'ok' && row.body?.trim()) bodies.set(row.id, row.body);
-  return versions.map(({ earlier, later }) => {
+  return versions.map(({ earlier, later, evidence }) => {
     const before = bodies.get(earlier.id),
       after = bodies.get(later.id);
-    return { title: diffTitle(earlier.title, later.title), body: before && after ? diffBody(before, after) : null };
+    const passage = before && after && evidence && normalizeBody(after).includes(evidence) ? originalPassage(before, evidence) : undefined;
+    return {
+      title: diffTitle(earlier.title, later.title),
+      body: before && after ? diffBody(before, after) : null,
+      ...(passage ? { originalPassage: passage } : {}),
+    };
   });
 }
 async function attachDiffs(db: Db, refs: EvidenceRef[], known: Map<number, SimilarityArticle>) {
@@ -608,7 +613,7 @@ async function attachDiffs(db: Db, refs: EvidenceRef[], known: Map<number, Simil
     (ref) => {
       const later = known.get(ref.articleId),
         earlier = known.get(ref.sourceId);
-      return later && earlier ? [{ ref, earlier, later }] : [];
+      return later && earlier ? [{ ref, earlier, later, evidence: ref.directPair?.evidence }] : [];
     },
   );
   const diffs = await versionDiffs(db, origins);

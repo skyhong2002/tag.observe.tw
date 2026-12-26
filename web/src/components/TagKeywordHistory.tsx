@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FilterSuggestInput from '@/components/FilterSuggestInput';
+import { count as number } from '@/lib/numbers';
 import {
   flowVisibleRange,
   KEYWORD_GROUP_SIZE,
@@ -182,7 +183,7 @@ export default function TagKeywordHistory({ initial }: { initial: TagFlow }) {
   const endDate = columns[range.end - 1]?.title.split(' ')[0];
   const rangeEnd = startDate?.slice(0, 4) === endDate?.slice(0, 4) ? endDate?.slice(5) : endDate;
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white [overflow-anchor:none] dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="overflow-hidden border-y border-zinc-300 bg-white [overflow-anchor:none] dark:border-zinc-700 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-3 py-2.5 dark:border-zinc-800">
         <div className="flex items-center gap-3">
           <button
@@ -210,9 +211,26 @@ export default function TagKeywordHistory({ initial }: { initial: TagFlow }) {
             setAdded([]);
             if (scroller.current) scroller.current.scrollTop = 0;
           }}
-          className="h-9 w-36 rounded-md border border-zinc-200 bg-transparent px-2.5 text-sm outline-none focus:border-brand-500 dark:border-zinc-700 sm:w-44"
+          className="h-9 w-36 rounded-md border border-zinc-200 bg-transparent px-2.5 text-sm dark:border-zinc-700 sm:w-44"
         />
       </div>
+      {/* Two lines on phones whatever the scale has: it changes while the table is dragged sideways. */}
+      <p className="flex flex-wrap content-start items-center gap-x-2 gap-y-1 px-3 py-2 text-xs max-sm:min-h-[3.25rem] text-zinc-600 dark:text-zinc-400">
+        目前範圍每格篇數
+        {[...new Set([1, Math.round(peak / 4), peak])]
+          .filter((n) => n > 0)
+          .map((n) => (
+            <span className="inline-flex items-center gap-1" key={n}>
+              <span
+                aria-hidden
+                className="h-3 w-5 rounded-sm bg-zinc-500 dark:bg-zinc-400"
+                style={{ opacity: Math.max(0.14, Math.sqrt(n / peak)) }}
+              />
+              {n.toLocaleString()} 篇
+            </span>
+          ))}
+        <span>橘色為目前標籤</span>
+      </p>
       {error && (
         <p role="status" className="px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
           歷史資料載入失敗，請點「重試載入」。
@@ -286,7 +304,7 @@ export default function TagKeywordHistory({ initial }: { initial: TagFlow }) {
                   const left = index > 0 && columns[index - 1].tags.has(tag);
                   const right = index + 1 < columns.length && columns[index + 1].tags.has(tag);
                   return (
-                    <td key={column.key} className="px-0" title={count ? `${tag} · ${column.title} · ${count} 篇` : undefined}>
+                    <td key={column.key} className="px-0" title={count ? `${tag} · ${column.title} · ${number(count)} 篇` : undefined}>
                       {count && (
                         <span
                           className={`relative block h-3 ${left ? '' : 'ml-0.5 rounded-l-full'} ${right ? '' : 'mr-0.5 rounded-r-full'} ${tag === data.tag ? 'bg-brand-600 dark:bg-brand-500' : 'bg-zinc-500 dark:bg-zinc-400'}`}

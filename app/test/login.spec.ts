@@ -172,9 +172,41 @@ describe('google login', () => {
     for (const claims of [{ email_verified: false }, { aud: 'someone-else' }, { nonce: 'old' }, { exp: 1 }]) {
       const { signIn, memory } = await setup(claims);
       const response = await signIn();
-      expect(response.headers.location).toBe('/login/?error=invalid');
+      expect(response.headers.location).toBe('/login/?error=invalid&next=%2Fmedia%2F');
       expect(memory.sessions.size).toBe(0);
     }
+  });
+
+  it('brings the return address back to the sign-in page after a failure, and only addresses it would accept', async () => {
+    const { app, memory } = await setup();
+    // Cancelled at Google, with the filters the reader had on.
+    const failed = async (next: string, query: string) => {
+      const start = await app.inject({ url: `/auth/google?next=${encodeURIComponent(next)}` });
+      const state = new URL(String(start.headers.location)).searchParams.get('state');
+      const cookie = String(start.headers['set-cookie']).split(';')[0];
+      return String((await app.inject({ url: `/auth/google/callback?state=${state}&${query}`, headers: { cookie } })).headers.location);
+    };
+    const cancelled = new URL(await failed('/tag/%E5%8F%B0%E7%A9%8D%E9%9B%BB/?camp=blue&days=7', 'error=access_denied'), config.origin);
+    expect(cancelled.pathname).toBe('/login/');
+    expect(cancelled.searchParams.get('error')).toBe('cancelled');
+    expect(cancelled.searchParams.get('next')).toBe('/tag/%E5%8F%B0%E7%A9%8D%E9%9B%BB/?camp=blue&days=7');
+    // The sign-in page hands it back unchanged, so the second try starts where the first did.
+    const again = await app.inject({ url: `/auth/google?${new URLSearchParams({ next: cancelled.searchParams.get('next')! })}` });
+    expect(again.statusCode).toBe(302);
+    for (const next of ['https://evil.example/', '//evil.example/', '/\\evil.example', '/auth/logout'])
+      expect(await failed(next, 'error=access_denied'), next).toBe('/login/?error=cancelled');
+    // A cookie written by someone else is not trusted either.
+    for (const next of ['https://evil.example/', '//evil.example/', 7, null]) {
+      const cookie = `tag_oauth=${Buffer.from(JSON.stringify({ state: 's', nonce: 'n', verifier: 'v', next })).toString('base64url')}`;
+      const response = await app.inject({ url: '/auth/google/callback?state=s&error=access_denied', headers: { cookie } });
+      expect(response.headers.location, String(next)).toBe('/login/?error=cancelled');
+    }
+    const broken = await app.inject({
+      url: '/auth/google/callback?state=s',
+      headers: { cookie: `tag_oauth=${Buffer.from('null').toString('base64url')}` },
+    });
+    expect(broken.headers.location).toBe('/login/?error=state');
+    expect(memory.sessions.size).toBe(0);
   });
 
   it('is off without credentials but still answers /auth/me', async () => {

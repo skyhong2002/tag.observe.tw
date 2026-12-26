@@ -6,6 +6,7 @@ import { useCallback, useId, useState } from 'react';
 import MediaIcon from '@/components/MediaIcon';
 import OutletPicker from '@/components/OutletPicker';
 import SuggestInput from '@/components/SuggestInput';
+import { primaryAction } from '@/lib/action-styles';
 import { type BylineIndex, bylineHref } from '@/lib/bylines';
 
 // Filters for the non-person byline tabs. Typing a name lists matching
@@ -85,7 +86,7 @@ export default function BylineFilters({
           className="mt-1 block w-56 max-w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:text-zinc-100"
         />
       </label>
-      <button type="submit" className="min-h-10 rounded-lg bg-brand-700 px-4 text-sm font-medium text-white">
+      <button type="submit" className={primaryAction}>
         查詢
       </button>
       {(q || media) && (

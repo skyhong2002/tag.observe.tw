@@ -20,13 +20,13 @@ describe('article listing', () => {
       publishedAt,
     }));
     expect(sectionByTime(items, true).map((s) => [s.label, s.items.length])).toEqual([
-      ['10/5 16:00', 2],
-      ['10/5 15:00', 1],
-      ['10/4 23:00', 1],
+      ['10/05 16:00', 2],
+      ['10/05 15:00', 1],
+      ['10/04 23:00', 1],
     ]);
     expect(sectionByTime(items, false).map((s) => [s.label, s.items.length])).toEqual([
-      ['10/5（一）', 3],
-      ['10/4（日）', 1],
+      ['10/05（一）', 3],
+      ['10/04（日）', 1],
     ]);
   });
   it('prints the Taipei clock time', () => {

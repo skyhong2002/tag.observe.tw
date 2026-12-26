@@ -4,10 +4,11 @@ import ExpandRows from '@/components/ExpandRows';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import { taipei } from '@/lib/api';
 import { CAMP_ORDER, type OutletRow, type OutletSort, sortOutletRows } from '@/lib/event-thread.mts';
+import { count } from '@/lib/numbers';
 import { articleHref } from '@/lib/reading.mts';
 import { CAMP_TEXT, CampDot } from './sections';
 
-const card = 'rounded-xl border border-zinc-300 bg-white dark:border-zinc-800 dark:bg-zinc-900';
+const card = 'border-y border-zinc-300 dark:border-zinc-700';
 
 /** Per-outlet counts, sortable through the URL like the /media tables. */
 export default function OutletTable({
@@ -49,7 +50,7 @@ export default function OutletTable({
   );
   const row = (r: OutletRow) => (
     <tr key={r.media} className="group hover:bg-brand-50/60 dark:hover:bg-zinc-800/60">
-      <td className="sticky left-0 z-10 bg-white px-3 py-2 group-hover:bg-brand-50 dark:bg-zinc-900 dark:group-hover:bg-zinc-800">
+      <td className="sticky left-0 z-10 bg-background px-3 py-2 group-hover:bg-brand-50 dark:group-hover:bg-zinc-800">
         <MediaHoverLink media={r.media} icon={16} className="flex items-center gap-2 font-medium hover:underline">
           <span className="whitespace-nowrap">{r.title}</span>
         </MediaHoverLink>
@@ -60,12 +61,12 @@ export default function OutletTable({
           {CAMP_LABEL[r.camp]}
         </span>
       </td>
-      <td className="px-3 py-2" title={`${r.title}：${r.articles} 篇，佔 ${Math.round((r.articles / Math.max(total, 1)) * 100)}%`}>
+      <td className="px-3 py-2" title={`${r.title}：${count(r.articles)} 篇，佔 ${Math.round((r.articles / Math.max(total, 1)) * 100)}%`}>
         <div className="flex items-center gap-2">
           <div className="h-2 flex-1" aria-hidden>
             <div className={`h-2 rounded-r ${CAMP_FILL[r.camp]}`} style={{ width: `${Math.max(1.5, (r.articles / max) * 100)}%` }} />
           </div>
-          <span className="w-8 text-right tabular-nums">{r.articles}</span>
+          <span className="w-8 text-right tabular-nums">{count(r.articles)}</span>
         </div>
       </td>
       <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">{taipei(r.first)}</td>
@@ -109,13 +110,13 @@ export default function OutletTable({
                 ) : null;
               })}
             </td>
-            <td className="px-3 py-2 text-right tabular-nums">{total}</td>
+            <td className="px-3 py-2 text-right tabular-nums">{count(total)}</td>
             <td className="px-3 py-2 text-xs">
               {CAMP_ORDER.map((c) => {
                 const n = rows.filter((r) => r.camp === c).reduce((s, r) => s + r.articles, 0);
                 return n ? (
                   <span key={c} className={`mr-2 whitespace-nowrap ${CAMP_TEXT[c]}`}>
-                    {CAMP_LABEL[c]} {n} 篇
+                    {CAMP_LABEL[c]} {count(n)} 篇
                   </span>
                 ) : null;
               })}

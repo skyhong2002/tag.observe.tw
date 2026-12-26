@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { dayText } from '@/lib/taipei-time';
 import { type ComparisonData, sourceStatusLabels } from '@/lib/traffic-comparison.mts';
 import { CampBasis } from './events';
 import { inlineLink, methodHeading, methodList, methodTerm } from './styles';
@@ -16,9 +17,9 @@ import { inlineLink, methodHeading, methodList, methodTerm } from './styles';
 export function MediaOverviewMethod({ camp = true }: { camp?: boolean }) {
   return (
     <>
-      <h3 className={methodHeading}>媒體與文章數</h3>
+      <h3 className={methodHeading}>媒體收錄概況</h3>
       <p>
-        「收錄概況」列出所有已登錄媒體與文章發現來源，包含尚未啟用抓取與僅作為引用來源的媒體；新聞類媒體每 9
+        「媒體收錄概況」列出所有已登錄媒體與文章發現來源，包含尚未啟用抓取與僅作為引用來源的媒體；新聞類媒體每 9
         分鐘、其他媒體每小時抓取一次，每輪從最久沒抓的媒體開始，剛抓過的先跳過。「今日」從台北時間 00:00
         起算。文章數以發布時間計；列表沒有提供發布時間的文章，會在抓取內文後才計入，在那之前列為「發布時間待確認」。
       </p>
@@ -63,10 +64,7 @@ export function MediaOverviewMethod({ camp = true }: { camp?: boolean }) {
           小時的抓取全部失敗；未啟用＝尚未啟用定期抓取、已停用或僅作為引用來源。各媒體頁標頭的狀態依同一規則，寫作持續收錄、近期無新文章、暫時無法更新、已停止收錄。
         </dd>
         <dt className={methodTerm}>藍綠</dt>
-        <dd>
-          「偏藍」「偏綠」標示與「藍營傾向」「綠營傾向」篩選，和首頁新聞量、事件頁的藍綠對照用同一份名單，由本站維護，不屬於
-          網站雷達的標籤。
-        </dd>
+        <dd>「偏藍」「偏綠」的標示與篩選，和首頁的篇數占比、事件頁的藍綠對照用同一份名單，由本站維護，不屬於網站雷達的標籤。</dd>
       </dl>
       {camp && <CampBasis />}
     </>
@@ -80,7 +78,7 @@ export function MediaMethod() {
       <h3 className={methodHeading}>媒體頁</h3>
       <p>
         各媒體頁的收錄量為本站抓取的報導，非媒體全部發稿量；標頭的今日收錄、近 24 小時、近 7
-        天與狀態，和「收錄概況」依同一規則計算。「報導關鍵字」統計期間內文章的標籤與標題關鍵詞，排除新聞分類詞，每篇每詞計一次，最多取最新
+        天與狀態，和「媒體收錄概況」依同一規則計算。「報導關鍵字」統計期間內文章的標籤與標題關鍵詞，排除新聞分類詞，每篇每詞計一次，最多取最新
         2,000 篇；字越大，出現在越多篇報導，顏色的意思見下方。「媒體關係」取自媒體關係圖同一期間的比對結果（相似度門檻
         0.65），依文章去重計數：同組指直接比對的內文相近報導，不以刊登先後推定來源；引用指內文明示引用的媒體。沒有列出關係，不代表沒有相關新聞，只是比對未達門檻。報導關鍵字與媒體關係依文章列表選的期間計算，選「全部」時為近
         7 天。
@@ -108,7 +106,7 @@ export type MediaSourcesStatus = Pick<
 const httpCode = (error: string | null) => error?.match(/HTTP \d+/)?.[0];
 function fetchState(status: keyof typeof sourceStatusLabels | null, checkedAt: string | null, error: string | null) {
   const code = httpCode(error);
-  return `${status ? sourceStatusLabels[status] : '尚未抓取'}${code ? `（${code}）` : ''}${checkedAt ? `，最近檢查 ${checkedAt.slice(0, 10)}` : ''}${
+  return `${status ? sourceStatusLabels[status] : '尚未抓取'}${code ? `（${code}）` : ''}${checkedAt ? `，最近檢查 ${dayText(checkedAt)}` : ''}${
     status && !['ok', 'pending'].includes(status) ? '；已有數值保留上次成功資料' : ''
   }。`;
 }
@@ -146,7 +144,9 @@ export function MediaSourcesMethod({
         <dt className={methodTerm}>Similarweb</dt>
         <dd>
           抓取 Similarweb
-          瀏覽器外掛使用的資料端點，取得整個網域最近三個月的估算月造訪次數（visits）。預設顯示選定月份較上一個月的增減，切換「數值」看造訪次數；走勢線左舊右新，游標移到點上或手機點一下顯示該月數值。每小時分批更新，每個網域約每週重抓；Similarweb
+          瀏覽器外掛使用的資料端點，取得整個網域最近三個月的估算月造訪次數（visits）。預設顯示選定月份較上一個月的增減，切換「數值」看造訪次數；上個月未滿
+          10
+          萬次的標「基數小」，少量增減就會有很大的百分比；走勢線左舊右新，游標移到點上或手機點一下顯示該月數值。每小時分批更新，每個網域約每週重抓；Similarweb
           每次只回最近三個月，本站保存每個月份，月份會一直累積。本站開始抓取前（2026 年 6 月以前）部分媒體的月份取自 GeneHong 試算表（即
           Similarweb 以百萬計、取到小數兩位），只收和 Similarweb
           重疊月份數字一致、網域相同、沒有人工除數的媒體，游標提示會標明；同一月份一律以 Similarweb 為準。
@@ -157,9 +157,9 @@ export function MediaSourcesMethod({
           資料另有最近一期的前五大來源國家、導流來源（直接造訪、搜尋、社群、其他網站連入等）、跳出率、每次造訪頁數、平均停留時間與排名，每月保存一份。「台灣占比」是台灣訪客占整個網域造訪次數的比例；台灣不在前五大時只能確定低於第五名，顯示「&lt;
           N%」，排序時排在有實際數字的媒體之後。「台灣月造訪」是台灣估算造訪次數（所選月份的造訪量 ×
           台灣占比）；台灣不在前五大時只是上限，顯示「&lt; N」，不參與排序。Similarweb
-          的占比是整個網域的估算，全球共用網域或小網站會失準，管理員可以逐家修正：修正值標「人工」，取代所有月份的 Similarweb
+          的占比是整個網域的估算，全球共用網域或小網站會失準，管理員可以逐家修正：修正值標「人工」或「人工校訂」，取代所有月份的 Similarweb
           數字，游標移上去可看到原本的數字與修正理由。各媒體頁另列完整的國家與導流分布。「7 天」是本站近 7
-          天收錄篇數；「每篇分攤造訪」是所選月份的台灣月造訪除以推估的當月發稿量，算法與「媒體與文章數」頁相同。
+          天收錄篇數；「每篇分攤造訪」是所選月份的台灣月造訪除以推估的當月發稿量，算法與「媒體收錄概況」頁相同。
         </dd>
         <dt className={methodTerm}>Cloudflare Radar</dt>
         <dd>
@@ -185,7 +185,7 @@ export function MediaSourcesMethod({
         ) : (
           'GeneHong 原始流量表單'
         )}
-        （由 Gene Hong 維護{sheet ? `，${sheet.retrievedAt.slice(0, 10)} 匯入` : ''}）的流量欄經逐筆比對，就是 Similarweb
+        （由 Gene Hong 維護{sheet ? `，${dayText(sheet.retrievedAt)} 匯入` : ''}）的流量欄經逐筆比對，就是 Similarweb
         的估算月造訪量以百萬為單位，因此本頁不另列。表單另有人工標記的分類欄，本站基準名單媒體的藍綠即依此標記（見下）；這不是 Similarweb
         的政治傾向評分。
       </p>
@@ -221,11 +221,11 @@ export function TrafficCollectionMethod() {
 export function CrawlerMethod() {
   return (
     <>
-      <h3 className={methodHeading}>新聞爬蟲</h3>
+      <h3 className={methodHeading}>資料收錄狀況</h3>
       <p>
-        「新聞爬蟲」列出各媒體的抓取方式、下載工具與程式碼；收錄篇數見
+        「收錄狀況」列出各媒體近 24 小時收錄是否正常；抓取方式、下載工具與程式碼在「顯示技術細節」。收錄篇數見
         <Link href="/media/" className={inlineLink}>
-          收錄概況
+          媒體收錄概況
         </Link>
         。新聞類媒體每 9
         分鐘、其他媒體每小時抓取一次；每輪依上次抓取時間由舊到新排序，距上次不到週期八成的媒體跳過，所以抓取中斷後下一輪會接著沒輪到的媒體繼續。
@@ -233,7 +233,8 @@ export function CrawlerMethod() {
       <dl className={methodList}>
         <dt className={methodTerm}>抓取方式</dt>
         <dd>
-          HTML 解析是下載網頁後擷取內容；JSON 是讀取公開結構化資料。自動探索會依站點選用 RSS、Sitemap 或
+          多數網站直接下載網頁（Undici、curl），要執行程式才有內容的用瀏覽器載入（Playwright、Chromium）。HTML
+          解析是下載網頁後擷取內容；JSON 是讀取公開結構化資料。自動探索會依站點選用 RSS、Sitemap 或
           HTML；最近驗證方式不代表每次都採用相同路徑。標籤提示保留完整抓取說明與最近驗證方式。
         </dd>
         <dt className={methodTerm}>內容</dt>
@@ -247,8 +248,8 @@ export function CrawlerMethod() {
         <dd>標籤可多選；同組符合任一標籤，不同組交叉篩選。點欄名可切換升冪／降冪。</dd>
         <dt className={methodTerm}>欄位</dt>
         <dd>
-          執行頻率按媒體個別設定；下次可爬取是最早允許巡查的時間（台北），實際開始仍受佇列影響。近期失敗包含近 24
-          小時巡查與內文抓取的部分失敗；累計收錄是本站爬蟲儲存的歷史紀錄（含專題頁，不含歷史匯入），探索平台計發現紀錄。
+          執行頻率按媒體個別設定；「下次更新」是最早允許巡查的時間（台北），實際開始仍受佇列影響。「近 24
+          小時」計巡查與內文抓取的次數，部分失敗也算：全部成功是「正常」，不到一半失敗是「偶有失敗」，一半以上是「常失敗」；累計收錄是本站爬蟲儲存的歷史紀錄（含專題頁，不含歷史匯入），探索平台計發現紀錄。
         </dd>
         <dt className={methodTerm}>議題／專題</dt>
         <dd>

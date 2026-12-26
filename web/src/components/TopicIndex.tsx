@@ -1,26 +1,36 @@
 import Link from 'next/link';
 import { filterChipClass } from '@/components/FilterChips';
+import FoldToggle, { FoldLabel } from '@/components/FoldToggle';
 import FormSuggestInput from '@/components/FormSuggestInput';
+import LoadFailure from '@/components/LoadFailure';
 import MediaIcon from '@/components/MediaIcon';
 import MediaSidebar from '@/components/MediaSidebar';
 import MethodLink from '@/components/MethodLink';
 import { TopicMethod } from '@/components/MethodNotes';
+import NewsList from '@/components/NewsList';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
-import TopicCard, { kindNoun, topicHref, topicMediaHref } from '@/components/TopicCard';
+import TopicCard, { foldedTopics, kindNoun, topicHref, topicMediaHref } from '@/components/TopicCard';
 import TopicCheckStatus from '@/components/TopicCheckStatus';
+import { secondaryAction } from '@/lib/action-styles';
+import { count } from '@/lib/numbers';
 import {
   type FeedTopic,
   fetchTopicSearch,
   fetchTopics,
   kindCount,
   ofKind,
+  PageDataError,
   type TopicKind,
   type TopicMedia,
   type TopicSearch,
   type TopicTagCount,
 } from '@/lib/pages';
+import { taipeiDayLabel as taipeiDate } from '@/lib/taipei-time';
 import { gapLabel, kindLine, raceRounds, raceSummary, statusLine } from '@/lib/topic-race.mts';
 import { groupByUpdate, updatedAtOf } from '@/lib/topic-update.mts';
+
+const unknownUpdate = '更新時間不明（本站收錄前已發布）';
 
 export type TopicIndexParams = { tag?: string | string[]; q?: string | string[] };
 const param = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim().slice(0, 50) || undefined;
@@ -48,12 +58,15 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
   const noun = kindNoun(kind);
   const base = kind === 'feature' ? '/feature/' : '/topic/';
   const { tag, q, data, found, media, tagCounts } = await topicData(kind, searchParams);
+  // Nothing at all came back: the segment's error.tsx, not a page that says there is nothing.
+  if (!data && !found) throw new PageDataError(`The ${kind} index`);
   // Older API builds have no merged feed; fall back to each outlet's latest.
   const feed: FeedTopic[] = (
     data?.feed ?? (data?.media ?? []).flatMap((m) => (m.latest ? [{ ...m.latest, media: m.media, mediaTitle: m.title, icon: m.icon }] : []))
   ).filter((t) => ofKind(t, kind) && t.status !== 'ended');
   // The API sends the feed most recently updated first.
   const groups = groupByUpdate(feed, new Date());
+  const folded = foldedTopics(groups.flatMap((g) => g.items));
   const tagHref = (t: string) => `${base}?${new URLSearchParams({ tag: t })}`;
   return (
     <div className="space-y-5">
@@ -62,58 +75,71 @@ export default async function TopicIndex({ kind, searchParams }: { kind: TopicKi
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{kind === 'feature' ? '專題' : '議題表'}</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {kind === 'feature' ? '彙整各家媒體針對特定主題持續製作與更新的系列報導。' : '彙整各家媒體關於同一議題的相關新聞報導。'}
-          <MethodLink className="ml-3 text-xs" />
+          <MethodLink className="text-xs" />
         </p>
       </div>
-      {!data && !found ? (
-        <p className="text-zinc-600 dark:text-zinc-400">{noun}資料目前無法取得。</p>
-      ) : (
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
-          <MediaSidebar label={`依媒體瀏覽（${media.length} 家）`}>
-            <MediaList media={media} kind={kind} />
-          </MediaSidebar>
-          <div className="mt-5 min-w-0 space-y-6 lg:col-start-1 lg:row-start-1 lg:mt-0">
-            <KeywordBar kind={kind} tags={tagCounts} active={tag} q={q} base={base} tagHref={tagHref} />
-            {tag || q ? (
-              <SearchResults kind={kind} found={found} tag={tag} q={q} />
-            ) : (
-              <>
-                {groups.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">目前沒有最近更新的{noun}。</p>}
-                {groups.map((g) => (
-                  <section key={g.key} aria-labelledby={`group-${g.key}`}>
-                    <h2
-                      id={`group-${g.key}`}
-                      className="flex items-baseline gap-2 border-b border-zinc-300 pb-1 font-semibold dark:border-zinc-800"
-                    >
-                      {g.label}
-                      <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 個</span>
-                    </h2>
-                    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                      {g.items.map((t) => (
-                        <TopicCard
-                          key={t.id}
-                          topic={t}
-                          media={t.media}
-                          mediaTitle={t.mediaTitle}
-                          showMedia
-                          kind={kind}
-                          href={topicHref(t.media, t.id, kind)}
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </>
-            )}
-          </div>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
+        <MediaSidebar label={data ? `依媒體瀏覽（${media.length} 家）` : '依媒體瀏覽'}>
+          {data ? <MediaList media={media} kind={kind} /> : <LoadFailure title="媒體清單暫時無法載入" />}
+        </MediaSidebar>
+        <div className="mt-5 min-w-0 space-y-6 lg:col-start-1 lg:row-start-1 lg:mt-0">
+          <KeywordBar
+            kind={kind}
+            // The chosen keyword counts what is listed under it, so the chip and the list cannot disagree.
+            tags={tagCounts.map((t) => (t.tag === tag && !q && found ? { ...t, [kind]: stillUpdating(found.topics) } : t))}
+            active={tag}
+            q={q}
+            base={base}
+            tagHref={tagHref}
+          />
+          {tag || q ? (
+            <SearchResults kind={kind} found={found} tag={tag} q={q} />
+          ) : (
+            <div className="fold space-y-6">
+              {folded.size > 0 && <FoldToggle id="more-topics" label={`顯示其餘 ${folded.size} 個${noun}`} />}
+              {groups.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">目前沒有最近更新的{noun}。</p>}
+              {groups.map((g) => (
+                <section
+                  key={g.key}
+                  aria-labelledby={`group-${g.key}`}
+                  className={g.items.every((t) => folded.has(t.id)) ? 'fold-rest' : undefined}
+                >
+                  <h2
+                    id={`group-${g.key}`}
+                    className="flex items-baseline gap-2 border-b border-zinc-300 pb-1 font-semibold dark:border-zinc-800"
+                  >
+                    {g.key === 'unknown' ? unknownUpdate : g.label}
+                    <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">{g.items.length} 個</span>
+                  </h2>
+                  <NewsList>
+                    {g.items.map((t) => (
+                      <TopicCard
+                        key={t.id}
+                        topic={t}
+                        media={t.media}
+                        mediaTitle={t.mediaTitle}
+                        showMedia
+                        kind={kind}
+                        href={topicHref(t.media, t.id, kind)}
+                        folded={folded.has(t.id)}
+                      />
+                    ))}
+                  </NewsList>
+                </section>
+              ))}
+              {folded.size > 0 && <FoldLabel id="more-topics" rest={folded.size} unit={`個${noun}`} />}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
 
-const SHOWN_TAGS = 18;
+/** The number on a keyword: topics still being updated. A 專題 never "stops", so all of them count. */
+const stillUpdating = (topics: FeedTopic[]) => topics.filter((t) => t.status !== 'ended').length;
+
+const SHOWN_TAGS = 12;
 /** Keywords and title search for the current kind. */
 function KeywordBar({
   kind,
@@ -144,11 +170,11 @@ function KeywordBar({
           prefetch={false}
           href={on ? base : tagHref(t.tag)}
           aria-current={on ? 'page' : undefined}
-          title={t.media != null ? `${t.media} 家媒體：${t[kind]} 個${kindNoun(kind)}` : undefined}
+          title={kind === 'topic' ? `${t[kind]} 個仍在更新的議題` : `${t[kind]} 個專題`}
           className={`inline-flex items-baseline gap-1 ${filterChipClass(on)}`}
         >
           {t.tag}
-          {t.media != null && <span className={`text-xs ${on ? 'text-white/80' : 'text-zinc-600 dark:text-zinc-400'}`}>{t.media} 家</span>}
+          {t[kind] != null && <span className={`text-xs ${on ? 'text-white' : 'text-zinc-600 dark:text-zinc-400'}`}>{t[kind]}</span>}
         </Link>
       </li>
     );
@@ -162,12 +188,18 @@ function KeywordBar({
           </Link>
         </div>
       )}
-      {shown.length > 0 && <ul className="flex flex-wrap gap-1.5 text-xs">{shown.map(chip)}</ul>}
-      {more.length > 0 && (
-        <details open={more.some((t) => t.tag === active)} className="text-xs">
-          <summary className="cursor-pointer text-zinc-600 hover:text-brand-700 dark:text-zinc-400">更多關鍵字（{more.length}）</summary>
-          <ul className="mt-1.5 flex flex-wrap gap-1.5">{more.map(chip)}</ul>
-        </details>
+      {chips.length > 0 && (
+        <PhoneDisclosure label={active ? `關鍵字 · ${active}` : `依關鍵字瀏覽（${chips.length}）`}>
+          {shown.length > 0 && <ul className="flex flex-wrap gap-1.5 text-xs">{shown.map(chip)}</ul>}
+          {more.length > 0 && (
+            <details open={more.some((t) => t.tag === active)} className="text-xs">
+              <summary className="cursor-pointer text-zinc-600 hover:text-brand-700 dark:text-zinc-400">
+                更多關鍵字（{more.length}）
+              </summary>
+              <ul className="mt-1.5 flex flex-wrap gap-1.5">{more.map(chip)}</ul>
+            </details>
+          )}
+        </PhoneDisclosure>
       )}
       <form action={base} className="flex max-w-md gap-2">
         {active && <input type="hidden" name="tag" value={active} />}
@@ -180,12 +212,9 @@ function KeywordBar({
           aria-label={`搜尋${kindNoun(kind)}名稱`}
           placeholder={`搜尋${kindNoun(kind)}名稱`}
           wrapperClassName="min-w-0 flex-1"
-          className="w-full rounded border border-zinc-200 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-brand-600 dark:border-zinc-700"
+          className="min-h-11 w-full rounded-lg border border-zinc-300 bg-transparent px-3 text-sm dark:border-zinc-700"
         />
-        <button
-          type="submit"
-          className="rounded border border-zinc-200 px-3 py-1.5 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-        >
+        <button type="submit" className={secondaryAction}>
           搜尋
         </button>
       </form>
@@ -195,14 +224,18 @@ function KeywordBar({
 
 const KIND_BADGE: Record<TopicKind, string> = {
   topic: 'border-brand-300 text-brand-700 dark:border-brand-800 dark:text-brand-300',
-  feature: 'border-sky-300 text-sky-800 dark:border-sky-800 dark:text-sky-300',
+  feature: 'border-zinc-300 text-zinc-800 dark:border-zinc-800 dark:text-zinc-300',
 };
 
 /** The current kind for a keyword or title filter: for a keyword, outlets in the order
  *  they opened one (TagRace); for a title filter alone, one block per outlet (the API sends them grouped). */
 function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag?: string; q?: string; kind: TopicKind }) {
-  if (!found) return <p className="text-sm text-zinc-600 dark:text-zinc-400">篩選結果目前無法取得。</p>;
+  if (!found)
+    return (
+      <LoadFailure noindex title="篩選結果暫時無法載入" detail={`資料來源沒有回應，不代表沒有符合的${kindNoun(kind)}。可以重試一次。`} />
+    );
   const label = [tag && `「${tag}」`, q && `名稱含「${q}」`].filter(Boolean).join('、');
+  const ended = found.topics.length - stillUpdating(found.topics);
   const outlets: Array<{ media: string; title: string; items: FeedTopic[] }> = [];
   for (const t of found.topics) {
     const last = outlets.at(-1);
@@ -216,8 +249,15 @@ function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag
           {label}
         </h2>
         <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
-          {found.total ? `${found.mediaCount} 家媒體的 ${found.counts[kind]} 個${kindNoun(kind)}` : `沒有符合的${kindNoun(kind)}。`}
-          {found.topics.length < found.total && `，列出前 ${found.topics.length} 個`}
+          {found.total
+            ? `${count(found.mediaCount)} 家媒體的 ${count(found.counts[kind])} 個${kindNoun(kind)}`
+            : `沒有符合的${kindNoun(kind)}。`}
+          {found.topics.length < found.total && `，列出前 ${count(found.topics.length)} 個`}
+          {/* The keyword's own number leaves the stopped ones out: say how many the list adds. */}
+          {ended > 0 &&
+            (tag && !q
+              ? `，其中 ${count(ended)} 個已停更（關鍵字旁的數字只算仍在更新的 ${count(found.topics.length - ended)} 個）`
+              : `，其中 ${count(ended)} 個已停更`)}
           {tag && (
             <>
               {' · '}
@@ -254,7 +294,7 @@ function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag
                         {t.title}
                       </Link>
                       <span className="ml-2 whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
-                        {updated ? `最後更新 ${taipeiDate(updated)}` : '更新時間不明（追蹤前已上架）'}
+                        {updated ? `最後更新 ${taipeiDate(updated)}` : unknownUpdate}
                         {t.status === 'ended' && ' · 已停更'}
                       </span>
                     </span>
@@ -269,9 +309,8 @@ function SearchResults({ found, tag, q, kind }: { found: TopicSearch | null; tag
   );
 }
 
-const taipeiDate = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' });
 const STATUS_BADGE = {
-  active: 'border-emerald-300 text-emerald-700 dark:border-emerald-800 dark:text-emerald-300',
+  active: 'border-zinc-300 text-zinc-700 dark:border-zinc-800 dark:text-zinc-300',
   ended: 'border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400',
 };
 
@@ -285,7 +324,7 @@ function TagRace({ topics }: { topics: FeedTopic[] }) {
   // Headings only when there is more than one list to tell apart.
   const roundLabel = (r: (typeof rounds)[number]) =>
     !r.start
-      ? '開始時間不明（追蹤前已上架）'
+      ? '開始時間不明（本站收錄前已發布）'
       : dated.length === 1
         ? `${taipeiDate(r.start)} 起`
         : r === dated.at(-1)
@@ -319,7 +358,7 @@ function TagRace({ topics }: { topics: FeedTopic[] }) {
                       <MediaIcon media={o.media} title={o.mediaTitle} />
                       <span className="truncate">{o.mediaTitle}</span>
                     </Link>
-                    <span className="ml-auto flex items-center gap-1.5 whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
+                    <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400">
                       {o.start ? (
                         <>
                           <time dateTime={o.start}>{taipeiDate(o.start)} 開始</time>
@@ -336,7 +375,7 @@ function TagRace({ topics }: { topics: FeedTopic[] }) {
                           )}
                         </>
                       ) : (
-                        '追蹤前已上架'
+                        '本站收錄前已發布'
                       )}
                     </span>
                   </div>
@@ -378,7 +417,7 @@ function TagRace({ topics }: { topics: FeedTopic[] }) {
 
 function MediaList({ media, kind }: { media: TopicMedia[]; kind: TopicKind }) {
   return (
-    <nav aria-label="依媒體瀏覽" className="rounded-xl border border-zinc-200 p-3 text-sm sm:col-span-2 dark:border-zinc-800">
+    <nav aria-label="依媒體瀏覽" className="border-t border-zinc-300 pt-3 text-sm sm:col-span-2 dark:border-zinc-700">
       <h2 className="font-semibold">依媒體瀏覽</h2>
       <ul className="mt-2 max-h-[70vh] divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-800">
         {media.map((m) => {
@@ -390,11 +429,8 @@ function MediaList({ media, kind }: { media: TopicMedia[]; kind: TopicKind }) {
                 <MediaIcon media={m.media} title={m.title} />
                 <span className="min-w-0 flex-1 truncate">{m.title}</span>
                 {count != null && <span className="text-xs text-zinc-600 dark:text-zinc-400">{count}</span>}
-                <span
-                  className={`h-2 w-2 shrink-0 rounded-full ${problem ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                  role="img"
-                  aria-label={problem ? '來源更新異常' : '來源更新正常'}
-                />
+                <span className={`h-2 w-2 shrink-0 rounded-full ${problem ? 'bg-amber-500' : 'bg-zinc-500'}`} aria-hidden />{' '}
+                <span className="text-xs">{problem ? '待查' : '正常'}</span>
               </Link>
             </li>
           );

@@ -150,7 +150,14 @@ export function registerLogin(app: FastifyInstance, store: LoginStore | null, co
   if (!store || !config) return { currentUser, requireAdmin };
   const exchange = options.exchange ?? googleExchange(config);
   const callback = `${config.origin}/auth/google/callback`;
-  const fail = (reply: FastifyReply, reason: string) => reply.redirect(`/login/?error=${reason}`, 303);
+  // Back to the sign-in page, keeping where the reader was going so another try ends
+  // there. `next` comes from the flow cookie, checked again like any other return address.
+  const fail = (reply: FastifyReply, reason: string, next?: unknown) => {
+    const query = new URLSearchParams({ error: reason });
+    const back = safeNext(next);
+    if (back !== '/') query.set('next', back);
+    return reply.redirect(`/login/?${query}`, 303);
+  };
 
   app.get<{ Querystring: { next?: string } }>('/auth/google', async (request, reply) => {
     const state = token();
@@ -179,21 +186,21 @@ export function registerLogin(app: FastifyInstance, store: LoginStore | null, co
     reply.header('cache-control', 'no-store').header('set-cookie', cookie(FLOW_COOKIE, '', 0));
     let flow: { state?: string; nonce?: string; verifier?: string; next?: string } = {};
     try {
-      flow = JSON.parse(Buffer.from(readCookie(request, FLOW_COOKIE) ?? '', 'base64url').toString('utf8'));
+      flow = JSON.parse(Buffer.from(readCookie(request, FLOW_COOKIE) ?? '', 'base64url').toString('utf8')) ?? {};
     } catch {}
     const { state, code, error } = request.query;
-    if (!flow.state || !flow.nonce || !flow.verifier || state !== flow.state) return fail(reply, 'state');
-    if (error) return fail(reply, 'cancelled');
-    if (!code || code.length > 2048) return fail(reply, 'invalid');
+    if (!flow.state || !flow.nonce || !flow.verifier || state !== flow.state) return fail(reply, 'state', flow.next);
+    if (error) return fail(reply, 'cancelled', flow.next);
+    if (!code || code.length > 2048) return fail(reply, 'invalid', flow.next);
     let identity: GoogleIdentity | null;
     try {
       identity = verifiedIdentity(await exchange(code, flow.verifier), config, flow.nonce, now());
     } catch (err) {
       // Never log the code, tokens or the client secret.
       request.log.warn({ err: (err as Error).message }, 'google login exchange failed');
-      return fail(reply, 'failed');
+      return fail(reply, 'failed', flow.next);
     }
-    if (!identity) return fail(reply, 'invalid');
+    if (!identity) return fail(reply, 'invalid', flow.next);
     const at = new Date(now());
     const userId = await store.upsertUser(identity, at);
     const session = token();

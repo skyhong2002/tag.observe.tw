@@ -10,6 +10,8 @@
 }
 
 @theme inline {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
   /* Brand accent: the logo's vermilion. Kept off blue/green, which mean camps on this site. */
   --color-brand-50: var(--color-orange-50);
   --color-brand-100: var(--color-orange-100);
@@ -39,15 +41,60 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Even out the lines of a heading that wraps, instead of leaving one orphaned
-   character on the last line. In the base layer so a text-wrap utility still wins. */
+/* A page's own heading avoids a lone character on its last line. Headlines in lists wrap where the
+   line ends: evening their lines out cut Chinese words in half (<Phrases> marks where they may wrap).
+   In the base layer so a text-wrap utility still wins. */
 @layer base {
-  h1,
-  h2,
-  h3,
-  h4 {
-    text-wrap: balance;
+  h1 {
+    text-wrap: pretty;
   }
+}
+
+/* Native controls take the brand colour; the browser's blue would read as a camp. */
+:root { accent-color: var(--color-brand-700); }
+[data-theme="dark"] { accent-color: var(--color-brand-400); }
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  margin-inline: .25rem .375rem;
+  cursor: pointer;
+  background: var(--color-zinc-600);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5 5 19'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+[data-theme="dark"] input[type="search"]::-webkit-search-cancel-button { background: var(--color-zinc-300); }
+
+/* News lists. One column of bounded lines, two once the column itself has room for them: a headline
+   never sits a screen's width away from its picture. Rows keep reading order, left to right. */
+.news-list { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 2.5rem; }
+.news-list > li { border-bottom: 1px solid var(--color-zinc-200); }
+[data-theme="dark"] .news-list > li { border-bottom-color: var(--color-zinc-800); }
+.news-list-box { container-type: inline-size; }
+@container (width >= 54rem) {
+  .news-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Phones: rows past the first few of a long list wait behind its own button. Without script a link to
+   one of them still shows it. Paper has them all. */
+@media screen and (width < 40rem) {
+  .fold:not(:has(> input:checked)) .fold-rest:not(:target, :has(:target)) { display: none; }
+  .rows-waiting.compact-table tr[data-waiting] { display: none; }
+}
+
+
+/* Facts in a row, a dot between them. The dot sits in the gap before each item and is clipped at the
+   start of a line, so a wrapped row never leaves one hanging. */
+.meta-dots { display: flex; flex-wrap: wrap; margin-inline-start: -1.125rem; clip-path: inset(-.25rem -.25rem -.25rem 1rem); }
+.meta-dots > * { position: relative; padding-inline-start: 1.125rem; }
+.meta-dots > *::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: .5rem;
+  top: calc(.5lh - 1.5px);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 /* Native select arrows hug the right edge; pull the chevron in so it sits inside the padding. */
@@ -58,6 +105,13 @@ select:not([multiple]):not([size]) {
   background-position: right 0.875rem center;
   background-size: 1rem 1rem;
   padding-right: 2.5rem;
+}
+
+/* iOS zooms the page when a control under 16px takes the focus. */
+@media (width < 40rem) {
+  select, textarea, input:not([type="hidden"],[type="radio"],[type="checkbox"],[type="range"],[type="file"]) { font-size: 1rem; }
+  /* The larger text takes its room from around the chevron. */
+  select:not([multiple]):not([size]) { padding-right: 1.875rem; background-position: right .5rem center; }
 }
 
 /* Data tables: see lib/table-styles.ts. Colour tokens follow the frame's tone.
@@ -71,12 +125,10 @@ select:not([multiple]):not([size]) {
   --table-hover-bg: var(--color-zinc-900);
 }
 .table-frame.table-card {
-  --table-bg: #fff;
   --table-head-bg: var(--color-zinc-50);
   --table-hover-bg: var(--color-brand-50);
 }
 [data-theme="dark"] .table-frame.table-card {
-  --table-bg: var(--color-zinc-900);
   --table-head-bg: var(--color-zinc-950);
   --table-hover-bg: var(--color-zinc-800);
 }
@@ -113,19 +165,14 @@ select:not([multiple]):not([size]) {
 [data-theme="dark"] .table-scroller[data-scroll-x="end"] .table-lead {
   box-shadow: 6px 0 8px -6px rgb(0 0 0 / 0.7);
 }
-/* Phones: cap the sticky lead column, and collapse it further once the table is scrolled sideways. */
+/* Keep identities intact while the numerical columns scroll past. */
 @media (width < 40rem) {
-  .table-lead-box {
-    max-width: 9.5rem;
-    transition: max-width 0.2s ease;
-  }
-  .table-scroller[data-scroll-x="middle"] .table-lead-box,
-  .table-scroller[data-scroll-x="end"] .table-lead-box {
-    max-width: 5.5rem;
-  }
-  .table-scroller[data-scroll-x="middle"] .table-lead-extra,
-  .table-scroller[data-scroll-x="end"] .table-lead-extra {
-    display: none;
+  .table-lead-box { width: 8rem; max-width: 8rem; }
+  .table-lead { min-width: 9rem; }
+  .table-frame thead th { white-space: nowrap; }
+  .table-lead-box .truncate, .table-lead-box.truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 /* Narrow text tables stack each row on phones, printing the column heading before the cell. */
@@ -190,4 +237,266 @@ select:not([multiple]):not([size]) {
 }
 [data-theme="dark"] .tag-trend-chart {
   --tag-chart-label: var(--color-zinc-300);
+}
+
+/* A common frame for single tasks and recovery screens. */
+@layer components {
+  .task-panel {
+    margin-inline: 0;
+    max-width: none;
+    border-top: 1px solid var(--color-zinc-300);
+    padding-block: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+  [data-theme="dark"] .task-panel {
+    border-color: var(--color-zinc-700);
+  }
+  .task-panel > p, .task-panel header, .task-panel > ul:not(.grid) {
+    max-width: 46rem;
+    line-height: 1.7;
+  }
+}
+
+/* Smaller labels still carry counts, dates and table headings. */
+.table-frame :is(th,td) {
+  height: 2.625rem;
+  vertical-align: middle;
+}
+.table-frame thead {
+  color: var(--color-zinc-700);
+}
+[data-theme="dark"] .table-frame thead {
+  color: var(--color-zinc-300);
+}
+.table-frame tbody tr:nth-child(5n):not(:last-child) {
+  border-bottom: 1px solid var(--color-zinc-300);
+}
+[data-theme="dark"] .table-frame tbody tr:nth-child(5n):not(:last-child) {
+  border-bottom-color: var(--color-zinc-700);
+}
+.table-frame tbody tr:focus-within, .table-frame tbody tr:focus-within .table-lead {
+  background: var(--table-hover-bg);
+}
+.table-scroller {
+  scroll-padding-inline-start: 10rem;
+}
+:focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+[data-theme="dark"] :focus-visible {
+  outline-color: var(--color-brand-300);
+}
+:is(.table-scroller, .table-scroller a, nav a, .table-scroller button):focus-visible {
+  outline-offset: -2px;
+}
+/* A field drawn by its wrapper (search box with its button, a date with its label) shows one ring, around the whole field. */
+.field-ring:has(> input:focus-visible, > div > input:focus-visible) {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+[data-theme="dark"] .field-ring:has(> input:focus-visible, > div > input:focus-visible) {
+  outline-color: var(--color-brand-300);
+}
+.field-ring :is(input):focus-visible { outline: none; }
+@media (pointer: coarse), (width < 64rem) {
+  button, select, textarea, input:not([type="hidden"],[type="radio"],[type="checkbox"],[type="range"]),
+  summary, label:has(> input:is([type="checkbox"],[type="radio"])),
+  nav a, footer a, a:is(.inline-flex,.rounded-full,.rounded-lg), .table-frame a {
+    min-height: 2.75rem;
+  }
+  button, nav a, footer a, a.inline-flex, a.rounded-full, .table-frame a {
+    min-width: 2.75rem;
+  }
+  .breadcrumb a { min-width: 0; }
+  a.rounded-full:not(.hidden,.block,.flex) { display:inline-flex; align-items:center; justify-content:center; }
+  .source-link {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  :where(nav,footer,.table-frame) a:not(.hidden,.block,.flex), a.source-link {
+    display: inline-flex;
+    align-items: center;
+  }
+  .table-frame :is(th,td):has(a,button) {
+    padding-block: 0.125rem !important;
+  }
+  .table-frame :is(th,td) {
+    height: 3rem;
+  }
+}
+
+/* Disabled actions keep their labels readable even on a bright surface. */
+button:disabled:not(.sr-only), label:has(>input[type="file"]:disabled) {
+  color: var(--color-zinc-700);
+  background-color: var(--color-zinc-200);
+  border-color: var(--color-zinc-300);
+  opacity: 1;
+  cursor: not-allowed;
+}
+[data-theme="dark"] :is(button:disabled:not(.sr-only), label:has(>input[type="file"]:disabled)) {
+  color: var(--color-zinc-300);
+  background-color: var(--color-zinc-800);
+  border-color: var(--color-zinc-700);
+}
+
+/* Keep the first line of anchored content below the sticky navigation. */
+html { scroll-padding-top: 4.5rem; }
+.table-frame thead :is(button,a) { min-height: 2.75rem; }
+.table-frame thead th:has(button,a) { padding-block: 0.125rem; }
+.table-frame .row-details:not(.row-details-always) { display: none; }
+.row-details {
+  display: inline-grid;
+  place-items: center;
+  color: var(--color-brand-800);
+  font-weight: 600;
+  border-radius: .5rem;
+}
+[data-theme="dark"] .row-details { color: var(--color-brand-300); }
+.row-details[aria-expanded="true"] { background: var(--table-hover-bg); }
+/* What a row says once it is opened, at every width. */
+.row-extra { display: none; }
+tr:has(.row-details[aria-expanded="true"]) .row-extra { display: block; }
+.table-frame .domain { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Phones: two lines a row. The name and the sorted figure, then what goes with it; the rest opens
+   with the row's one button. The list's sort box names the figure, so rows do not repeat it. */
+@media (width < 40rem) {
+  .compact-table .table-scroller { overflow: visible; }
+  .compact-table table, .compact-table tbody, .compact-table tfoot {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+  }
+  .compact-table thead { display: none; }
+  .compact-table tr {
+    display: flex;
+    position: relative;
+    flex-wrap: wrap;
+    column-gap: .75rem;
+    align-items: center;
+    padding: 0 0 .5rem;
+    white-space: normal;
+    font-size: .875rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  .compact-table tr:has(.row-details) [data-field="main"] { margin-right: 2.25rem; }
+  .compact-table tr :is(td,th)[data-field] {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    position: static;
+    padding: 0 !important;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+    background: none;
+    box-shadow: none;
+  }
+  .compact-table .table-lead-box { width: auto; max-width: 100%; }
+  .compact-table tr [data-field="name"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 2.75rem;
+    flex: 1 1 6.5rem;
+    order: -2;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .compact-table [data-field]::before {
+    content: attr(data-column);
+    color: var(--color-zinc-600);
+    font-size: .8125rem;
+    font-weight: 400;
+  }
+  [data-theme="dark"] .compact-table [data-field]::before { color: var(--color-zinc-400); }
+  .compact-table [data-field]:is([data-field="name"], [data-field="main"])::before { content: none; }
+  .compact-table tr [data-field="main"] {
+    order: -1;
+    flex: 0 1 auto;
+    max-width: 62%;
+    margin-left: auto;
+    text-align: right;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .compact-table [data-field="main"] > div { justify-content: flex-end; gap: .5rem; }
+  .compact-table [data-field="main"] .min-w-16 { min-width: 0; }
+  /* A small trend line leaves the name its room; beside other fields the figure alone is enough. */
+  .compact-table [data-field="main"] .trend-spark, .compact-table [data-field="main"] .trend-spark svg { width: 2.75rem; }
+  .compact-table :is([data-field="secondary"]) :is(.trend-spark, .row-minor) { display: none; }
+  /* Words rather than a figure (抓取狀態、時間) read as text. */
+  .compact-table tr .data-words[data-field="main"] { font-size: .875rem; font-weight: 500; }
+  /* End the first line even when a short name leaves space for one more field. */
+  .compact-table tr:has([data-field="main"])::after { content: ""; flex-basis: 100%; order: -1; }
+  .compact-table [data-field] > .flex { flex-wrap: wrap; }
+  .compact-table tr :is([data-field="secondary"], [data-field="detail"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 .25rem;
+    font-size: .8125rem;
+    line-height: 1.25rem;
+  }
+  .compact-table tr [data-field="secondary"] a { min-height: 2.75rem; margin-block: -.75rem; }
+  .compact-table tr [data-field="detail"] {
+    flex-basis: 100%;
+    justify-content: space-between;
+    gap: .25rem;
+    order: 1;
+    border-top: 1px solid var(--table-hover-bg);
+    margin-top: .375rem;
+    line-height: 2;
+  }
+  .compact-table [data-field="detail"] > * { max-width: 100%; }
+  .compact-table tr:has(.row-details[aria-expanded="false"]) :is([data-field="detail"], .domain) { display: none; }
+  .table-frame.compact-table .row-details {
+    position: absolute;
+    display: grid;
+    top: 0;
+    right: .125rem;
+  }
+  .table-frame.compact-table tr:not(:has([data-field="detail"], .row-extra)) .row-details { display: none; }
+  .compact-table tr:not(:has([data-field="detail"], .row-extra)) [data-field="main"] { margin-right: 0 !important; }
+  .compact-table .row-extra { flex-basis: 100%; }
+  .compact-table [data-field="name"] .truncate:not(.domain) { white-space: normal; }
+  .compact-table [data-field="name"] .domain { white-space: nowrap; }
+  /* Endpoints: the method and address, then what it is for. */
+  .table-stack.table-stack-tight tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5rem; padding-block: .5rem; }
+  .table-stack.table-stack-tight td { border: 0; padding: 0; }
+  .table-stack.table-stack-tight td[data-label]::before { content: none; }
+  .table-stack.table-stack-tight td:last-child { flex-basis: 100%; }
+}
+
+/* Each line owns its ink. The transparent parts of 44px touch targets share
+   the space between baselines, including a wrapped URL and a second tag row. */
+.news-row { min-width: 0; overflow-wrap: anywhere; }
+.news-meta { min-height: 1.625rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.news-meta > time { flex-shrink: 0; }
+.news-row .source-link { display: flex; width: fit-content; }
+.news-tags a, .news-meta a { display: inline-flex; align-items: center; }
+/* The event a report belongs to has a line of its own: its tinted label must not reach the lines around it. */
+.news-event a { display: flex; width: fit-content; max-width: 100%; align-items: center; }
+@media (pointer: coarse), (width < 64rem) {
+  .news-row .source-link, .news-row .news-meta a, .news-row .news-tags a,
+  .news-row .news-credits a, .news-row .news-headline {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-block: .5rem;
+    margin-block: -.5rem;
+    vertical-align: middle;
+  }
+  .news-event a { min-height: 2.75rem; margin-block: -.375rem; }
+  .news-row .news-headline { padding-block: .625rem; margin-block: -.625rem; }
+  /* A title standing on its own above a printed URL: a full tap height, upwards, clear of the URL. */
+  .news-title { display: block; padding-block: .75rem .25rem; margin-top: -.5rem; }
+  /* The room between tags belongs to them, so a short tag is wide enough to tap without a wider gap after it. */
+  .news-row .news-tags { margin-inline: -.35rem; column-gap: 0; }
+  .news-row .news-tags a { max-width: 100%; padding-inline: .35rem; }
+  .news-row :is(.source-link, .news-meta a, .news-tags a, .news-credits a, .news-headline):focus-visible {
+    outline-offset: -.375rem;
+    text-decoration: underline;
+  }
 }

@@ -5,11 +5,12 @@ import RankingWordCloud from '@/components/RankingWordCloud';
 import { fetchRanking, fetchTagAvatars, fetchTagVisuals } from '@/lib/api';
 import { LOGO_MASK } from '@/lib/logo-mask.mts';
 import styles from './home.module.css';
+import SectionHead from './SectionHead';
 
 // The ranking page's 正在發酵 cloud for all outlets without a media gate.
 const HOME_CLOUD_HREF = '/ranking/?category=all&order=growth&gate=all';
 
-// The masthead (mark, tagline, edition line and the link to the ranking) sits
+// The masthead (the mark and the link to the ranking) sits
 // in the middle of one of three canvases, picked by viewport width in
 // home.module.css. The cloud's SVG scales with the frame, and so does the
 // masthead: its sizes are canvas units times --u (frame width ÷ canvas width),
@@ -21,7 +22,7 @@ interface Canvas {
   height: number;
   /** Widest the frame may grow, in CSS px. */
   max: number;
-  /** Mark size, tagline and small-line font sizes, in canvas units. */
+  /** Mark size, the tagline's and the small lines' font sizes, in canvas units. */
   logo: number;
   tagline: number;
   small: number;
@@ -34,9 +35,9 @@ const CANVASES: Canvas[] = [
     height: 300,
     max: 420,
     logo: 100,
-    tagline: 14,
+    tagline: 0,
     small: 12,
-    sizes: { min: 10, max: 27, floor: 9, budget: 0.9, gap: 7, markGap: 12, scatter: 900 },
+    sizes: { min: 12, max: 27, floor: 12, budget: 0.9, gap: 7, markGap: 12, scatter: 900 },
   },
   {
     key: 'medium',
@@ -46,7 +47,7 @@ const CANVASES: Canvas[] = [
     logo: 120,
     tagline: 14,
     small: 12,
-    sizes: { min: 11, max: 36, floor: 10, budget: 0.85, gap: 10, markGap: 18, scatter: 1400 },
+    sizes: { min: 14, max: 36, floor: 14, budget: 0.85, gap: 10, markGap: 18, scatter: 1400 },
   },
   {
     key: 'wide',
@@ -57,25 +58,28 @@ const CANVASES: Canvas[] = [
     logo: 128,
     tagline: 14,
     small: 12,
-    sizes: { min: 12, max: 44, floor: 11, budget: 0.8, gap: 14, markGap: 26, scatter: 2000 },
+    sizes: { min: 14, max: 44, floor: 14, budget: 0.8, gap: 14, markGap: 26, scatter: 2000 },
   },
 ];
 
-/** The boxes the cloud keeps clear, matching the masthead's CSS: the mark (by
- *  its glyphs), a 3% gap, the tagline (line-height 1.6), 2 units, then the
- *  edition line and the link (line-height 1.7 each). Widths allow for the text
- *  plus a little slack. */
+/** The boxes the cloud keeps clear, matching the masthead's CSS: the mark (by its glyphs), a 3% gap, the
+ *  tagline (line-height 1.6), 2 units, then the edition line and the link (line-height 1.7 each), with a
+ *  little slack. The phone's cloud stands below the news and has the link only: its lines open the page. */
 function stack({ logo, tagline: t, small: e }: Canvas) {
   const gap = logo * 0.03;
-  const top = -(logo + gap + 1.6 * t + 2 + 3.4 * e) / 2;
-  const y1 = top + logo + gap,
-    y2 = y1 + 1.6 * t + 2,
-    y3 = y2 + 1.7 * e;
+  const lines = t ? 1.6 * t + 2 + 1.7 * e : 0;
+  const top = -(logo + gap + lines + 1.7 * e) / 2;
+  const y1 = top + logo + gap;
+  const y3 = y1 + lines;
   return {
     hole: { width: logo, height: logo, mask: LOGO_MASK, dy: top + logo / 2 },
     clear: [
-      { x: -5.7 * t, y: y1 - 1, width: 11.4 * t, height: 1.6 * t + 2 },
-      { x: -6.3 * e, y: y2 - 1, width: 12.6 * e, height: 1.7 * e + 2 },
+      ...(t
+        ? [
+            { x: -5.2 * t, y: y1 - 1, width: 10.4 * t, height: 1.6 * t + 2 },
+            { x: -5.6 * e, y: y1 + 1.6 * t + 1, width: 11.2 * e, height: 1.7 * e + 2 },
+          ]
+        : []),
       { x: -3.3 * e, y: y3 - 1, width: 6.6 * e, height: 1.7 * e + 2 },
     ],
   };
@@ -115,7 +119,7 @@ async function Cloud() {
     // Older gateways lack the route: words only.
     fetchTagVisuals().catch((): Awaited<ReturnType<typeof fetchTagVisuals>> => ({})),
   ]);
-  if (!growth?.entries.length) return null;
+  if (!growth?.entries.length) return <span hidden className={styles.cloudUnavailable} />;
   const term = (e: (typeof growth.entries)[number]) => ({
     tag: e.tag,
     score: e.normalized,
@@ -142,27 +146,39 @@ async function Cloud() {
   return <RankingWordCloud mode="growth" canvases={layouts} terms={[...shown, ...fillers]} />;
 }
 
-/** The home page's opening: the site mark in the middle of the 正在發酵 cloud,
- *  the day's rising keywords packed around it. SiteHeader hides its own
- *  wordmark while #masthead is in view, so one logo shows at a time. */
+/** What the site does and when it was put together, centred under its mark. */
+export function MastheadLines({ edition }: { edition: string }) {
+  return (
+    <>
+      <p className={styles.mastheadTagline}>同一件事，各家怎麼說</p>
+      <p className={styles.edition}>{edition}</p>
+    </>
+  );
+}
+
+/** The site mark in the middle of the 正在發酵 cloud, the day's rising keywords
+ *  packed around it: on top of the news on wide screens, below it on phones.
+ *  SiteHeader hides its own wordmark on wide screens while #masthead is in view. */
 export default function MastheadCloud({ edition }: { edition: string }) {
   return (
-    <div className={styles.mastheadCloud}>
+    <section className={styles.mastheadCloud} aria-label="正在升溫的關鍵字">
+      <div className={styles.cloudHead}>
+        <SectionHead title="正在升溫的關鍵字" />
+      </div>
       <div className={styles.mastheadCloudFrame} style={frameVars} data-vital-region="home-growth-cloud">
         <Suspense fallback={null}>
           <Cloud />
         </Suspense>
         <div className={styles.mastheadCloudCentre}>
-          <h1 id="masthead">
+          <span id="masthead" className={styles.mastheadCloudLogo}>
             <Logo className={styles.mastheadCloudMark} />
-          </h1>
-          <p className={styles.mastheadTagline}>同一件事，各家怎麼說</p>
-          <p className={styles.edition}>{edition}</p>
+          </span>
+          <MastheadLines edition={edition} />
           <Link prefetch={false} href={HOME_CLOUD_HREF} className={styles.mastheadCloudLink}>
             升溫排行 →
           </Link>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

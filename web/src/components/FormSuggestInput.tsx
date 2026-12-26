@@ -5,6 +5,7 @@ import { type Ref, useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import MediaIcon from '@/components/MediaIcon';
 import SuggestInput, { type Suggestion } from '@/components/SuggestInput';
+import { SUGGEST_DELAY_MS, suggestJson } from '@/lib/suggest-request';
 
 // SuggestInput for plain GET forms rendered by server components, which cannot
 // hand a suggest function across the client boundary. `source` names where the
@@ -12,10 +13,19 @@ import SuggestInput, { type Suggestion } from '@/components/SuggestInput';
 // submitOnPick is off), or
 // opens the item's own page when it has one (a topic, a keyword with go).
 
-export type SuggestItem = { value: string; label?: string; hint?: string; media?: string; href?: string };
+export type SuggestItem = {
+  value: string /** Sent instead of the printed value when this one is picked. */;
+  code?: string;
+  label?: string;
+  hint?: string;
+  media?: string;
+  href?: string;
+};
 export type SuggestSource =
   /** Keywords from /api/v1/tags/suggest (articles in 14 days); `local` (e.g. this outlet's own terms) are listed first. */
   | { kind: 'tags'; local?: string[]; go?: boolean }
+  /** Outlets cited in the seven-day similarity graph. */
+  | { kind: 'sources' }
   /** Byline names of every kind from /api/v1/bylines. */
   | { kind: 'credits'; hours?: number }
   /** 議題／專題 titles from /api/v1/topics; picking opens the topic. */
@@ -25,26 +35,34 @@ export type SuggestSource =
 const tagHref = (tag: string) => `/tag/${encodeURIComponent(tag)}/`;
 const includes = (text: string, typed: string) => text.toLocaleLowerCase().includes(typed.toLocaleLowerCase());
 
-async function json<T>(path: string, signal: AbortSignal): Promise<T | null> {
-  const response = await fetch(path, { signal });
-  return response.ok ? ((await response.json()) as T) : null;
-}
-
 /** Keyword matches with their 14-day article counts, for client components. */
-export async function fetchTagSuggestions(typed: string, signal: AbortSignal) {
-  const data = await json<{ tags: Array<{ tag: string; articles: number }> }>(
+export async function fetchTagSuggestions(typed: string) {
+  const data = await suggestJson<{ tags: Array<{ tag: string; articles: number }> }>(
     `/api/v1/tags/suggest?${new URLSearchParams({ q: typed })}`,
-    signal,
   );
-  return data?.tags ?? [];
+  return data.tags ?? [];
 }
 
-async function suggestionsFor(source: SuggestSource, typed: string, signal: AbortSignal): Promise<SuggestItem[]> {
+async function suggestionsFor(source: SuggestSource, typed: string): Promise<SuggestItem[]> {
+  // The seven-day graph is large. Fetch it only on demand and share the
+  // request between keystrokes. The article form works without suggestions.
+  if (source.kind === 'sources') {
+    const data = await suggestJson<{ nodes: Array<{ id: string; name: string; incoming: number }> }>(
+      '/api/v1/similarity?hours=168&threshold=0.65',
+    );
+    return (
+      data.nodes
+        // A source cited only under a free-text name has no code, and /api/v1/articles?source= takes codes only.
+        .filter((n) => n.incoming > 0 && /^[a-z0-9_-]+$/i.test(n.id) && (includes(n.name, typed) || includes(n.id, typed)))
+        .sort((a, b) => b.incoming - a.incoming || a.name.localeCompare(b.name, 'zh-Hant'))
+        .map((n) => ({ value: n.name, code: n.id, media: n.id, hint: `被 ${n.incoming.toLocaleString('zh-TW')} 篇寫明` }))
+    );
+  }
   if (source.kind === 'list')
     return source.items.filter((item) => includes(item.value, typed) || (item.label !== undefined && includes(item.label, typed)));
   if (source.kind === 'tags') {
     const local = (source.local ?? []).filter((tag) => includes(tag, typed));
-    const remote = local.length >= 8 ? [] : await fetchTagSuggestions(typed, signal);
+    const remote = local.length >= 8 ? [] : await fetchTagSuggestions(typed);
     const counts = new Map(remote.map((row) => [row.tag, row.articles]));
     const seen = new Set(local);
     return [...local, ...[...counts.keys()].filter((tag) => !seen.has(tag))].map((tag) => ({
@@ -54,20 +72,19 @@ async function suggestionsFor(source: SuggestSource, typed: string, signal: Abor
     }));
   }
   if (source.kind === 'credits') {
-    const data = await json<{ bylines: Array<{ name: string; articles: number; outlets: Array<{ media: string; name: string }> }> }>(
+    const data = await suggestJson<{ bylines: Array<{ name: string; articles: number; outlets: Array<{ media: string; name: string }> }> }>(
       `/api/v1/bylines?${new URLSearchParams({ q: typed, hours: String(source.hours ?? 168) })}`,
-      signal,
     );
-    return (data?.bylines ?? []).map((entry) => ({
+    return (data.bylines ?? []).map((entry) => ({
       value: entry.name,
       media: entry.outlets[0]?.media,
       hint: `${entry.outlets[0]?.name ?? ''} ${entry.articles.toLocaleString('zh-TW')} 篇`,
     }));
   }
-  const data = await json<{
+  const data = await suggestJson<{
     topics: Array<{ id: string; title: string | null; media: string; mediaTitle: string; kind?: string }>;
-  }>(`/api/v1/topics?${new URLSearchParams({ kind: source.topicKind, q: typed })}`, signal);
-  return (data?.topics ?? []).flatMap((topic) =>
+  }>(`/api/v1/topics?${new URLSearchParams({ kind: source.topicKind, q: typed })}`);
+  return (data.topics ?? []).flatMap((topic) =>
     topic.title
       ? [
           {
@@ -88,6 +105,7 @@ export default function FormSuggestInput({
   onEscape,
   submitOnPick = true,
   wrapperClassName,
+  name,
   ...input
 }: {
   source: SuggestSource;
@@ -106,20 +124,26 @@ export default function FormSuggestInput({
   className?: string;
   wrapperClassName?: string;
   'aria-label'?: string;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
 }) {
   const router = useRouter();
   const [text, setText] = useState(defaultValue);
+  // What was picked, while the box still says so: two outlets can share a name, a code cannot.
+  const [picked, setPicked] = useState<SuggestItem | null>(null);
+  const code = picked && picked.value === text ? picked.code : undefined;
   const own = useRef<HTMLInputElement>(null);
-  const items = useRef(new Map<string, SuggestItem>());
   const remote = source.kind !== 'list';
   // Server components rebuild `source` on every render; key the callback on its contents.
   const sourceKey = JSON.stringify(source);
   const suggest = useCallback(
-    async (typed: string, signal: AbortSignal): Promise<Suggestion[]> => {
-      const found = await suggestionsFor(JSON.parse(sourceKey) as SuggestSource, typed, signal);
-      items.current = new Map(found.map((item) => [item.href ?? item.value, item]));
+    async (typed: string): Promise<Suggestion[]> => {
+      const found = await suggestionsFor(JSON.parse(sourceKey) as SuggestSource, typed);
       return found.map((item) => ({
-        key: item.href ?? item.value,
+        key: item.href ?? item.code ?? item.value,
+        value: item.value,
+        code: item.code,
+        href: item.href,
         label: item.label ?? item.value,
         hint: item.hint,
         icon: item.media ? <MediaIcon media={item.media} size={14} /> : undefined,
@@ -128,28 +152,37 @@ export default function FormSuggestInput({
     [sourceKey],
   );
   return (
-    <SuggestInput
-      {...input}
-      ref={(node) => {
-        own.current = node;
-        if (typeof inputRef === 'function') inputRef(node);
-        else if (inputRef) inputRef.current = node;
-      }}
-      value={text}
-      onValueChange={setText}
-      suggest={suggest}
-      delay={remote ? 150 : 0}
-      wrapperClassName={wrapperClassName}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') onEscape?.();
-      }}
-      onPick={(picked) => {
-        const item = items.current.get(picked.key);
-        if (!item) return;
-        if (item.href) return router.push(item.href);
-        flushSync(() => setText(item.value));
-        if (submitOnPick) own.current?.form?.requestSubmit();
-      }}
-    />
+    <>
+      {code && <input type="hidden" name={name} value={code} />}
+      <SuggestInput
+        {...input}
+        name={code ? undefined : name}
+        ref={(node) => {
+          own.current = node;
+          if (typeof inputRef === 'function') inputRef(node);
+          else if (inputRef) inputRef.current = node;
+        }}
+        value={text}
+        onValueChange={(value) => {
+          setPicked(null);
+          setText(value);
+        }}
+        suggest={suggest}
+        delay={remote ? SUGGEST_DELAY_MS : 0}
+        wrapperClassName={wrapperClassName}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') onEscape?.();
+        }}
+        onPick={(choice) => {
+          if (choice.href) return router.push(choice.href);
+          const item = { value: choice.value ?? choice.label, code: choice.code };
+          flushSync(() => {
+            setText(item.value);
+            setPicked(item);
+          });
+          if (submitOnPick) own.current?.form?.requestSubmit();
+        }}
+      />
+    </>
   );
 }

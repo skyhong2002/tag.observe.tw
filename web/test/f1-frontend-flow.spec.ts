@@ -3,6 +3,9 @@ import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { eachInTurn } from '../src/lib/batch.mts';
+import { asRequestError, requestError } from '../src/lib/request.ts';
+import { taipeiTime } from '../src/lib/taipei-time.ts';
 
 const requireWeb = createRequire(new URL('../package.json', import.meta.url));
 const React = requireWeb('react');
@@ -30,7 +33,18 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
     useRef: (initial: unknown) => ({ current: initial }),
     useEffect: (effect: () => undefined | (() => void)) => effects.push(effect),
   };
-  const allowed = { react: hooks, 'react/jsx-runtime': jsx, ...imports };
+  const allowed = {
+    '@/lib/taipei-time': { taipeiTime },
+    '@/lib/numbers': { count: String },
+    '@/components/NewsList': { default: 'ul' },
+    '@/lib/batch.mts': { eachInTurn },
+    '@/lib/notice': { notify: vi.fn() },
+    react: hooks,
+    'react/jsx-runtime': jsx,
+    '@/components/FilterChips': { filterChipClass: () => '' },
+    '@/lib/action-styles': new Proxy({}, { get: (_, name) => String(name) }),
+    ...imports,
+  };
   const code = ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
   }).outputText;
@@ -38,6 +52,7 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
   runInNewContext(code, {
     exports,
     require: (name: string) => {
+      if (name === '../batch') return load('../src/app/(site)/admin/batch.tsx', [], {}).exports;
       if (!(name in allowed)) throw Error(`Unmocked ${name}`);
       return allowed[name as keyof typeof allowed];
     },
@@ -50,19 +65,24 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
     Uint8Array,
     btoa,
   });
-  return { component: exports.default!, setters, effects, fetch };
+  return { exports, component: exports.default!, setters, effects, fetch };
 }
-function nodes(value: unknown, type: string): TestElement[] {
+function nodes(value: unknown, type: unknown): TestElement[] {
   const tree = value as TestElement;
   if (!tree || typeof tree !== 'object') return [];
   const children = React.Children.toArray(tree.props?.children);
   return [...(tree.type === type ? [tree] : []), ...children.flatMap((child: unknown) => nodes(child, type))];
 }
+const ErrorState = () => null;
 const session = (user: unknown) => ({
   '@/lib/session': {
     useSession: () => ({ enabled: true, user }),
+    onUnauthorized: () => vi.fn(),
     loginHref: (next: string) => `/auth/google?next=${encodeURIComponent(next)}`,
   },
+  '@/lib/request': { requestError, asRequestError },
+  '@/components/ErrorState': { default: ErrorState },
+  './CurrentPicture': { default: () => null },
   // The proposal box's suggestions; not exercised here.
   '@/components/FormSuggestInput': { fetchTagSuggestions: async () => [] },
   '@/components/SuggestInput': { default: () => null },
@@ -177,10 +197,11 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
     };
     const harness = load(
       '../src/app/(site)/admin/tags/TagSubmissions.tsx',
-      ['pending', null, 0, { items: [item], next: null }, '', '查證理由', false, ''],
+      ['pending', null, 0, { items: [item], next: null }, '', '', '查證理由', false, ''],
       {
         'next/link': { default: () => null },
         '../AdminGate': { default: () => null, adminFetch: request },
+        '@/components/ErrorState': { default: ErrorState },
       },
     );
     const queue = children(harness.component({ kind: 'picture', next: '/admin/tags/?view=pictures' }))[0];
@@ -217,7 +238,10 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
     const board = harness.component({ tag: '台灣' });
     const tree = render(board);
     harness.effects[0]();
-    action(nodes(tree, 'button')[0], 'onClick')();
+    // The shared error block gets the message and a retry that asks again.
+    const failure = nodes(tree, ErrorState)[0];
+    expect(failure.props.detail).toBe('先前失敗');
+    action(failure, 'retry')();
     const state = { candidates: [], uploadsLeft: 1, kind: 'visual' };
     requests[1].resolve({ ok: true, json: async () => state });
     await new Promise((done) => setTimeout(done, 0));
@@ -259,10 +283,11 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
     const item = { id: 2, kind: 'relation', tag: '台灣', status: 'pending', createdAt: '2026-10-13T00:00:00Z' };
     const harness = load(
       '../src/app/(site)/admin/tags/TagSubmissions.tsx',
-      ['pending', null, 0, { items: [item], next: null }, '', '查證', false, ''],
+      ['pending', null, 0, { items: [item], next: null }, '', '', '查證', false, ''],
       {
         'next/link': { default: () => null },
         '../AdminGate': { default: () => null, adminFetch: request },
+        '@/components/ErrorState': { default: ErrorState },
       },
     );
     const queue = children(harness.component({ kind: 'picture', next: '/admin/tags/?view=pictures' }))[0];
@@ -270,7 +295,13 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
     const tree = render(row);
     const cleanup = harness.effects[1]() as () => void;
     const review = action(nodes(tree, 'button')[0], 'onClick');
+    const { write } = row.props.batch as { write: { begin(): boolean; end(): void } };
+    expect(write.begin()).toBe(true);
+    await review();
+    expect(request).not.toHaveBeenCalled();
+    write.end();
     const first = review();
+    expect(write.begin()).toBe(false);
     await review();
     expect(request).toHaveBeenCalledTimes(1);
     cleanup();

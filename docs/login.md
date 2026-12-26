@@ -17,7 +17,7 @@
 | 路徑 | 說明 |
 | --- | --- |
 | `GET /auth/google?next=/path/` | 導向 Google（PKCE + state + nonce，暫存在 10 分鐘的 httpOnly cookie）。`next` 只接受本站路徑。 |
-| `GET /auth/google/callback` | 換 token、檢查 ID token（iss、aud、exp、nonce、`email_verified`），建立 30 天 session 後導回 `next`；失敗導到 `/login/?error=…`。 |
+| `GET /auth/google/callback` | 換 token、檢查 ID token（iss、aud、exp、nonce、`email_verified`），建立 30 天 session 後導回 `next`；失敗導到 `/login/?error=…&next=…`（`next` 再經同一個 `safeNext` 檢查，首頁或不合格時省略），重新登入後仍回到原本的頁面。 |
 | `POST /auth/logout` | 需本站 `Origin`；刪除 session。 |
 | `GET /auth/me` | `{ enabled, user: { id, email, name, picture, role } \| null }`，`role` 為 `admin` 或 `reader`。 |
 | `GET /auth/users` | 管理員限定：登入過的帳號清單（`/admin/accounts/` 頁使用），含 `id`、`role`、`adminSource`（`config` = `TAG_ADMIN_EMAILS`、`granted` = 在 `/admin/accounts/` 指派、`null`）與 `grantedBy`。 |

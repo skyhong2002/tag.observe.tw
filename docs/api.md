@@ -467,11 +467,13 @@ curl -s 'https://tag.observe.tw/api/v1/site-observation'
 | `pages[].path` | string | 本站路徑（未編碼） |
 | `pages[].kind` | string | event／tag／topic／feature／article／journalist／media／page |
 | `pages[].title` | string |  |
+| `pages[].threadTags` | string[] | 事件頁的主要關鍵字 |
 | `pages[].views` | integer |  |
 | `content` | object[] | 瀏覽最多的 10 個內容頁 |
 | `content[].path` | string | 本站路徑（未編碼） |
 | `content[].kind` | string | event／tag／topic／feature／article／journalist／media／page |
 | `content[].title` | string |  |
+| `content[].threadTags` | string[] | 事件頁的主要關鍵字 |
 | `content[].views` | integer |  |
 | `search` | object \| null |  |
 | `search.daily` | object[] |  |
@@ -486,6 +488,7 @@ curl -s 'https://tag.observe.tw/api/v1/site-observation'
 | `search.pages[].path` | string |  |
 | `search.pages[].kind` | string |  |
 | `search.pages[].title` | string |  |
+| `search.pages[].threadTags` | string[] | 事件頁的主要關鍵字 |
 | `search.pages[].clicks` | integer |  |
 | `search.pages[].impressions` | integer |  |
 | `vitals` | object[] \| null | 各評級的樣本數 |
@@ -1029,6 +1032,7 @@ curl -s 'https://tag.observe.tw/api/v1/similarity/evidence?hours=48&node=cna&mod
 | `items[].directPair.kind` | "identical" \| "high" |  |
 | `items[].directPair.evidence` | string | 最多 100 字的連續相同片段 |
 | `items[].diff` | object | origin 且有 directPair：本篇相對 sourceId 的修改 |
+| `items[].diff.originalPassage` | string | 共同片段在 sourceId 文章中的原文，保留標點。限兩篇正文均在公開期內且仍符合比對結果時提供 |
 | `items[].diff.title` | object[][] \| null | 完整標題，標出修改 |
 | `items[].diff.body` | object \| null |  |
 | `items[].diff.body.identical` | boolean | 正文除了站方固定字樣外一字未改 |
@@ -1280,9 +1284,11 @@ curl -s 'https://tag.observe.tw/api/v1/articles/1/related'
 | `events[].title` | string | 事件代表標題 |
 | `events[].firstTime` | string (ISO 時間) |  |
 | `events[].lastTime` | string (ISO 時間) |  |
-| `events[].sharedTags` | string[] |  |
+| `events[].majorTags` | string[] | 事件串的主要標籤，各頁都用這一組稱呼事件 |
+| `events[].sharedTags` | string[] | 其中本篇也有的標籤 |
 | `otherMedia` | object[] | 其他媒體的相關報導，最多 8 篇、每家最多 2 篇 |
 | `otherMedia[].id` | integer |  |
+| `otherMedia[].url` | string | 原站文章網址 |
 | `otherMedia[].media` | string |  |
 | `otherMedia[].mediaTitle` | string |  |
 | `otherMedia[].title` | string |  |
@@ -1291,6 +1297,7 @@ curl -s 'https://tag.observe.tw/api/v1/articles/1/related'
 | `otherMedia[].sharedTags` | string[] | 共同標籤，較少見的在前 |
 | `sameMedia` | object[] | 同一媒體的相關報導，最多 5 篇 |
 | `sameMedia[].id` | integer |  |
+| `sameMedia[].url` | string | 原站文章網址 |
 | `sameMedia[].media` | string |  |
 | `sameMedia[].mediaTitle` | string |  |
 | `sameMedia[].title` | string |  |
@@ -1594,6 +1601,8 @@ curl -s 'https://tag.observe.tw/api/v1/liveboard'
 | `media` | query | string | 限制刊登媒體 |
 | `kind` | query | "person" \| "desk" \| "organization" \| "unknown" | 署名類型 |
 | `q` | query | string | 搜尋署名名稱 |
+| `sort` | query | "articles" \| "name" \| "outlet" | 對全部結果排序：articles 篇數、name 署名、outlet 刊登媒體。指定媒體時，明訂排序才依該媒體篇數排序；省略 sort 與 dir 時仍依總篇數排序 |
+| `dir` | query | "asc" \| "desc" | 排序方向；預設篇數 desc，其他 asc |
 
 範例：
 
@@ -2700,6 +2709,7 @@ curl -s 'https://tag.observe.tw/api/v1/events?limit=10'
 | `events[].news[].camp` | string | 媒體陣營 blue／green／other（只在 /api/v1/events 回傳） |
 | `events[].relatedEventPk` | string \| null | = threadId 的字串形式（相容舊版） |
 | `events[].threadId` | integer \| null | 事件串 id，可查 /api/v1/events/threads/{id} |
+| `events[].threadTags` | string[] \| null | 事件串整段期間的主要標籤，各頁都用這一組稱呼事件；`major` 只看這個小時 |
 | `events[].prevRank` | integer \| null | 前一個快照的名次（依事件串或主要標籤比對）；null 表示本小時新上榜 |
 | `events[].hours` | integer \| null | 事件串到這個小時為止已出現的小時數 |
 | `events[].rankTrail` | integer \| null[] \| null | 事件串在截至本小時的 24 個快照小時的名次（最舊在前）；不在榜上的小時為 null |
@@ -3793,6 +3803,7 @@ curl -s 'https://tag.observe.tw/api/v1/media/cna/content'
 | --- | --- | --- |
 | `media` | string |  |
 | `title` | string |  |
+| `generatedAt` | string (ISO 時間) | 這份文章列表的產生時間 |
 | `sourceKind` | "discovery" \| "publisher" | discovery 為文章發現來源；publisher 為刊登媒體 |
 | `publisher` | object \| null |  |
 | `publisher.media` | string |  |

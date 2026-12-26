@@ -56,6 +56,48 @@ export function edgeCacheControl(status, value) {
     : value;
 }
 
+// Shown while the UI is restarting (every deploy) or down. It stands alone: no
+// stylesheet, script or image, because those come from the same server.
+const DOWN_PAGE = `<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>暫時無法開啟 · 新文易數</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0; font: 16px/1.7 "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; background: #fafafa; color: #18181b; }
+main { max-width: 34rem; margin: 0 auto; padding: 15vh 1rem 2rem; }
+p { margin: .75rem 0; }
+.name { font-weight: 600; color: #c2410c; }
+h1 { font-size: 1.5rem; line-height: 1.4; margin: 0; }
+a { color: #c2410c; }
+.again { display: inline-flex; align-items: center; min-height: 44px; margin-top: .5rem; padding: 0 1rem; border-radius: .5rem; background: #c2410c; color: #fff; text-decoration: none; font-weight: 500; }
+a:focus-visible { outline: 2px solid #ea580c; outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { body { background: #09090b; color: #f4f4f5; } .name { color: #fb923c; } }
+</style>
+</head>
+<body>
+<main>
+<p class="name">新文易數</p>
+<h1>網站暫時無法開啟</h1>
+<p>網頁伺服器沒有回應，可能正在更新，通常一分鐘內會恢復。這不是你的網路或網址有問題。</p>
+<a class="again" href="">重新載入這一頁</a>
+</main>
+</body>
+</html>
+`;
+
+/** A browser opening a page, as opposed to a script, a feed reader or the site's own fetches. */
+function opensPage(req) {
+  if (req.method !== 'GET') return false;
+  const mode = req.headers['sec-fetch-mode'];
+  if (mode) return mode === 'navigate';
+  // Browsers too old to say so still put text/html first.
+  return /^\s*text\/html\b/i.test(req.headers.accept ?? '');
+}
+
 export function createUiProxy(origin, { request = undiciRequest, timeout = 15000 } = {}) {
   const base = new URL(origin);
   return async function proxyToUi(req, reply) {
@@ -74,12 +116,9 @@ export function createUiProxy(origin, { request = undiciRequest, timeout = 15000
       upstream = await request(target, { method: req.method, headers, headersTimeout: timeout, bodyTimeout: timeout });
     } catch (error) {
       req.log.warn({ err: error?.message }, 'ui origin unavailable');
-      return reply
-        .code(503)
-        .type('text/plain; charset=utf-8')
-        .header('retry-after', '5')
-        .header('x-tag-outcome', 'ui-down')
-        .send('UI temporarily unavailable\n');
+      reply.code(503).header('retry-after', '5').header('x-tag-outcome', 'ui-down');
+      if (opensPage(req)) return reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').send(DOWN_PAGE);
+      return reply.type('text/plain; charset=utf-8').send('UI temporarily unavailable\n');
     }
     reply.code(upstream.statusCode);
     for (const [key, value] of Object.entries(upstream.headers)) if (!HOP.has(key)) reply.header(key, value);

@@ -1,20 +1,24 @@
 import Link from 'next/link';
 import DraftEvidence from '@/components/DraftEvidence';
 import FilterChips, { filterChipClass } from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import MediaIcons from '@/components/MediaIcons';
 import MethodLink from '@/components/MethodLink';
 import PendingLabel from '@/components/PendingLabel';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
+import RankingTabs from '@/components/RankingTabs';
 import RankingWordCloud from '@/components/RankingWordCloud';
-import { TabRow } from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
 import Sparkline from '@/components/Sparkline';
 import TableScroller from '@/components/TableScroller';
 import TagDiscoveryBadges from '@/components/TagDiscoveryBadges';
+import { primaryAction } from '@/lib/action-styles';
 import {
   type Category,
   fetchCategories,
   fetchMedia,
   fetchRanking,
+  type MediaInfo,
   type RankingEntry,
   type RankingGate,
   taipei,
@@ -22,6 +26,7 @@ import {
   taipeiDate,
   taipeiHour,
 } from '@/lib/api';
+import { count } from '@/lib/numbers';
 import { rankingCategoryNote, rankingNotice } from '@/lib/ranking-notice.mts';
 import { type RankingSearch, rankingHref, rankingQuery } from '@/lib/ranking-query.mts';
 import { canonicalQuery, pageMetadata } from '@/lib/seo.mts';
@@ -52,7 +57,7 @@ const COLS: Col[] = ['tag', 'burst', 'growth', 'change', 'score', 'count', 'tren
 const RELATED_SHOWN = 5;
 const CLOUD_WORDS = 500;
 /** Category chips that lead the row, last first (indexOf -1 keeps the API's order for the rest). */
-const FRONT = ['green', 'blue', 'all'];
+const FRONT = new Map(['all', 'green', 'blue'].map((key, index) => [key, index]));
 // The cloud draws the top of that list: enough to show the shape of the day; more only shrank the type below reading size.
 const CLOUD_SHOWN = 120;
 
@@ -67,7 +72,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   const dir = sp.dir === 'asc' || sp.dir === 'desc' ? sp.dir : sort === 'tag' ? 'asc' : 'desc';
   const [categories, media, ranking, cloud] = await Promise.all([
     fetchCategories().then(rankedCategories),
-    fetchMedia(),
+    // Only for outlet names and icons; the ranking stands without them.
+    fetchMedia().catch((): MediaInfo => ({})),
     // 首次出現／單日高峰 sort every matching keyword on the server, not just the rows shown.
     fetchRanking(category, order, limit, true, true, {
       gate,
@@ -134,6 +140,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         return (dir === 'asc' ? c : -c) || a.position - b.position;
       })
     : [];
+  // Ranks run without gaps inside one answer; say so when a row did not arrive instead of leaving a hole unexplained.
+  const places = new Set(ranking?.entries.map((e) => e.position));
+  const missing =
+    sp.sort === 'first' || sp.sort === 'peak'
+      ? []
+      : Array.from({ length: Math.max(0, ...places) }, (_, i) => i + 1).filter((n) => !places.has(n));
   // Column definitions are in the footer's 資料來源與計算方式 (RankingMethod).
   const Th = ({ col, label, className = '' }: { col: Col; label: string; className?: string }) => (
     <th
@@ -160,38 +172,35 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
+      <RankingTabs
+        current={emerging ? 'growth' : 'burst'}
+        hrefs={{
+          burst: link({ order: 'burst', sort: undefined, dir: undefined, limit: undefined }),
+          growth: link({ order: 'growth', sort: undefined, dir: undefined, limit: undefined }),
+        }}
+      />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{emerging ? '正在發酵的新聞關鍵字' : '新聞關鍵字排行榜'}</h1>
           {ranking && (
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              {taipeiHour(ranking.snapshot.hourStart)} 時段 · {current?.label}{' '}
-              {ranking.snapshot.mediaCount ? `${ranking.snapshot.mediaCount} 家媒體 · ` : ''}
-              {ranking.snapshot.articleCount !== null ? `${ranking.snapshot.articleCount.toLocaleString()} 篇 · ` : ''}更新於{' '}
-              {taipei(ranking.snapshot.computedAt)}
+              {taipei(ranking.snapshot.computedAt)} 更新
+              {category !== 'all' && ` · ${current?.label}`}
+              {!!ranking.snapshot.mediaCount && ` · ${count(ranking.snapshot.mediaCount)} 家`}
+              {ranking.snapshot.articleCount !== null && ` · 24 小時 ${ranking.snapshot.articleCount.toLocaleString()} 篇`}
             </p>
           )}
         </div>
-        <MethodLink className="text-sm" />
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          {ranking?.snapshot.available && (
+            <a href="#ranking-table" className="inline-flex items-center text-brand-700 hover:underline dark:text-brand-400">
+              跳到排行表 ↓
+            </a>
+          )}
+          <MethodLink />
+        </p>
       </div>
-      <TabRow
-        label="排行模式"
-        scroll={false}
-        tabs={[
-          ...(
-            [
-              { label: '熱門排行', value: 'burst' },
-              { label: '正在發酵', value: 'growth' },
-            ] as const
-          ).map((mode) => ({
-            href: link({ order: mode.value, sort: undefined, dir: undefined, limit: undefined }),
-            label: mode.label,
-            current: (mode.value === 'growth') === emerging,
-          })),
-          { href: '/ranking/new/', label: '新出現' },
-        ]}
-      />
       <FilterChips
         label="跨媒體門檻"
         showLabel
@@ -208,7 +217,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         label="媒體分類"
         // The two camp lists right after 所有媒體: on a phone the row scrolls, and they are what most readers compare.
         items={[...categoryRankings]
-          .sort((a, b) => FRONT.indexOf(b.key) - FRONT.indexOf(a.key))
+          .sort((a, b) => (FRONT.get(a.key) ?? FRONT.size) - (FRONT.get(b.key) ?? FRONT.size))
           .map((c) => ({
             href: link({ category: c.key, limit: undefined }),
             label: c.label,
@@ -217,47 +226,29 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           }))}
       />
       {cloud && (
-        <RankingWordCloud
-          mode={emerging ? 'growth' : 'score'}
-          terms={cloud.entries.slice(0, CLOUD_SHOWN).map((e) => ({
-            tag: e.tag,
-            score: e.normalized,
-            burst: e.burst,
-            growth: e.signals?.growth ?? null,
-            count: e.count,
-            media: Object.keys(e.media).length,
-            isNew: e.new,
-          }))}
-        />
+        <PhoneDisclosure tablet label="查看關鍵字雲">
+          <RankingWordCloud
+            mode={emerging ? 'growth' : 'score'}
+            terms={cloud.entries.slice(0, CLOUD_SHOWN).map((e) => ({
+              tag: e.tag,
+              score: e.normalized,
+              burst: e.burst,
+              growth: e.signals?.growth ?? null,
+              count: e.count,
+              media: Object.keys(e.media).length,
+              isNew: e.new,
+            }))}
+          />
+        </PhoneDisclosure>
       )}
       {ranking?.snapshot.available && (
-        <div className="space-y-1">
+        <div id="ranking-table" className="scroll-mt-20 space-y-1">
           <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
-            符合條件 {ranking.matchedCount ?? ranking.entries.length} 個關鍵字
-            {emerging && !!ranking.unknownGrowthCount && ` · ${ranking.unknownGrowthCount} 個因歷史不足，暫不列入升溫榜`}
+            {count(ranking.matchedCount ?? ranking.entries.length)} 個關鍵字，依
+            {emerging ? '升溫量' : ranking.order === 'score' ? '分數' : '爆發力'}排序
+            {missing.length > 0 && `；缺第 ${missing.join('、')} 名`}
+            {emerging && !!ranking.unknownGrowthCount && ` · ${count(ranking.unknownGrowthCount)} 個缺少過往資料`}
           </p>
-          {/* The figures in plain words, next to the table; the full definitions stay in 資料來源與計算方式. */}
-          <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-            {emerging ? (
-              <div className="flex gap-1">
-                <dt className="font-medium text-zinc-800 dark:text-zinc-200">升溫量</dt>
-                <dd>比 3–48 小時前多出的分數，愈大升得愈快</dd>
-              </div>
-            ) : (
-              <div className="flex gap-1">
-                <dt className="font-medium text-zinc-800 dark:text-zinc-200">爆發力</dt>
-                <dd>分數加上近 48 小時的升幅；橘字表示正在升溫</dd>
-              </div>
-            )}
-            <div className="flex gap-1">
-              <dt className="font-medium text-zinc-800 dark:text-zinc-200">分數</dt>
-              <dd>每家媒體都報一篇約 50 分，同一家多報分數遞減</dd>
-            </div>
-            <div className="flex gap-1">
-              <dt className="font-medium text-zinc-800 dark:text-zinc-200">變動</dt>
-              <dd>名次和 24 小時前相比</dd>
-            </div>
-          </dl>
         </div>
       )}
       {ranking?.snapshot.available && rows.length > 0 && (
@@ -310,7 +301,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
               {rows.map((e) => {
-                const trend = e.trend ?? [];
                 const delta = e.rank24h === null ? null : e.rank24h - e.rank;
                 const related = (e.related ?? []).slice(0, RELATED_SHOWN);
                 return (
@@ -324,7 +314,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                           </span>
                           <Link
                             href={`/tag/${encodeURIComponent(e.tag)}`}
-                            className={`${table.leadText} font-medium text-brand-700 hover:underline dark:text-brand-400`}
+                            className={`${table.leadText} font-medium text-zinc-900 hover:underline dark:text-zinc-100`}
                           >
                             {e.tag}
                           </Link>
@@ -339,7 +329,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                       </div>
                     </td>
                     <td
-                      className={`${table.num} ${e.burst !== null && e.burst > e.normalized ? 'font-medium text-brand-700 dark:text-brand-400' : 'text-zinc-600 dark:text-zinc-400'}`}
+                      className={`${table.num} ${isRising(e) ? 'font-semibold text-zinc-900 dark:text-zinc-100' : 'text-zinc-600 dark:text-zinc-400'}`}
                     >
                       {emerging ? `+${e.signals?.growth?.toFixed(1) ?? '—'}` : (e.burst?.toFixed(1) ?? '—')}
                     </td>
@@ -350,16 +340,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                       <RankChange entry={e} />
                     </td>
                     <td className={table.num}>{e.normalized.toFixed(1)}</td>
-                    <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{e.count}</td>
+                    <td className={`${table.num} text-zinc-600 dark:text-zinc-400`}>{count(e.count)}</td>
                     <td className="px-2 py-1 sm:px-3">
-                      <Sparkline values={trend.map((p) => p.average24h)} />
+                      <TrendLine entry={e} />
                     </td>
                     <ArchiveCells entry={e} />
                     <td
                       className={`max-w-0 truncate whitespace-nowrap text-[13px] ${table.cell}`}
                       title={
                         related.length
-                          ? related.map((r) => `${r.tag} ${r.count} 篇（${Math.round(r.share * 100)}%）`).join('\n')
+                          ? related.map((r) => `${r.tag} ${count(r.count)} 篇（${Math.round(r.share * 100)}%）`).join('\n')
                           : undefined
                       }
                     >
@@ -379,8 +369,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                         <span className="text-zinc-600 dark:text-zinc-400">—</span>
                       )}
                     </td>
-                    <td className={`max-w-0 ${table.cell}`}>
-                      <MediaIcons media={e.media} info={media} />
+                    <td className={`min-w-[14rem] ${table.cell}`}>
+                      <MediaIcons tag={e.tag} media={e.media} info={media} />
                     </td>
                     <td className={`hidden 2xl:table-cell whitespace-nowrap ${table.cell}`}>
                       {e.drafts?.articles ? (
@@ -396,10 +386,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           </table>
         </TableScroller>
       )}
-      {notice && (
+      {!ranking && <LoadFailure noindex title="排行暫時無法載入" detail="資料來源沒有回應，不代表沒有上榜的關鍵字。可以重試一次。" />}
+      {ranking && notice && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-300 bg-zinc-50 p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400"
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-300 pt-4 text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400"
         >
           <p>{notice.message}</p>
           {notice.action && (
@@ -412,7 +403,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                 limit: undefined,
               })}
               scroll={false}
-              className="rounded-lg bg-brand-700 px-4 py-2 font-medium text-white hover:bg-brand-800"
+              className={primaryAction}
             >
               <PendingLabel>
                 {notice.action === 'popular' ? '查看此分類熱門排行' : emerging ? '顯示此分類全部升溫關鍵字' : '顯示此分類全部關鍵字'}
@@ -425,11 +416,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   );
 }
 
+/** 爆發力 above 分數: the keyword is rising: darker ink and a darker line. Orange stays with what can be pressed. */
+const isRising = (e: RankingEntry) => e.burst !== null && e.burst > e.normalized;
+
+function TrendLine({ entry: e, className }: { entry: RankingEntry; className?: string }) {
+  return (
+    <span className={`inline-flex shrink-0 ${isRising(e) ? 'text-zinc-800 dark:text-zinc-200' : 'text-zinc-400 dark:text-zinc-500'}`}>
+      <Sparkline values={(e.trend ?? []).map((p) => p.average24h)} color="currentColor" className={className} />
+    </span>
+  );
+}
+
 /** ▲ / ▼ / ＝ against the full list 24 hours earlier. */
 function RankChange({ entry: e }: { entry: RankingEntry }) {
   const delta = e.rank24h === null ? null : e.rank24h - e.rank;
   if (delta === null) return <span className="text-zinc-600 dark:text-zinc-400">—</span>;
-  if (delta > 0) return <span className="text-rose-700 dark:text-rose-300">▲{delta}</span>;
+  if (delta > 0) return <span className="font-medium text-zinc-900 dark:text-zinc-100">▲{delta}</span>;
   if (delta < 0) return <span className="text-zinc-600 dark:text-zinc-400">▼{-delta}</span>;
   return <span className="text-zinc-600 dark:text-zinc-400">＝</span>;
 }
@@ -451,35 +453,35 @@ function RankingCards({
   footer: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-300 bg-white sm:hidden dark:border-zinc-800 dark:bg-zinc-900">
-      <p className="flex justify-between border-b border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
-        <span>名次・關鍵字（分數・篇數・媒體家數）</span>
-        <span>{emerging ? '升溫量' : '爆發力'}・24 小時變動</span>
+    <div className="border-y border-zinc-300 sm:hidden dark:border-zinc-700">
+      <p className="flex justify-between border-b border-zinc-200 py-2 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+        <span>關鍵字（分數・篇數・家數）</span>
+        <span>{emerging ? '升溫量' : '爆發力'}・變動</span>
       </p>
       <ol className="divide-y divide-zinc-200 dark:divide-zinc-800">
         {rows.map((e) => {
           const figure = emerging ? `+${e.signals?.growth?.toFixed(1) ?? '—'}` : (e.burst?.toFixed(1) ?? '—');
-          const hot = e.burst !== null && e.burst > e.normalized;
+          const hot = isRising(e);
           return (
-            <li key={e.tag} className="flex items-center gap-3 px-3 py-2.5">
+            <li key={e.tag} className="flex items-center gap-3 py-2.5">
               <span className="w-6 shrink-0 text-right text-sm tabular-nums text-zinc-600 dark:text-zinc-400">{e.position}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <Link
                     href={`/tag/${encodeURIComponent(e.tag)}`}
-                    className="min-w-0 truncate text-base font-medium text-brand-700 hover:underline dark:text-brand-400"
+                    className="min-w-0 truncate text-base font-medium text-zinc-900 hover:underline dark:text-zinc-100"
                   >
                     {e.tag}
                   </Link>
                   <TagDiscoveryBadges isNew={e.new} signals={e.signals} firstCollection={e.firstCollection} gate={gate} />
                 </div>
                 <p className="mt-0.5 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
-                  分數 {e.normalized.toFixed(1)}・{e.count} 篇・{Object.keys(e.media).length} 家
+                  分數 {e.normalized.toFixed(1)}・{count(e.count)} 篇・{Object.keys(e.media).length} 家
                 </p>
               </div>
-              <Sparkline values={(e.trend ?? []).map((p) => p.average24h)} className="h-7 w-14 shrink-0" />
+              <TrendLine entry={e} className="h-7 w-14" />
               <div className="w-14 shrink-0 text-right tabular-nums">
-                <p className={`text-base ${hot ? 'font-semibold text-brand-700 dark:text-brand-400' : 'text-zinc-700 dark:text-zinc-300'}`}>
+                <p className={`text-base ${hot ? 'font-semibold text-zinc-900 dark:text-zinc-100' : 'text-zinc-600 dark:text-zinc-400'}`}>
                   {figure}
                 </p>
                 <p className="text-xs">
@@ -510,30 +512,30 @@ function ArchiveCells({ entry: e }: { entry: RankingEntry }) {
           a ? `現存收錄中第一篇帶這個關鍵字的報導刊登於 ${taipeiDate(a.firstAt)} ${taipeiClock(a.firstAt)}（台北時間）` : '尚未算出全部歷史'
         }
       >
-        {a ? taipeiDate(a.firstAt) : <span className="text-zinc-400">—</span>}
+        {a ? taipeiDate(a.firstAt) : <span className="text-zinc-600 dark:text-zinc-400">—</span>}
       </td>
       <td
         className={`whitespace-nowrap tabular-nums ${table.cell}`}
         title={
           a?.peakDay
-            ? `全部歷史中報導最多的一天（台北時間）：${a.peakDay}，${a.peakCount} 篇`
+            ? `全部歷史中報導最多的一天（台北時間）：${taipeiDate(a.peakDay)}，${count(a.peakCount)} 篇`
             : e.charted
-              ? `全部歷史尚未算好。這是 2026-09-28 起本分類 24 小時篇數最多的時段：${taipeiHour(e.charted.maxHour)}，${e.charted.maxCount} 篇`
+              ? `全部歷史尚未算好。這是 2026/09/28 起本分類 24 小時篇數最多的時段：${taipeiHour(e.charted.maxHour)}，${count(e.charted.maxCount)} 篇`
               : '尚未算出全部歷史'
         }
       >
         {a?.peakDay ? (
           <>
-            {a.peakDay}
-            <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{a.peakCount} 篇</span>
+            {taipeiDate(a.peakDay)}
+            <span className="ml-1.5 text-xs text-zinc-600 dark:text-zinc-400">{count(a.peakCount)} 篇</span>
           </>
         ) : e.charted ? (
           <span className="text-zinc-600 dark:text-zinc-400">
             {taipeiDate(e.charted.maxHour)}
-            <span className="ml-1.5 text-xs">9/28 起</span>
+            <span className="ml-1.5 text-xs">09/28 起</span>
           </span>
         ) : (
-          <span className="text-zinc-400">—</span>
+          <span className="text-zinc-600 dark:text-zinc-400">—</span>
         )}
       </td>
     </>

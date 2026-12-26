@@ -27,7 +27,7 @@ function MetricCell({ row, metric }: { row: JournalistSummary; metric: Metric })
   const count = metricCount(row, metric);
   const share = metricShare(row, metric);
   return (
-    <td className={`${table.num} min-w-28`} title={`${count === null ? '未知' : `${count} 篇`} / 全部 ${row.articles} 篇`}>
+    <td className={`${table.num} min-w-28`} title={`${count === null ? '未知' : `${number(count)} 篇`} / 全部 ${number(row.articles)} 篇`}>
       <div className="relative flex items-baseline justify-end gap-2 whitespace-nowrap">
         <span className={count === 0 ? 'text-zinc-600 dark:text-zinc-400' : ''}>{count === null ? '—' : number(count)}</span>
         <span className="text-[13px] text-zinc-700 dark:text-zinc-300">{percent(share)}</span>
@@ -46,14 +46,19 @@ const number = (value: number) => value.toLocaleString('zh-TW');
 
 export default function JournalistTable({
   rows,
+  limit,
+  hours,
   initialQuery = '',
   initialMedia = '',
 }: {
   rows: JournalistSummary[];
+  limit: number;
+  hours: number;
   initialQuery?: string;
   initialMedia?: string;
 }) {
   const router = useRouter();
+  const personLink = (name: string) => `${journalistHref(name)}?hours=${hours}`;
   const id = useId();
   const [detailed, setDetailed] = useState(false);
   const displayMetrics = metrics.filter(({ key }) => detailed || ['firstSeen', 'matched', 'cited'].includes(key));
@@ -126,7 +131,7 @@ export default function JournalistTable({
       <td className={table.lead}>
         <div className={table.leadBox}>
           <Link
-            href={journalistHref(row.name)}
+            href={personLink(row.name)}
             className="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-400"
             title={row.name}
           >
@@ -136,14 +141,14 @@ export default function JournalistTable({
       </td>
       <td className={table.cell}>
         <ul
-          title={row.media.map((outlet) => `${outlet.name} ${outlet.count} 篇`).join('、')}
+          title={row.media.map((outlet) => `${outlet.name} ${number(outlet.count)} 篇`).join('、')}
           className="flex max-w-64 items-center gap-x-2 overflow-hidden whitespace-nowrap text-xs text-zinc-600 dark:text-zinc-400"
         >
           {row.media.slice(0, 2).map((outlet) => (
             <li key={outlet.media} className="flex min-w-0 items-center gap-1 whitespace-nowrap">
               <MediaIcon media={outlet.media} title={outlet.name} size={14} />
               <span className="truncate">{outlet.name}</span>
-              <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{outlet.count}</span>
+              <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{number(outlet.count)}</span>
             </li>
           ))}
           {row.media.length > 2 && <li className="shrink-0 text-zinc-600 dark:text-zinc-400">+{row.media.length - 2}</li>}
@@ -157,8 +162,8 @@ export default function JournalistTable({
   );
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-end gap-3 text-xs">
-        <label htmlFor={`${id}-q`} className="flex flex-col gap-1">
+      <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-1 text-xs">
+        <label htmlFor={`${id}-q`} className="flex min-w-0 flex-col gap-1 max-sm:w-[calc(50%-0.375rem)]">
           <span className="text-zinc-600 dark:text-zinc-400">搜尋名字</span>
           <SuggestInput
             id={`${id}-q`}
@@ -169,12 +174,12 @@ export default function JournalistTable({
               setShown(PAGE);
             }}
             suggest={suggestNames}
-            onPick={(item) => router.push(journalistHref(item.key))}
+            onPick={(item) => router.push(personLink(item.key))}
             placeholder="例如 周辰陽"
-            className="w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+            className="w-full sm:w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
           />
         </label>
-        <label htmlFor={`${id}-media`} className="flex flex-col gap-1">
+        <label htmlFor={`${id}-media`} className="flex min-w-0 flex-col gap-1 max-sm:w-[calc(50%-0.375rem)]">
           <span className="text-zinc-600 dark:text-zinc-400">媒體</span>
           <OutletPicker
             id={`${id}-media`}
@@ -184,16 +189,16 @@ export default function JournalistTable({
               setMedia(value);
               setShown(PAGE);
             }}
-            className="w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+            className="w-full sm:w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
           />
         </label>
         <p role="status" className="py-2 text-zinc-600 dark:text-zinc-400">
-          符合 {number(filtered.length)} 人
+          清單最多列出 {number(limit)} 人 · 符合 {number(filtered.length)} 人
         </p>
         <span className="flex items-center gap-1">
-          <span className="mr-1 text-zinc-600 dark:text-zinc-400">排序</span>
+          <span className="mr-1 text-zinc-600 dark:text-zinc-400">比較單位</span>
           <TabButtons
-            label="排序依據"
+            label="比較單位"
             options={[
               ['count', '篇數'],
               ['share', '百分比 %'],
@@ -246,7 +251,7 @@ export default function JournalistTable({
             setShown(PAGE);
           }}
         />
-        <div className="mb-3 flex flex-wrap items-end gap-3 text-xs">
+        <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-1 text-xs">
           <label className="flex flex-col gap-1">
             最低篇數
             <input
@@ -335,7 +340,7 @@ export default function JournalistTable({
       {/* Phones: one card per journalist with the three headline figures, sorted by the same control as the table. */}
       <div className="sm:hidden">
         <label className="mb-2 flex items-center justify-end gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-          排序
+          排序欄位
           <select
             value={`${sort}:${descending ? 'desc' : 'asc'}`}
             onChange={(event) => {
@@ -353,14 +358,11 @@ export default function JournalistTable({
             ))}
           </select>
         </label>
-        <ol className="divide-y divide-zinc-200 rounded-xl border border-zinc-300 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+        <ol className="divide-y divide-zinc-200 border-y border-zinc-300 dark:divide-zinc-800 dark:border-zinc-700">
           {visible.map((row) => (
-            <li key={row.name} className="px-3 py-2.5">
+            <li key={row.name} className="py-2.5">
               <div className="flex items-baseline justify-between gap-3">
-                <Link
-                  href={journalistHref(row.name)}
-                  className="min-w-0 truncate text-base font-medium hover:text-brand-700 hover:underline"
-                >
+                <Link href={personLink(row.name)} className="min-w-0 truncate text-base font-medium hover:text-brand-700 hover:underline">
                   {row.name}
                 </Link>
                 <span className="shrink-0 text-sm tabular-nums">
@@ -372,7 +374,7 @@ export default function JournalistTable({
                   <span key={outlet.media} className="flex min-w-0 items-center gap-1">
                     <MediaIcon media={outlet.media} title={outlet.name} size={14} />
                     <span className="truncate">{outlet.name}</span>
-                    <span className="tabular-nums">{outlet.count}</span>
+                    <span className="tabular-nums">{number(outlet.count)}</span>
                   </span>
                 ))}
                 {row.media.length > 2 && <span className="shrink-0">+{row.media.length - 2} 家</span>}

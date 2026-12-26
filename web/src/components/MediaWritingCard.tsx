@@ -11,8 +11,11 @@ export default function MediaWritingCard({ data }: { data: MediaWriting | null }
   const daily = data.daily.map((d) => (d.articles >= 20 ? d.social / d.articles : null));
   const roles = ROLES.filter((r) => totals.roles[r]).sort((a, b) => totals.roles[b] - totals.roles[a]);
   const href = `/writing/?media=${encodeURIComponent(data.media)}`;
+  // Shares of a few percent would lie flat on a 0–100% scale: the busiest day is the top.
+  const top = Math.max(...daily.map((v) => v ?? 0)) || 1;
+  const scaled = daily.map((v) => (v === null ? null : v / top));
   return (
-    <section aria-label="寫法" className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+    <section aria-label="寫法" className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700">
       <h2 className="mb-3 flex items-baseline justify-between gap-2 text-sm font-semibold">
         寫法
         <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">近 {data.days} 天</span>
@@ -24,7 +27,7 @@ export default function MediaWritingCard({ data }: { data: MediaWriting | null }
             {share(totals.social, totals.articles)}
             <span className="ml-1 text-zinc-600 dark:text-zinc-400">{totals.social.toLocaleString()} 篇</span>
           </span>
-          <Sparkline values={daily} className="h-6 w-20" />
+          <Sparkline values={scaled} className="h-6 w-20 shrink-0 text-zinc-600 dark:text-zinc-400" />
         </dd>
         {roles.length > 0 && (
           <>

@@ -1,4 +1,5 @@
 import FilterChips from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import { taipei } from '@/lib/api';
 import { fetchJournalists, INDEX_HOURS } from '@/lib/journalists';
 import JournalistTable from './JournalistTable';
@@ -19,7 +20,7 @@ export default async function JournalistOverview({
   const periodLabel = (value: number) => (value < 48 ? `${value} 小時` : `${value / 24} 天`);
   return (
     <div className="space-y-4 pb-4">
-      <header className="mb-4 border-b border-zinc-300 pb-4 dark:border-zinc-700">
+      <header className="mb-3">
         <FilterChips
           label="期間"
           showLabel
@@ -33,7 +34,7 @@ export default async function JournalistOverview({
       </header>
       {data ? (
         <>
-          <dl className="mb-4 flex flex-wrap gap-x-7 gap-y-3 text-xs text-zinc-600 dark:text-zinc-400">
+          <dl className="mb-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700 text-zinc-600 dark:text-zinc-400">
             <div>
               <dt>個人／筆名署名</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
@@ -58,14 +59,14 @@ export default async function JournalistOverview({
           <JournalistTable
             key={`${hours}:${initialQuery}:${initialMedia}`}
             rows={data.journalists}
+            limit={data.limit}
+            hours={hours}
             initialQuery={initialQuery}
             initialMedia={initialMedia}
           />
         </>
       ) : (
-        <p role="status" className="py-8 text-sm text-zinc-600 dark:text-zinc-400">
-          暫時無法取得記者資料，請稍後重新整理。這不代表沒有具名文章。
-        </p>
+        <LoadFailure noindex title="記者資料暫時無法載入" detail="資料來源沒有回應，不代表沒有具名文章。可以重試一次。" />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
-import type { TextPart } from './headline-compare.mts';
-
-export interface GroupHeadlinePart extends TextPart {
+export interface GroupHeadlinePart {
+  text: string;
+  different: boolean;
   emphasis?: 'phrase' | 'passage';
 }
 

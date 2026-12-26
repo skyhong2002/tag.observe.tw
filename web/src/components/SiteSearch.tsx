@@ -18,7 +18,7 @@ export default function SiteSearch({ inputRef, onEscape, q = '', days = null }: 
     <search aria-label="新聞搜尋" className="w-full">
       <form
         action="/search/"
-        className="flex min-w-0 items-center rounded-md border border-zinc-300 bg-zinc-50 focus-within:border-brand-600 dark:border-zinc-700 dark:bg-zinc-900"
+        className="field-ring flex min-w-0 items-center rounded-md border border-zinc-300 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"
       >
         {days && <input type="hidden" name="days" value={days} />}
         <FormSuggestInput
@@ -34,7 +34,7 @@ export default function SiteSearch({ inputRef, onEscape, q = '', days = null }: 
           maxLength={60}
           required
           wrapperClassName="min-w-0 flex-1"
-          className="w-full bg-transparent py-2 pl-3 text-base text-zinc-900 outline-none dark:text-zinc-100 lg:text-sm"
+          className="w-full bg-transparent py-2 pl-3 text-base text-zinc-900 dark:text-zinc-100 lg:text-sm"
         />
         <button
           type="submit"

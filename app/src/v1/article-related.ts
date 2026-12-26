@@ -56,6 +56,7 @@ export interface Candidate {
   media: string;
   title: string;
   publishedAt: Date;
+  url: string;
   sharedTags: string[];
 }
 /**
@@ -159,7 +160,14 @@ export async function loadArticleRelated(db: Db, id: number): Promise<ArticleRel
     .slice(0, 400);
   const details = pool.length
     ? await db
-        .select({ id: articles.id, media: articles.media, title: articles.title, image: articles.image, publishedAt: articles.publishedAt })
+        .select({
+          id: articles.id,
+          media: articles.media,
+          title: articles.title,
+          url: articles.url,
+          image: articles.image,
+          publishedAt: articles.publishedAt,
+        })
         .from(articles)
         .where(
           inArray(
@@ -171,7 +179,14 @@ export async function loadArticleRelated(db: Db, id: number): Promise<ArticleRel
   const images = new Map(details.map((d) => [d.id, d.image]));
   const ranked = rankRelated(
     article,
-    details.map((d) => ({ id: d.id, media: d.media, title: d.title, publishedAt: d.publishedAt, sharedTags: shared.get(d.id) ?? [] })),
+    details.map((d) => ({
+      id: d.id,
+      media: d.media,
+      title: d.title,
+      url: d.url,
+      publishedAt: d.publishedAt,
+      sharedTags: shared.get(d.id) ?? [],
+    })),
     weight,
   );
   const present = (c: Candidate): RelatedArticle => ({
@@ -179,6 +194,7 @@ export async function loadArticleRelated(db: Db, id: number): Promise<ArticleRel
     media: c.media,
     mediaTitle: mediaTitle(c.media),
     title: c.title,
+    url: c.url,
     image: images.get(c.id) ?? null,
     publishedAt: c.publishedAt.toISOString(),
     sharedTags: [...c.sharedTags].sort((a, b) => weight(b) - weight(a)),
@@ -221,6 +237,7 @@ export async function loadArticleRelated(db: Db, id: number): Promise<ArticleRel
       title: headline ?? thread.majorTags.join('、'),
       firstTime: thread.firstTime.toISOString(),
       lastTime: thread.lastTime.toISOString(),
+      majorTags: thread.majorTags,
       sharedTags: thread.overlap,
     });
   }

@@ -11,6 +11,7 @@ import ReportButton from '@/components/reader/ReportButton';
 import SaveButton from '@/components/reader/SaveButton';
 import SourceLink from '@/components/SourceLink';
 import { kindNoun, topicHref } from '@/components/TopicCard';
+import { primaryAction } from '@/lib/action-styles';
 import { taipei } from '@/lib/api';
 import { CONTENT_STATUS, type StoredContent } from '@/lib/article-content';
 import { attributionRole } from '@/lib/author-display.mts';
@@ -20,7 +21,7 @@ import type { ArticleRelated as Related } from '@/lib/related';
 import { publicArticleContent } from '@/lib/seo.mts';
 import type { ArticleSimilarity } from '@/lib/similarity';
 import AdminFullText from './AdminFullText';
-import ArticleRelated from './ArticleRelated';
+import ArticleRelated, { OtherCoverage } from './ArticleRelated';
 import ArticleSimilar from './ArticleSimilar';
 import ArticleTags from './ArticleTags';
 
@@ -47,6 +48,7 @@ export default function ArticleView({
   section,
   self,
   extra,
+  longSide = false,
 }: {
   content: StoredContent;
   related: Related | null;
@@ -59,6 +61,9 @@ export default function ArticleView({
   self?: { kind: TopicKind; id: string };
   /** Page-specific sections placed before 延伸閱讀. */
   extra?: React.ReactNode;
+  /** The side column runs longer than the article (a 專題's own stories): other outlets' reports then stay
+   *  under the article; otherwise they take the full width below both. */
+  longSide?: boolean;
 }) {
   const content = publicArticleContent(storedContent);
   const state =
@@ -69,11 +74,17 @@ export default function ArticleView({
   const summary = article.summary?.trim();
   const sectionLabel = section ?? headline.section;
   const collections = (article.collections ?? []).filter((c) => !(self && c.kind === self.kind && c.id === self.id));
+  const coverage = (
+    <div className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
+      <OtherCoverage data={related} similar={<ArticleSimilar data={similar} publishedAt={article.publishedAt} />} />
+    </div>
+  );
   return (
-    // Wide screens: the article keeps its reading measure and 延伸閱讀 moves into a column beside it.
-    <div className="mx-auto max-w-[44rem] pb-10 pt-1 sm:pt-4 xl:grid xl:max-w-none xl:grid-cols-[minmax(0,44rem)_22rem] xl:items-start xl:justify-center xl:gap-x-12">
+    // Wide screens: the article, its way to the original and other outlets' reports; what the story belongs to
+    // and this outlet's other reports beside it, wide enough for a printed address. One group, centred.
+    <div className="mx-auto grid max-w-[46rem] grid-cols-1 gap-x-12 gap-y-10 pb-10 lg:max-w-[80rem] lg:grid-cols-[minmax(0,46fr)_minmax(0,31fr)]">
       <article className="min-w-0">
-        <nav aria-label="文章導覽" className="mb-8 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <nav aria-label="文章導覽" className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm sm:mb-6">
           <Link
             href={back.href}
             className="inline-flex min-h-9 items-center text-zinc-600 hover:text-brand-700 dark:text-zinc-400 dark:hover:text-brand-400"
@@ -86,8 +97,8 @@ export default function ArticleView({
           </div>
           <ReadingRecorder articleId={article.id} />
         </nav>
-        <header className="mb-7">
-          <p className="mb-4 flex flex-wrap items-center gap-3 text-xs font-medium tracking-wide text-brand-700 dark:text-brand-400">
+        <header className="mb-6">
+          <p className="mb-2 flex flex-wrap items-center gap-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">
             <MediaHoverLink media={article.media} className="hover:underline">
               {article.mediaTitle}
             </MediaHoverLink>
@@ -98,10 +109,10 @@ export default function ArticleView({
               </>
             )}
           </p>
-          <h1 className="break-words text-[1.75rem] font-semibold leading-[1.5] tracking-tight sm:text-[2.25rem]">
-            <Phrases text={headline.title} />
+          <h1 className="break-words text-[1.625rem] font-semibold leading-[1.4] tracking-tight sm:text-[2.125rem]">
+            <Phrases text={headline.title} words={article.tags} />
           </h1>
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-600 dark:text-zinc-400">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
             <AuthorCredits credits={article.authors} media={article.media} attributions={content.attributions} />
             <time dateTime={article.publishedDate ?? article.publishedAt}>{article.publishedDate ?? taipei(article.publishedAt)}</time>
             {content.body && (
@@ -110,34 +121,6 @@ export default function ArticleView({
               </span>
             )}
           </div>
-          <div className="mt-3">
-            <DiscoverySources sources={article.discoverySources} />
-          </div>
-          {collections.length > 0 && (
-            <nav aria-label="所屬議題與專題" className="mt-5 space-y-2 text-sm">
-              {(['topic', 'feature'] as const).map((kind) => {
-                const ofKind = collections.filter((c) => c.kind === kind);
-                return ofKind.length ? (
-                  <div key={kind} className="flex gap-3">
-                    <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{kindNoun(kind)}</span>
-                    <ul className="flex flex-wrap gap-x-4 gap-y-2">
-                      {ofKind.map((collection) => (
-                        <li key={collection.id}>
-                          <Link
-                            href={topicHref(collection.media, collection.id, kind)}
-                            className="text-brand-700 hover:underline dark:text-brand-300"
-                          >
-                            {collection.title}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null;
-              })}
-            </nav>
-          )}
-          <ArticleTags data={related} tags={article.tags} />
         </header>
         {summary && (
           <section aria-label="文章摘要" className="mb-7 border-l-2 border-brand-200 pl-4 dark:border-brand-700">
@@ -150,29 +133,73 @@ export default function ArticleView({
             <p className="whitespace-pre-wrap break-words text-base leading-8 text-zinc-700 dark:text-zinc-300">{summary}</p>
           </section>
         )}
-        <ArticleImage src={article.image} title={headline.title} mediaTitle={article.mediaTitle} />
-        <AdminFullText id={article.id} sourceUrl={article.url}>
-          {content.body ? (
+        <AdminFullText
+          id={article.id}
+          excerpt={
+            content.body ? (
+              <ArticleBody body={content.body} repeats={summary} />
+            ) : !summary && article.description ? (
+              <ArticleBody body={article.description} label="文章摘要" />
+            ) : null
+          }
+          state={
             <>
-              {content.status !== 'ok' && (
-                <p className="mb-6 border-l-2 border-amber-500 pl-4 text-sm leading-7 text-zinc-600 dark:text-zinc-400">{state.detail}</p>
-              )}
-              <ArticleBody body={content.body} sourceUrl={article.url} repeats={summary} />
+              <strong>{state.label}</strong> · {state.detail}
             </>
-          ) : !summary && article.description ? (
-            <ArticleBody body={article.description} sourceUrl={article.url} label="文章摘要" />
-          ) : (
-            <section className="my-8 rounded-lg bg-zinc-50 p-6 dark:bg-zinc-900" aria-label="內文狀態">
-              <h2 className="font-medium">{state.label}</h2>
-              <p className="mt-2 text-sm leading-7 text-zinc-600 dark:text-zinc-400">{state.detail}</p>
-              <div className="mt-4">
-                <SourceLink url={article.url} label="原站文章" showUrl />
-              </div>
-            </section>
+          }
+        >
+          {/^https?:\/\//i.test(article.url) && (
+            <a
+              href={article.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-analytics="open_original"
+              className={`mt-3 max-w-full max-sm:w-full ${primaryAction}`}
+            >
+              <span className="truncate">到〈{article.mediaTitle}〉讀全文</span>
+              <span aria-hidden="true">↗</span>
+              <span className="sr-only">（另開視窗）</span>
+            </a>
           )}
+          <div className="mt-1">
+            <SourceLink url={article.url} label="原站文章" showUrl />
+          </div>
         </AdminFullText>
+        <div className="mt-6">
+          <ArticleImage src={article.image} title={headline.title} mediaTitle={article.mediaTitle} />
+        </div>
+        <div className="mt-3">
+          <DiscoverySources sources={article.discoverySources} />
+        </div>
+        {collections.length > 0 && (
+          <nav aria-label="所屬議題與專題" className="mt-5 space-y-2 text-sm">
+            {(['topic', 'feature'] as const).map((kind) => {
+              const ofKind = collections.filter((c) => c.kind === kind);
+              return ofKind.length ? (
+                <div key={kind} className="flex gap-3">
+                  <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{kindNoun(kind)}</span>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                    {ofKind.map((collection) => (
+                      <li key={collection.id}>
+                        <Link
+                          href={topicHref(collection.media, collection.id, kind)}
+                          className="text-brand-700 hover:underline dark:text-brand-300"
+                        >
+                          {collection.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null;
+            })}
+          </nav>
+        )}
+        <ArticleTags data={related} tags={article.tags} />
+        {longSide && <div className="mt-10">{coverage}</div>}
       </article>
-      <footer className="mt-12 min-w-0 space-y-7 border-t border-zinc-200 pt-7 xl:mt-0 xl:border-t-0 xl:border-l xl:pt-1 xl:pl-8 dark:border-zinc-800">
+      {!longSide && <div className="min-w-0 lg:col-span-2 lg:row-start-2">{coverage}</div>}
+      <footer className="min-w-0 space-y-7 border-t lg:col-start-2 lg:row-start-1 border-zinc-200 pt-6 lg:border-t-0 lg:border-l lg:pt-1 lg:pl-8 dark:border-zinc-800">
         {extra}
         {content.attributions.length > 0 && (
           <section>
@@ -198,11 +225,7 @@ export default function ArticleView({
             </p>
           </section>
         )}
-        <ArticleRelated
-          data={related}
-          mediaTitle={article.mediaTitle}
-          similar={<ArticleSimilar data={similar} publishedAt={article.publishedAt} />}
-        />
+        <ArticleRelated data={related} mediaTitle={article.mediaTitle} />
       </footer>
     </div>
   );

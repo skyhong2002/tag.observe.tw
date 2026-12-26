@@ -1,11 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import ErrorState from '@/components/ErrorState';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
 import SaveButton from '@/components/reader/SaveButton';
 import SourceLink from '@/components/SourceLink';
+import { secondaryAction } from '@/lib/action-styles';
+import { attempt } from '@/lib/notice';
 import { type Follow, follows, readerFetch, setFollow, when } from '@/lib/reader';
-import { card } from './ReaderGate';
+import { useLoad } from '@/lib/use-load';
 
 // What to follow next (GET /auth/me/suggestions, app/src/reader/suggestions.ts):
 // capsules on /my/following/, and the other camp's reports on /my/.
@@ -22,18 +27,10 @@ export type SuggestionData = {
   reading: { tags: Suggestion[]; otherSide: OtherSide | null } | null;
 };
 
-const CAMP = { blue: '藍營', green: '綠營' } as const;
+const CAMP = { blue: '偏藍', green: '偏綠' } as const;
 const OTHER = { blue: 'green', green: 'blue' } as const;
 
-export function useSuggestions() {
-  const [data, setData] = useState<SuggestionData | null>(null);
-  useEffect(() => {
-    readerFetch<SuggestionData>('/auth/me/suggestions')
-      .then(setData)
-      .catch(() => {});
-  }, []);
-  return data;
-}
+export const useSuggestions = () => useLoad('suggestions', () => readerFetch<SuggestionData>('/auth/me/suggestions'));
 
 /** A follow toggle shaped like a tag: + to follow, ✓ once followed (pressing again undoes it). */
 function Pill({ s }: { s: Suggestion }) {
@@ -49,14 +46,12 @@ function Pill({ s }: { s: Suggestion }) {
         title={s.because}
         onClick={async () => {
           setBusy(true);
-          await setFollow(s, !on).catch(() => {});
+          await attempt(`follow:${s.kind}:${s.target}`, on ? `沒有取消追蹤「${s.label}」` : `沒有追蹤「${s.label}」`, () =>
+            setFollow(s, !on),
+          );
           setBusy(false);
         }}
-        className={`inline-flex min-h-8 max-w-[16rem] items-center gap-1 rounded-full border px-3 text-sm disabled:opacity-60 ${
-          on
-            ? 'border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-500 dark:bg-brand-950 dark:text-brand-200'
-            : 'border-zinc-300 text-zinc-700 hover:border-brand-600 hover:text-brand-700 dark:border-zinc-700 dark:text-zinc-300'
-        }`}
+        className={`${secondaryAction} max-w-[16rem]`}
       >
         <span className="truncate">{s.label}</span>
         <span aria-hidden="true" className="shrink-0 text-xs">
@@ -83,7 +78,8 @@ function Row({ title, list }: { title: string; list: Suggestion[] }) {
 
 /** /my/following/: everything worth following right now, as capsules. */
 export function SuggestionPills() {
-  const data = useSuggestions();
+  const { data, error, reload } = useSuggestions();
+  if (!data && error && error.status !== 401) return <ErrorState inline title="推薦暫時無法載入" error={error} retry={reload} />;
   if (!data) return null;
   const reading = data.reading?.tags ?? [];
   const read = new Set(reading.map((s) => s.target));
@@ -114,26 +110,30 @@ export function OtherSideReports({ other }: { other: OtherSide }) {
         近 30 天你讀的藍綠媒體報導有 {Math.round(other.share * 100)}% 來自{CAMP[other.camp]}，以下是{CAMP[OTHER[other.camp]]}
         的同主題報導。
       </p>
-      <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
+      <NewsList className="mt-3 text-sm">
         {other.articles.map((a) => (
-          <li key={a.id} className="px-3 py-2.5">
-            <p className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
+          <li key={a.id} className="news-row py-2.5">
+            <p className="news-meta flex flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
               <span className="font-medium">{a.mediaTitle}</span>
               <time dateTime={a.publishedAt}>{when(a.publishedAt)}</time>
               <Link href={`/tag/${encodeURIComponent(a.tag)}/`} className="hover:text-brand-700">
                 #{a.tag}
               </Link>
             </p>
-            <div className="mt-1 flex items-start justify-between gap-3">
-              <Link href={`/article/${a.id}/`} className="font-medium leading-snug hover:underline">
-                {a.title}
+            <h3 className="text-base font-medium leading-6">
+              <Link href={`/article/${a.id}/`} className="news-headline block hover:underline">
+                <Phrases text={a.title} words={[a.tag]} />
               </Link>
-              <SaveButton kind="article" id={a.id} className="shrink-0 !min-h-7 !px-2 !text-xs" />
+            </h3>
+            <div className="flex items-center justify-between gap-x-3">
+              <span className="min-w-0">
+                <SourceLink url={a.url} showUrl />
+              </span>
+              <SaveButton kind="article" id={a.id} className="shrink-0 !min-h-7 !px-2 !text-xs pointer-coarse:!min-h-11" />
             </div>
-            <SourceLink url={a.url} showUrl className="!min-h-5 !text-xs" />
           </li>
         ))}
-      </ul>
+      </NewsList>
     </section>
   );
 }

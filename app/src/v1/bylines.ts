@@ -44,13 +44,49 @@ export async function aggregateCredits(rows: CreditRow[], { sliceRows = 500 } = 
   return { entries, summaries, credited };
 }
 
-export function bylineParams(query: { hours?: string; page?: string; kind?: string; media?: string; q?: string }) {
+export const BYLINE_SORTS = ['articles', 'name', 'outlet'] as const;
+export type BylineSort = (typeof BYLINE_SORTS)[number];
+
+/** Over every byline that matches, before the page is cut out of them; equal ones keep the order they came in. */
+export function sortBylines(rows: readonly BylineSummary[], sort: BylineSort, dir: 'asc' | 'desc', media?: string) {
+  const counted = (entry: BylineSummary) => (media ? (entry.outlets.find((o) => o.media === media)?.count ?? 0) : entry.articles);
+  const compare = (a: BylineSummary, b: BylineSummary) =>
+    sort === 'articles'
+      ? counted(a) - counted(b)
+      : sort === 'name'
+        ? a.name.localeCompare(b.name, 'zh-Hant')
+        : (a.outlets[0]?.name ?? '').localeCompare(b.outlets[0]?.name ?? '', 'zh-Hant');
+  return [...rows].sort((a, b) => (dir === 'desc' ? -compare(a, b) : compare(a, b)));
+}
+
+export function bylineParams(query: {
+  hours?: string;
+  page?: string;
+  kind?: string;
+  media?: string;
+  q?: string;
+  sort?: string;
+  dir?: string;
+}) {
   const hours = Number(query.hours ?? 48),
     page = Number(query.page ?? 0);
   if (!Number.isInteger(hours) || hours < 1 || hours > 720 || !Number.isInteger(page) || page < 0 || page > 10000) return null;
   if (query.kind && !CREDIT_KINDS.includes(query.kind as CreditKind)) return null;
   if (query.media && !/^[a-z0-9_-]{1,64}$/i.test(query.media)) return null;
-  return { hours, page, kind: query.kind as CreditKind | undefined, media: query.media, q: query.q?.trim().slice(0, 120) ?? '' };
+  if (query.sort && !BYLINE_SORTS.includes(query.sort as BylineSort)) return null;
+  if (query.dir && query.dir !== 'asc' && query.dir !== 'desc') return null;
+  const sort = (query.sort as BylineSort | undefined) ?? 'articles';
+  return {
+    hours,
+    page,
+    kind: query.kind as CreditKind | undefined,
+    media: query.media,
+    // Legacy callers filter by outlet but paginate by global article count.
+    sortMedia: query.sort || query.dir ? query.media : undefined,
+    q: query.q?.trim().slice(0, 120) ?? '',
+    sort,
+    dir: (query.dir as 'asc' | 'desc' | undefined) ?? (sort === 'articles' ? ('desc' as const) : ('asc' as const)),
+  };
 }
 
 /** Read-only derivation from stored credits; no migration or crawler writes. */
@@ -87,7 +123,7 @@ export function registerBylines(app: FastifyInstance, db: Db) {
     }
     return entry.value;
   };
-  app.get<{ Querystring: { hours?: string; page?: string; kind?: string; media?: string; q?: string } }>(
+  app.get<{ Querystring: { hours?: string; page?: string; kind?: string; media?: string; q?: string; sort?: string; dir?: string } }>(
     '/api/v1/bylines',
     async (request, reply) => {
       const params = bylineParams(request.query);
@@ -99,10 +135,15 @@ export function registerBylines(app: FastifyInstance, db: Db) {
           (!params.media || entry.outlets.some((outlet) => outlet.media === params.media)),
       );
       const counts = Object.fromEntries(CREDIT_KINDS.map((kind) => [kind, scope.filter((entry) => entry.kind === kind).length]));
-      const filtered = scope.filter(
-        (entry) =>
-          (!params.kind || entry.kind === params.kind) &&
-          (!params.q || entry.name.toLocaleLowerCase().includes(params.q.toLocaleLowerCase())),
+      const filtered = sortBylines(
+        scope.filter(
+          (entry) =>
+            (!params.kind || entry.kind === params.kind) &&
+            (!params.q || entry.name.toLocaleLowerCase().includes(params.q.toLocaleLowerCase())),
+        ),
+        params.sort,
+        params.dir,
+        params.sortMedia,
       );
       const outlets = new Map<string, string>();
       for (const summary of data.summaries) for (const outlet of summary.outlets) outlets.set(outlet.media, outlet.name);

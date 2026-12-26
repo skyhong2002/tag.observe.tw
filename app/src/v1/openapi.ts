@@ -650,10 +650,12 @@ schemas.SimilarityEvidence = obj({
         directPair: nullable(ref('SimilarityPair')),
         diff: obj(
           {
+            originalPassage: str('共同片段在 sourceId 文章中的原文，保留標點。限兩篇正文均在公開期內且仍符合比對結果時提供'),
             title: nullable(arr(ref('DiffSegment'), '完整標題，標出修改')),
             body: nullable(ref('TextDiff', '兩篇正文都在刊登後七天公開期內才有；否則或改寫太多無法對齊時為 null')),
           },
           'origin 且有 directPair：本篇相對 sourceId 的修改',
+          ['originalPassage'],
         ),
         source: ref('Attribution'),
       },
@@ -718,6 +720,7 @@ schemas.ArticleSimilarity = obj({
 });
 const relatedArticle = obj({
   id: int(),
+  url: str('原站文章網址'),
   media: str(),
   mediaTitle: str(),
   title: str(),
@@ -735,7 +738,8 @@ schemas.ArticleRelated = obj({
       title: str('事件代表標題'),
       firstTime: time(),
       lastTime: time(),
-      sharedTags: arr(str()),
+      majorTags: arr(str(), '事件串的主要標籤，各頁都用這一組稱呼事件'),
+      sharedTags: arr(str(), '其中本篇也有的標籤'),
     }),
     '主要標籤與本篇重疊的事件，最多 3 個',
   ),
@@ -950,12 +954,17 @@ export const API_TAGS = [
   { name: 'writing', description: '寫法：轉述社群貼文與標題用詞' },
 ];
 
-const observationPage = obj({
-  path: str('本站路徑（未編碼）'),
-  kind: str('event／tag／topic／feature／article／journalist／media／page'),
-  title: str(),
-  views: int(),
-});
+const observationPage = obj(
+  {
+    path: str('本站路徑（未編碼）'),
+    kind: str('event／tag／topic／feature／article／journalist／media／page'),
+    title: str(),
+    threadTags: arr(str(), '事件頁的主要關鍵字'),
+    views: int(),
+  },
+  undefined,
+  ['threadTags'],
+);
 
 const creditEntity = obj({
   key: str('署名識別；部門依刊登媒體區分'),
@@ -1206,6 +1215,12 @@ export const ENDPOINTS: Endpoint[] = [
       ...bylineFilters,
       q('kind', '署名類型', str('', { enum: ['person', 'desk', 'organization', 'unknown'] })),
       q('q', '搜尋署名名稱', str()),
+      q(
+        'sort',
+        '對全部結果排序：articles 篇數、name 署名、outlet 刊登媒體。指定媒體時，明訂排序才依該媒體篇數排序；省略 sort 與 dir 時仍依總篇數排序',
+        str('', { enum: ['articles', 'name', 'outlet'] }),
+      ),
+      q('dir', '排序方向；預設篇數 desc，其他 asc', str('', { enum: ['asc', 'desc'] })),
     ],
     response: obj({
       generatedAt: time(),
@@ -1296,7 +1311,14 @@ export const ENDPOINTS: Endpoint[] = [
           clicks: int(),
           impressions: int(),
           position: nullable(num('以曝光加權的平均排名')),
-          pages: arr(obj({ path: str(), kind: str(), title: str(), clicks: int(), impressions: int() }), '搜尋點擊最多的 10 頁'),
+          pages: arr(
+            obj(
+              { path: str(), kind: str(), title: str(), threadTags: arr(str(), '事件頁的主要關鍵字'), clicks: int(), impressions: int() },
+              undefined,
+              ['threadTags'],
+            ),
+            '搜尋點擊最多的 10 頁',
+          ),
         }),
       ),
       vitals: nullable(arr(obj({ name: str('LCP／INP／CLS'), good: int(), needsImprovement: int(), poor: int() }), '各評級的樣本數')),
@@ -1510,6 +1532,7 @@ export const ENDPOINTS: Endpoint[] = [
     response: obj({
       media: str(),
       title: str(),
+      generatedAt: time('這份文章列表的產生時間'),
       sourceKind: str('discovery 為文章發現來源；publisher 為刊登媒體', { enum: ['discovery', 'publisher'] }),
       publisher: nullable(ref('OutletIdentity')),
       limit: int(),
@@ -2302,6 +2325,7 @@ export const ENDPOINTS: Endpoint[] = [
           news: arr(ref('Headline'), '代表新聞（最多 6 則），各附媒體陣營 camp'),
           relatedEventPk: nullable(str('= threadId 的字串形式（相容舊版）')),
           threadId: nullable(int('事件串 id，可查 /api/v1/events/threads/{id}')),
+          threadTags: nullable(arr(str(), '事件串整段期間的主要標籤，各頁都用這一組稱呼事件；`major` 只看這個小時')),
           prevRank: nullable(int('前一個快照的名次（依事件串或主要標籤比對）；null 表示本小時新上榜')),
           hours: nullable(int('事件串到這個小時為止已出現的小時數')),
           rankTrail: nullable(arr(nullable(int()), '事件串在截至本小時的 24 個快照小時的名次（最舊在前）；不在榜上的小時為 null')),

@@ -189,7 +189,7 @@ function Canvas({
           <p className="text-sm font-semibold">
             {active.label}
             {card.badge && (
-              <span className={`ml-2 rounded px-1.5 py-px text-[11px] font-medium ${badges[card.badge.tone]}`}>{card.badge.text}</span>
+              <span className={`ml-2 rounded px-1.5 py-px text-xs font-medium ${badges[card.badge.tone]}`}>{card.badge.text}</span>
             )}
           </p>
           <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 tabular-nums text-zinc-600 dark:text-zinc-400">

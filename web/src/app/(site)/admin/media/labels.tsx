@@ -1,3 +1,5 @@
+import { externalTag } from '@/components/MediaTagChips';
+export const categoryName = (key: string, label: string) => (key === 'blue' ? '偏藍' : key === 'green' ? '偏綠' : externalTag(label));
 export type Definition = { key: string; label: string; sort: number };
 export type Outlet = {
   media: string;
@@ -44,7 +46,7 @@ const tone: Record<string, string> = {
 const neutral = 'border-zinc-300 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
 
 export function LabelChip({ keyName, label }: { keyName: string; label: string }) {
-  return <span className={`rounded-full border px-2 py-0.5 text-xs ${tone[keyName] ?? neutral}`}>{label}</span>;
+  return <span className={`rounded-full border px-2 py-0.5 text-xs ${tone[keyName] ?? neutral}`}>{categoryName(keyName, label)}</span>;
 }
 
 /** Toggle chip: filled while selected. */
@@ -56,12 +58,12 @@ export function LabelToggle({ def, on, onToggle }: { def: Pick<Definition, 'key'
       onClick={onToggle}
       className={`min-h-9 rounded-full border px-3 text-sm transition-colors ${
         on
-          ? `${tone[def.key] ?? 'border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-400 dark:bg-brand-950 dark:text-brand-200'} font-medium`
-          : 'border-dashed border-zinc-300 text-zinc-500 hover:border-zinc-500 dark:border-zinc-700 dark:text-zinc-400'
+          ? `${tone[def.key] ?? 'border-brand-700 bg-brand-700 text-white'} font-medium`
+          : 'border-dashed border-zinc-300 text-zinc-600 hover:border-zinc-500 dark:border-zinc-700 dark:text-zinc-400'
       }`}
     >
       {on ? '✓ ' : '+ '}
-      {def.label}
+      {categoryName(def.key, def.label)}
     </button>
   );
 }

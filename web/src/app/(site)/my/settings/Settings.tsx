@@ -2,42 +2,55 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { prefs, readerFetch, savePrefs, when } from '@/lib/reader';
-import { button, card, field, note, primary } from '../ReaderGate';
+import CopyButton from '@/components/CopyButton';
+import ErrorState from '@/components/ErrorState';
+import { primaryAction, quietAction } from '@/lib/action-styles';
+import { attempt, notify } from '@/lib/notice';
+import { prefs, readerFetch, setHiddenMedia, when } from '@/lib/reader';
+import { asRequestError, type RequestError } from '@/lib/request';
+import { suggestJson } from '@/lib/suggest-request';
+import { useLoad } from '@/lib/use-load';
+import { button, card, field, Loading, note, primary } from '../ReaderGate';
 
 export default function Settings() {
   return (
-    <div className="space-y-10">
+    <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2 [&_section]:min-w-0 [&>section]:border-t [&>section]:border-zinc-300 [&>section]:pt-4 dark:[&>section]:border-zinc-700">
       <PrivateFeed />
+      <ApiKeys />
       <HiddenMedia />
       <Synced />
-      <ApiKeys />
       <MyReports />
     </div>
   );
 }
 
-function Copy({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
+/** A section whose read has not succeeded: still loading, or why not. An expired session is told once, on top. */
+function Waiting({ what, error, reload }: { what: string; error?: RequestError; reload: () => Promise<void> }) {
+  if (!error) return <Loading />;
+  if (error.status === 401) return null;
   return (
-    <button type="button" className={button} onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
-      {copied ? '已複製' : '複製'}
-    </button>
+    <div className="mt-3">
+      <ErrorState inline title={`${what}暫時無法載入`} error={error} retry={reload} />
+    </div>
   );
 }
 
+type FeedToken = { url: string | null; createdAt: string | null };
 function PrivateFeed() {
-  const [state, setState] = useState<{ url: string | null; createdAt: string | null } | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    readerFetch<{ url: string | null; createdAt: string | null }>('/auth/me/feed-token')
-      .then(setState)
-      .catch((e: Error) => setError(e.message));
-  }, []);
-  const run = (method: 'POST' | 'DELETE') =>
-    readerFetch<{ url: string | null; createdAt: string | null }>('/auth/me/feed-token', { method })
-      .then(setState)
-      .catch((e: Error) => setError(e.message));
+  const { data: state, error, reload, set } = useLoad('feed-token', () => readerFetch<FeedToken>('/auth/me/feed-token'));
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const run = async (method: 'POST' | 'DELETE', what: string) => {
+    setBusy(true);
+    setProblem('');
+    try {
+      set(await readerFetch<FeedToken>('/auth/me/feed-token', { method }));
+    } catch (err) {
+      setProblem(`${what}。${asRequestError(err).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <section>
       <h2 className="text-lg font-semibold">私人 RSS</h2>
@@ -45,32 +58,47 @@ function PrivateFeed() {
         把「我的動態」訂閱到 RSS
         閱讀器（Feedly、Inoreader、NetNewsWire…），有新報導時就會看到。網址本身就是鑰匙，不要公開分享；外流時按「換一個網址」，舊網址立刻失效。
       </p>
-      {error && <p className="mt-2 text-sm text-red-700 dark:text-red-400">{error}</p>}
+      {problem && (
+        <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
+          {problem}
+        </p>
+      )}
+      {!state && <Waiting what="私人 RSS 網址" error={error} reload={reload} />}
       {state &&
         (state.url ? (
           <div className="mt-3 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <input
                 readOnly
                 value={state.url}
                 aria-label="私人 RSS 網址"
-                className={`${field} w-full max-w-xl font-mono text-xs`}
+                className={`${field} min-w-0 max-w-xl flex-1 font-mono text-xs`}
                 onFocus={(e) => e.target.select()}
               />
-              <Copy text={state.url} />
+              <CopyButton text={state.url} what="網址" className={button} />
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={button} onClick={() => confirm('舊網址會立刻失效，確定換一個？') && run('POST')}>
+              <button
+                type="button"
+                className={button}
+                disabled={busy}
+                onClick={() => confirm('舊網址會立刻失效，確定換一個？') && run('POST', '網址沒有更換，舊的仍然有效')}
+              >
                 換一個網址
               </button>
-              <button type="button" className={button} onClick={() => confirm('停用後 RSS 閱讀器會讀不到，確定？') && run('DELETE')}>
+              <button
+                type="button"
+                className={button}
+                disabled={busy}
+                onClick={() => confirm('停用後 RSS 閱讀器會讀不到，確定？') && run('DELETE', '沒有停用，網址仍然有效')}
+              >
                 停用
               </button>
             </div>
           </div>
         ) : (
-          <button type="button" className={`${primary} mt-3`} onClick={() => run('POST')}>
-            建立私人 RSS 網址
+          <button type="button" className={`${primary} mt-3`} disabled={busy} onClick={() => run('POST', '網址沒有建立')}>
+            {busy ? '建立中…' : '建立私人 RSS 網址'}
           </button>
         ))}
     </section>
@@ -78,19 +106,31 @@ function PrivateFeed() {
 }
 
 function HiddenMedia() {
-  const saved = prefs.useValue();
+  const { value: saved, error, reload } = prefs.useLoad();
   const hidden = saved?.hiddenMedia ?? [];
   const [names, setNames] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState('');
   useEffect(() => {
-    readerFetch<Record<string, { title: string | null }>>('/api/v1/media')
+    // Only names; without them the outlets show by their keys.
+    suggestJson<Record<string, { title: string | null }>>('/api/v1/media')
       .then((body) => setNames(Object.fromEntries(Object.entries(body).map(([m, info]) => [m, info.title ?? m]))))
       .catch(() => {});
   }, []);
+  const unhide = async (media: string) => {
+    const name = names[media] ?? media;
+    const key = `hide:${media}`;
+    setBusy(media);
+    if (await attempt(key, `${name}還是隱藏的`, () => setHiddenMedia(media, false)))
+      notify({ key, tone: 'info', text: `${name}會重新出現在我的動態。` });
+    setBusy('');
+  };
   return (
     <section>
       <h2 className="text-lg font-semibold">隱藏的媒體</h2>
       <p className={note}>在「我的動態」按「隱藏這家」的媒體，不會出現在動態與私人 RSS 裡。</p>
-      {!hidden.length ? (
+      {!saved ? (
+        <Waiting what="隱藏的媒體" error={error} reload={reload} />
+      ) : !hidden.length ? (
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">沒有隱藏任何媒體。</p>
       ) : (
         <ul className="mt-3 flex flex-wrap gap-2">
@@ -102,10 +142,12 @@ function HiddenMedia() {
               {names[m] ?? m}
               <button
                 type="button"
-                className="rounded-full px-2 text-xs text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                onClick={() => savePrefs({ hiddenMedia: hidden.filter((x) => x !== m) })}
+                className={quietAction}
+                disabled={busy !== ''}
+                aria-label={`取消隱藏${names[m] ?? m}`}
+                onClick={() => unhide(m)}
               >
-                取消隱藏
+                {busy === m ? '處理中…' : '取消隱藏'}
               </button>
             </li>
           ))}
@@ -136,31 +178,34 @@ function Synced() {
 
 type Key = { id: number; prefix: string; label: string; createdAt: string; lastUsedAt: string | null };
 function ApiKeys() {
-  const [keys, setKeys] = useState<{ keys: Key[]; max: number } | null>(null);
+  const { data: keys, error, reload, set } = useLoad('api-keys', () => readerFetch<{ keys: Key[]; max: number }>('/auth/me/api-keys'));
   const [label, setLabel] = useState('');
   const [fresh, setFresh] = useState('');
-  const [error, setError] = useState('');
-  useEffect(() => {
-    readerFetch<{ keys: Key[]; max: number }>('/auth/me/api-keys')
-      .then(setKeys)
-      .catch((e: Error) => setError(e.message));
-  }, []);
-  const create = async () => {
-    setError('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const run = async (what: string, action: () => Promise<void>) => {
+    setBusy(true);
+    setProblem('');
     try {
-      const body = await readerFetch<{ key: string; keys: Key[]; max: number }>('/auth/me/api-keys', { method: 'POST', body: { label } });
-      setFresh(body.key);
-      setKeys(body);
-      setLabel('');
+      await action();
     } catch (err) {
-      setError((err as Error).message);
+      setProblem(`${what}。${asRequestError(err).message}`);
+    } finally {
+      setBusy(false);
     }
   };
+  const create = () =>
+    run('金鑰沒有建立', async () => {
+      const body = await readerFetch<{ key: string; keys: Key[]; max: number }>('/auth/me/api-keys', { method: 'POST', body: { label } });
+      setFresh(body.key);
+      set(body);
+      setLabel('');
+    });
   const revoke = async (key: Key) => {
     if (!confirm(`撤銷「${key.label}」？使用這把金鑰的程式會回到一般額度。`)) return;
-    await readerFetch<{ keys: Key[]; max: number }>(`/auth/me/api-keys/${key.id}`, { method: 'DELETE' })
-      .then(setKeys)
-      .catch((e: Error) => setError(e.message));
+    await run('金鑰沒有撤銷，仍然有效', async () =>
+      set(await readerFetch<{ keys: Key[]; max: number }>(`/auth/me/api-keys/${key.id}`, { method: 'DELETE' })),
+    );
   };
   return (
     <section>
@@ -175,24 +220,29 @@ function ApiKeys() {
       {fresh && (
         <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40">
           <p className="font-medium">新的金鑰只顯示這一次，請現在複製保存：</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <code className="break-all rounded bg-white px-2 py-1 text-xs dark:bg-zinc-900">{fresh}</code>
-            <Copy text={fresh} />
+          <div className="mt-2 flex items-center gap-2">
+            <code className="min-w-0 break-all rounded bg-white px-2 py-1 text-xs dark:bg-zinc-900">{fresh}</code>
+            <CopyButton text={fresh} what="金鑰" className={button} />
           </div>
           <pre className="mt-2 overflow-x-auto text-xs text-zinc-600 dark:text-zinc-400">{`curl -H 'x-api-key: ${fresh}' https://tag.observe.tw/api/v1/ranking`}</pre>
         </div>
       )}
-      {error && <p className="mt-2 text-sm text-red-700 dark:text-red-400">{error}</p>}
+      {problem && (
+        <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
+          {problem}
+        </p>
+      )}
+      {!keys && <Waiting what="金鑰清單" error={error} reload={reload} />}
       {keys && keys.keys.length > 0 && (
         <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
           {keys.keys.map((k) => (
-            <li key={k.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+            <li key={k.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <span className="font-medium">{k.label}</span>
               <code className="text-xs text-zinc-600 dark:text-zinc-400">{k.prefix}…</code>
               <span className="text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
                 建立 {when(k.createdAt)} · {k.lastUsedAt ? `最近使用 ${when(k.lastUsedAt)}` : '尚未使用'}
               </span>
-              <button type="button" className={`${button} ml-auto`} onClick={() => revoke(k)}>
+              <button type="button" className={`${button} ml-auto`} disabled={busy} onClick={() => revoke(k)}>
                 撤銷
               </button>
             </li>
@@ -201,7 +251,7 @@ function ApiKeys() {
       )}
       {keys && keys.keys.length < keys.max && (
         <form
-          className="mt-3 flex flex-wrap items-center gap-2"
+          className="mt-3 flex items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (label.trim()) create();
@@ -213,10 +263,10 @@ function ApiKeys() {
             maxLength={64}
             placeholder="用途，例如：研究計畫"
             aria-label="金鑰名稱"
-            className={`${field} w-full max-w-xs`}
+            className={`${field} min-w-0 max-w-xs flex-1`}
           />
-          <button type="submit" className={button} disabled={!label.trim()}>
-            建立金鑰
+          <button type="submit" className={primaryAction} disabled={busy || !label.trim()}>
+            {busy ? '處理中…' : '建立金鑰'}
           </button>
         </form>
       )}
@@ -238,21 +288,21 @@ export const REPORT_KIND: Record<string, string> = { tags: '標籤', byline: '�
 export const REPORT_STATUS: Record<Report['status'], string> = { open: '待處理', accepted: '已採納', rejected: '未採納' };
 
 function MyReports() {
-  const [reports, setReports] = useState<Report[] | null>(null);
-  useEffect(() => {
-    readerFetch<{ reports: Report[] }>('/auth/me/reports')
-      .then((body) => setReports(body.reports))
-      .catch(() => setReports([]));
-  }, []);
+  const {
+    data: reports,
+    error,
+    reload,
+  } = useLoad('reports', () => readerFetch<{ reports: Report[] }>('/auth/me/reports').then((body) => body.reports));
   return (
-    <section>
+    <section id="reports" className="scroll-mt-20 xl:col-span-2">
       <h2 className="text-lg font-semibold">我的回報</h2>
       <p className={note}>在文章頁按「回報錯誤」送出的內容與處理結果。</p>
+      {!reports && <Waiting what="回報紀錄" error={error} reload={reload} />}
       {reports && !reports.length && <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">還沒有回報。</p>}
       {reports && reports.length > 0 && (
         <ul className={`${card} mt-3 divide-y divide-zinc-200 dark:divide-zinc-800`}>
           {reports.map((r) => (
-            <li key={r.id} className="px-3 py-2">
+            <li key={r.id} className="py-2">
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
                 {when(r.createdAt)} · {REPORT_KIND[r.kind] ?? r.kind} · <span className="font-medium">{REPORT_STATUS[r.status]}</span>
               </p>

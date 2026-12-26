@@ -2,18 +2,24 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import CopyButton from '@/components/CopyButton';
 import FilterButtons from '@/components/FilterButtons';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
+import { requestJson } from '@/lib/request';
 import { table } from '@/lib/table-styles';
+import { taipeiTime } from '@/lib/taipei-time';
+import { useLoad } from '@/lib/use-load';
 import { adminFetch, note } from '../AdminGate';
-import { type Definition, LabelChip, type Outlet, OutletIcon, ROBOTS, robotsLabel, TRIGGERS } from './labels';
+import AdminLoad from '../AdminLoad';
+import { categoryName, type Definition, LabelChip, type Outlet, OutletIcon, ROBOTS, robotsLabel, TRIGGERS } from './labels';
 
 // A bookmark that opens /admin/media/ for whatever news page is showing.
 export function Bookmarklet() {
   const link = useRef<HTMLAnchorElement>(null);
   const [code, setCode] = useState('');
-  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const source = `javascript:location.href='${location.origin}/admin/media/?url='+encodeURIComponent(location.href)`;
     // React refuses javascript: hrefs, so set it on the element directly.
@@ -25,30 +31,20 @@ export function Bookmarklet() {
       <h2 className="text-lg font-semibold">從新聞網站直接設定</h2>
       <p className={note}>
         把下面的按鈕拖到 Chrome
-        的書籤列。之後在任何新聞網站的文章頁按這個書籤，就會跳到這家媒體的設定頁，可以調整標籤（藍營、綠營、新聞、非主流…）、重抓這篇文章或馬上跑爬蟲。
+        的書籤列。之後在任何新聞網站的文章頁按這個書籤，就會跳到這家媒體的設定頁，可以調整標籤（偏藍、偏綠、新聞、非主流…）、重抓這篇文章或馬上跑爬蟲。
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <a
-          ref={link}
-          href="/admin/media/"
-          onClick={(event) => event.preventDefault()}
-          className="inline-flex min-h-9 cursor-grab items-center rounded-full bg-brand-700 px-4 text-sm font-medium text-white shadow-sm"
-        >
+        <a ref={link} href="/admin/media/" onClick={(event) => event.preventDefault()} className={`${primaryAction} cursor-grab`}>
           設定這家媒體
         </a>
-        <button
-          type="button"
-          disabled={!code}
-          onClick={() => navigator.clipboard.writeText(code).then(() => setCopied(true))}
-          className="min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 dark:border-zinc-700"
-        >
-          {copied ? '已複製' : '複製書籤網址'}
-        </button>
+        <CopyButton text={code} what="書籤網址" label="複製書籤網址" className={secondaryAction} />
       </div>
       <details className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
         <summary className="cursor-pointer">沒辦法拖曳？手動加入</summary>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
-          <li>按「複製書籤網址」。</li>
+          <li>
+            按「複製書籤網址」，或自己選取這段：<code className="break-all text-xs">{code}</code>
+          </li>
           <li>在 Chrome 書籤列按右鍵 →「新增網頁…」。</li>
           <li>名稱填「設定這家媒體」，網址欄貼上剛才複製的內容，儲存。</li>
         </ol>
@@ -65,26 +61,15 @@ type Row = Outlet & { stats: Stats | null };
 type SortKey = 'title' | 'status' | 'last7d' | 'tagged' | 'lastArticle' | 'robots' | 'rules' | 'edits' | 'lastEdit';
 
 const STATUS: Record<Status | 'none', { label: string; color: string; path: string }> = {
-  ok: { label: '正常', color: '#0ca30c', path: 'M5 10.5l3 3 7-7' },
-  stale: { label: '無近期文章', color: '#b7860b', path: 'M10 5v5l3 2' },
+  ok: { label: '正常', color: 'currentColor', path: 'M5 10.5l3 3 7-7' },
+  stale: { label: '無近期文章', color: 'currentColor', path: 'M10 5v5l3 2' },
   failing: { label: '抓取失敗', color: '#d03b3b', path: 'M6 6l8 8M14 6l-8 8' },
   disabled: { label: '未啟用', color: '#71717a', path: 'M6 10h8' },
   none: { label: '未收錄', color: '#a1a1aa', path: '' },
 };
 const STATUS_ORDER = ['ok', 'stale', 'failing', 'disabled', 'none'] as const;
 const collator = new Intl.Collator('zh-Hant-TW-u-co-stroke');
-// Short Taipei time (10/17 21:08); rendered after the fetch, so no hydration mismatch.
-const when = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleString('zh-TW', {
-        timeZone: 'Asia/Taipei',
-        month: 'numeric',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      })
-    : '—';
+const when = (iso: string | null, full = false) => (iso ? taipeiTime(iso, full) : '—');
 const who = (email: string) => email.split('@')[0];
 
 function StatusBadge({ status }: { status: Status | 'none' }) {
@@ -113,26 +98,21 @@ function StatusBadge({ status }: { status: Status | 'none' }) {
 // only the camp (藍營／綠營) is edited here. Filters narrow by tag and crawl
 // status; the name opens the editor.
 export function Outlets() {
-  const [data, setData] = useState<{ media: Outlet[]; categories: Definition[]; trafficSite?: string } | null>(null);
-  const [stats, setStats] = useState<Map<string, Stats> | null>(null);
+  const { data, error, reload } = useLoad('media', () =>
+    adminFetch<{ media: Outlet[]; categories: Definition[]; trafficSite?: string }>('/auth/admin/media'),
+  );
+  const crawl = useLoad('stats', async () => {
+    const body = await requestJson<{ media: Array<Stats & { media: string }> }>('/api/v1/media-stats');
+    return new Map<string, Stats>(body.media.map((m) => [m.media, m]));
+  });
+  const stats = crawl.data;
   const [query, setQuery] = useState('');
   const [label, setLabel] = useState('all');
   const [status, setStatus] = useState('all');
   const [sort, setSort] = useState<SortKey>('last7d');
   const [descending, setDescending] = useState(true);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    adminFetch<{ media: Outlet[]; categories: Definition[]; trafficSite?: string }>('/auth/admin/media')
-      .then(setData)
-      .catch((e: Error) => setError(e.message));
-    fetch('/api/v1/media-stats')
-      .then((r) => (r.ok ? r.json() : { media: [] }))
-      .then((body: { media: Array<Stats & { media: string }> }) => setStats(new Map(body.media.map((m) => [m.media, m]))))
-      .catch(() => setStats(new Map()));
-  }, []);
-  const labels = useMemo(() => new Map(data?.categories.map((d) => [d.key, d.label])), [data]);
-  if (error) return <p className={note}>{error}</p>;
-  if (!data) return <p className={note}>載入中…</p>;
+  const labels = useMemo(() => new Map(data?.categories.map((d) => [d.key, categoryName(d.key, d.label)])), [data]);
+  if (!data) return <AdminLoad what="媒體總表" error={error} retry={reload} />;
 
   const rows: Row[] = data.media.map((o) => ({ ...o, stats: stats?.get(o.media) ?? null }));
   const statusOf = (r: Row) => r.stats?.status ?? 'none';
@@ -184,7 +164,7 @@ export function Outlets() {
     <th
       key={key}
       aria-sort={sort === key ? (descending ? 'descending' : 'ascending') : 'none'}
-      className={`${className} !py-1.5 font-medium`}
+      className={`${className} font-medium`}
       title={title}
     >
       <button
@@ -197,8 +177,8 @@ export function Outlets() {
       </button>
     </th>
   );
-  const plain = (text: string) => <th className={`${table.cell} !py-1.5 font-medium whitespace-nowrap`}>{text}</th>;
-  const muted = 'text-zinc-400 dark:text-zinc-600';
+  const plain = (text: string) => <th className={`${table.cell} font-medium whitespace-nowrap`}>{text}</th>;
+  const muted = 'text-zinc-600 dark:text-zinc-400';
 
   return (
     <section className="space-y-3">
@@ -213,38 +193,45 @@ export function Outlets() {
         />
       </div>
       <p className={note}>
-        政治傾向（藍營、綠營）在這裡設定。其他標籤來自網站雷達，這裡只顯示；要修改請到網站雷達上該媒體網域的網站頁投票或覆寫，或到{' '}
+        政治傾向（偏藍、偏綠）在這裡設定。其他標籤來自網站雷達，這裡只顯示；要修改請到網站雷達上該媒體網域的網站頁投票或覆寫，或到{' '}
         <a href={`${data.trafficSite ?? 'https://site.observe.tw'}/sites/`} className="underline underline-offset-2">
           網站雷達管理頁
         </a>
         批次修改。
       </p>
-      <FilterButtons
-        label="標籤"
-        showLabel
-        value={label}
-        onChange={setLabel}
-        options={[
-          option('all', '全部', 'label', () => true),
-          option('none', '沒有標籤', 'label', (r) => !keysOf(r).length),
-          ...data.categories.map((d) => option(d.key, d.label, 'label', (r) => r.categories.includes(d.key))),
-          ...tagList.map((t) => option(`t:${t}`, t, 'label', (r) => !!r.tags?.includes(t))),
-        ]}
-      />
-      <FilterButtons
-        label="收錄狀態"
-        showLabel
-        value={status}
-        onChange={setStatus}
-        options={[
-          option('all', '全部', 'status', () => true),
-          ...STATUS_ORDER.map((s) => option(s, STATUS[s].label, 'status', (r) => statusOf(r) === s)),
-        ]}
-      />
+      <PhoneDisclosure label={`按標籤與收錄狀態篩選 · ${[label, status].filter((v) => v !== 'all').length} 項已套用`}>
+        <div className="space-y-2">
+          <FilterButtons
+            label="標籤"
+            showLabel
+            value={label}
+            onChange={setLabel}
+            options={[
+              option('all', '全部', 'label', () => true),
+              option('none', '沒有標籤', 'label', (r) => !keysOf(r).length),
+              ...data.categories.map((d) => option(d.key, categoryName(d.key, d.label), 'label', (r) => r.categories.includes(d.key))),
+              ...tagList.map((t) => option(`t:${t}`, categoryName(`t:${t}`, t), 'label', (r) => !!r.tags?.includes(t))),
+            ]}
+          />
+          {!stats && crawl.error && <AdminLoad what="收錄狀態與文章數" error={crawl.error} retry={crawl.reload} />}
+          {stats && (
+            <FilterButtons
+              label="收錄狀態"
+              showLabel
+              value={status}
+              onChange={setStatus}
+              options={[
+                option('all', '全部', 'status', () => true),
+                ...STATUS_ORDER.map((s) => option(s, STATUS[s].label, 'status', (r) => statusOf(r) === s)),
+              ]}
+            />
+          )}
+        </div>
+      </PhoneDisclosure>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         顯示 {shown.length} / {rows.length} 家。點名稱打開這家媒體的設定。
       </p>
-      <TableScroller card label="所有媒體，可左右捲動">
+      <TableScroller compact={[3, 2, 4]} phoneRows={30} unit="家" card label="所有媒體，可左右捲動">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">
             <tr className="bg-(--table-head-bg)">
@@ -256,20 +243,21 @@ export function Outlets() {
               {th('lastArticle', '最新文章', table.cell)}
               {th('robots', 'robots.txt', table.cell, '主網域 robots.txt 最近一次讀到的內容；只記錄，爬蟲不遵守')}
               {th('rules', 'AI 規則', table.cell, '驗證通過、正在使用的 AI 產生爬取規則')}
-              {th('edits', '修改', table.num, '本站標籤的修改次數：政治傾向，以及 2026-10-24 改用網站雷達之前的舊標籤')}
+              {th('edits', '修改', table.num, '本站標籤的修改次數：政治傾向，以及 2026/10/24 改用網站雷達之前的舊標籤')}
               {th('lastEdit', '最近修改', table.cell)}
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {shown.map((r) => (
               <tr key={r.media} className={`${table.row} whitespace-nowrap`}>
-                <th scope="row" className={`${table.lead} !py-1.5 text-left font-normal`} title={r.media}>
+                <th scope="row" className={`${table.lead} text-left font-normal`} title={r.media}>
                   <Link href={`/admin/media/?media=${r.media}`} className={`${table.leadBox} flex items-center gap-2 hover:underline`}>
                     <OutletIcon outlet={r} />
                     <span className={`${table.leadText} font-medium`}>{r.title}</span>
                   </Link>
+                  <RowDetails name={r.title} />
                 </th>
-                <td className={`${table.cell} !py-1.5`}>
+                <td className={`${table.cell}`}>
                   <span className="flex gap-1">
                     {r.categories.map((c) => (
                       <LabelChip key={c} keyName={c} label={labels.get(c) ?? c} />
@@ -280,29 +268,25 @@ export function Outlets() {
                     {!keysOf(r).length && <span className={`text-xs ${muted}`}>—</span>}
                   </span>
                 </td>
-                <td className={`${table.cell} !py-1.5`}>
-                  {stats ? <StatusBadge status={statusOf(r)} /> : <span className={muted}>…</span>}
+                <td className={`${table.cell}`}>
+                  {stats ? <StatusBadge status={statusOf(r)} /> : <span className={muted}>{crawl.error ? '未知' : '…'}</span>}
                 </td>
-                <td className={`${table.num} !py-1.5 ${r.stats?.last7d ? '' : muted}`}>
-                  {r.stats ? r.stats.last7d.toLocaleString() : '—'}
-                </td>
-                <td className={`${table.num} !py-1.5 ${r.stats?.taggedShare24h == null ? muted : ''}`}>
+                <td className={`${table.num} ${r.stats?.last7d ? '' : muted}`}>{r.stats ? r.stats.last7d.toLocaleString() : '—'}</td>
+                <td className={`${table.num} ${r.stats?.taggedShare24h == null ? muted : ''}`}>
                   {r.stats?.taggedShare24h == null ? '—' : `${Math.round(r.stats.taggedShare24h * 100)}%`}
                 </td>
-                <td className={`${table.cell} !py-1.5 tabular-nums ${r.stats?.lastArticle ? '' : muted}`}>
-                  {when(r.stats?.lastArticle ?? null)}
-                </td>
+                <td className={`${table.cell} tabular-nums ${r.stats?.lastArticle ? '' : muted}`}>{when(r.stats?.lastArticle ?? null)}</td>
                 <td
-                  className={`${table.cell} !py-1.5 ${r.robots ? ROBOTS[r.robots.status].className : muted}`}
+                  className={`${table.cell} ${r.robots ? ROBOTS[r.robots.status].className : muted}`}
                   title={r.robots ? `${r.robots.host} · ${when(r.robots.checkedAt)} 讀取` : '尚未讀取'}
                 >
                   {r.robots ? robotsLabel(r.robots) : '—'}
                 </td>
-                <td className={`${table.cell} !py-1.5 ${r.generatedRules ? '' : muted}`}>
+                <td className={`${table.cell} ${r.generatedRules ? '' : muted}`}>
                   {r.generatedRules ? `第 ${r.generatedRules.revision} 版 · ${TRIGGERS[r.generatedRules.trigger]}` : '—'}
                 </td>
-                <td className={`${table.num} !py-1.5 ${r.edits ? '' : muted}`}>{r.edits?.count ?? '—'}</td>
-                <td className={`${table.cell} !py-1.5 tabular-nums ${r.edits ? '' : muted}`} title={r.edits?.lastBy}>
+                <td className={`${table.num} ${r.edits ? '' : muted}`}>{r.edits?.count ?? '—'}</td>
+                <td className={`${table.cell} tabular-nums ${r.edits ? '' : muted}`} title={r.edits?.lastBy}>
                   {r.edits ? `${when(r.edits.lastAt)} · ${who(r.edits.lastBy)}` : '—'}
                 </td>
               </tr>

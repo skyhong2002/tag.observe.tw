@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { VisualPicture } from '@/components/TagVisual';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import type { TagVisual } from '@/lib/api';
+import { asRequestError, type RequestError } from '@/lib/request';
 import AdminGate, { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 
 // Pictures for non-person tags (docs/tag-visuals.md), reviewed like the
 // person avatars (/admin/avatars/): each tag shows its candidates — the
@@ -66,9 +69,8 @@ const KINDS: [Kind | 'none' | null, string][] = [
   ['none', '沒有圖'],
 ];
 const KIND_LABEL: Record<Kind, string> = { place: '地方', flag: '國旗', logo: '標誌', emoji: 'emoji' };
-const pill = (on: boolean) =>
-  `min-h-9 rounded-full px-3 ${on ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-700'}`;
-const button = 'min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 dark:border-zinc-700';
+const pill = (on: boolean) => `min-h-9 rounded-full px-3 ${on ? 'bg-brand-700 text-white' : 'border border-zinc-300 dark:border-zinc-700'}`;
+const button = secondaryAction;
 const input = 'min-h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 
 export default function TagVisualReview() {
@@ -87,7 +89,7 @@ function Review() {
   const [lookup, setLookup] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState<Page | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<RequestError | null>(null);
   // /admin/tag-visuals/?tag=… (the tag page's 「換圖」 link) opens that one tag.
   useEffect(() => {
     const tag = new URLSearchParams(window.location.search).get('tag')?.trim();
@@ -107,21 +109,25 @@ function Review() {
   const load = useCallback(() => {
     const q = query ? `tag=${encodeURIComponent(query)}` : `status=${status}${kind ? `&kind=${kind}` : ''}&offset=${offset}`;
     const id = ++latest.current;
-    adminFetch<Page>(`/auth/admin/tag-visuals?${q}`)
+    return adminFetch<Page>(`/auth/admin/tag-visuals?${q}`)
       .then((p) => {
         if (id !== latest.current) return;
         setPage(p);
-        setError('');
+        setError(null);
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: unknown) => {
+        if (id === latest.current) setError(asRequestError(e));
+      });
   }, [status, kind, offset, query]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
   const act = async (call: () => Promise<unknown>) => {
     try {
       await call();
       load();
     } catch (e) {
-      setError((e as Error).message);
+      setError(asRequestError(e));
     }
   };
   const total = page ? Object.values(page.kinds).reduce((a, b) => a + b, 0) : 0;
@@ -152,7 +158,7 @@ function Review() {
           }}
         >
           <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="查一個標籤" className={input} aria-label="標籤" />
-          <button type="submit" className={button}>
+          <button type="submit" className={primaryAction}>
             查詢
           </button>
         </form>
@@ -180,9 +186,13 @@ function Review() {
           })}
         </div>
       )}
-      {error && <p className="mt-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
+      {page && error && (
+        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
+          {error.message}
+        </p>
+      )}
       {!page ? (
-        <p className={note}>載入中…</p>
+        <AdminLoad what="標籤的配圖" error={error} retry={load} />
       ) : !page.visuals.length ? (
         <p className={note}>沒有標籤。</p>
       ) : (
@@ -276,7 +286,7 @@ function VisualRow({ row: r, act, single }: { row: Row; act: (call: () => Promis
                 <VisualPicture visual={asVisual(c)} size={96} />
               </span>
               <span className="mt-1 block">
-                #{c.rank} · {KIND_LABEL[c.kind]}
+                候選 {c.rank} · {KIND_LABEL[c.kind]}
                 {inUse && ' · 使用中'}
               </span>
               {c.note && <span className="block truncate text-zinc-500 dark:text-zinc-400">{c.note}</span>}
@@ -355,7 +365,7 @@ function OwnPicture({
             className={`${input} w-20`}
             aria-label="emoji"
           />
-          <button type="submit" className={button}>
+          <button type="submit" className={primaryAction}>
             改用
           </button>
         </form>

@@ -4,10 +4,9 @@ import { GridComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useRef, useState } from 'react';
+import { shortDay } from '@/lib/taipei-time';
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
-
-const shortDay = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
 
 function useDark() {
   const [dark, setDark] = useState(false);
@@ -41,7 +40,7 @@ export default function DailyBarsCanvas({
     const chart = echarts.init(ref.current);
     const ink = dark ? '#a1a1aa' : '#71717a',
       grid = dark ? '#27272a' : '#f4f4f5',
-      bar = dark ? '#fb923c' : '#c2410c';
+      bar = dark ? '#a1a1aa' : '#52525b';
     const last = days.length - 1;
     chart.setOption({
       animation: false,

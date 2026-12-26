@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import BylineKinds from '@/components/BylineKinds';
 import FilterChips from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import MediaIcon from '@/components/MediaIcon';
+import MethodLink from '@/components/MethodLink';
+import SortHeading from '@/components/SortHeading';
 import TableScroller from '@/components/TableScroller';
 import { taipei } from '@/lib/api';
 import { BYLINE_HOURS, bylineHours, bylineHref, CREDIT_KINDS, fetchBylines, periodLabel } from '@/lib/bylines';
+import { count } from '@/lib/numbers';
 import { pageMetadata } from '@/lib/seo.mts';
 import { table } from '@/lib/table-styles';
 import JournalistOverview from '../journalist/JournalistOverview';
@@ -16,7 +20,7 @@ export const metadata = pageMetadata(
   '探索個人、筆名、編輯部、團隊與機構署名，查看文章、刊登媒體與原文標示的角色。',
 );
 export const revalidate = 120;
-type Query = { kind?: string; hours?: string; q?: string; media?: string; page?: string };
+type Query = { kind?: string; hours?: string; q?: string; media?: string; page?: string; sort?: string; dir?: string };
 export default async function BylineIndexPage({ searchParams }: { searchParams: Promise<Query> }) {
   const sp = await searchParams;
   const selectedHours = bylineHours(sp.hours);
@@ -29,6 +33,8 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
         <JournalistOverview hours={hours} initialQuery={sp.q?.trim().slice(0, 120)} initialMedia={sp.media} />
       </div>
     );
+  const sort = sp.sort === 'name' || sp.sort === 'outlet' ? sp.sort : 'articles';
+  const descending = sp.dir ? sp.dir === 'desc' : sort === 'articles';
   const query = {
     hours: String(hours),
     kind: kind ?? 'all',
@@ -36,11 +42,13 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
     media: sp.media,
     page: /^\d+$/.test(sp.page ?? '') ? sp.page : '0',
   };
-  const result = await fetchBylines('', { ...query, kind });
+  const result = await fetchBylines('', { ...query, kind, sort, dir: descending ? 'desc' : 'asc' });
   const data = result && result !== 'missing' ? result : null;
   const href = (patch: Partial<Query>) => {
     const params = new URLSearchParams(
-      Object.entries({ ...query, page: undefined, ...patch }).filter((entry): entry is [string, string] => !!entry[1]),
+      Object.entries({ ...query, sort: sp.sort, dir: sp.dir, page: undefined, ...patch }).filter(
+        (entry): entry is [string, string] => !!entry[1],
+      ),
     );
     return `/byline/?${params}`;
   };
@@ -62,26 +70,36 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
         clearHref={href({ q: undefined, media: undefined })}
       />
       {!data ? (
-        <p role="status" className="py-8 text-zinc-600 dark:text-zinc-400">
-          暫時無法取得署名資料，請稍後重新整理。
-        </p>
+        <LoadFailure noindex title="署名資料暫時無法載入" detail="資料來源沒有回應，不代表沒有符合的署名。可以重試一次。" />
       ) : (
         <>
-          <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
-            符合 {data.total.toLocaleString('zh-TW')} 個署名 · 本期 {data.credited.toLocaleString('zh-TW')} 篇可辨識署名文章 ·{' '}
-            {taipei(data.generatedAt)} 更新
+          <p role="status" className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+            <span>符合 {count(data.total)} 個署名</span>
+            <span>本期 {count(data.credited)} 篇可辨識署名文章</span>
+            <span>
+              <MethodLink />
+            </span>
+            <span>統計更新 {taipei(data.generatedAt)}</span>
           </p>
-          <TableScroller label="署名表格，可左右捲動">
-            <table className="w-full min-w-[32rem] border-collapse text-left text-sm [&_td]:py-1 [&_th]:py-1">
+          <TableScroller compact={[1, 2]} card className="max-w-4xl" label="署名表格，可左右捲動">
+            <table className="w-full whitespace-nowrap text-left text-sm">
               <thead className="text-xs text-zinc-600 dark:text-zinc-400">
                 <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                  {['署名', '刊登媒體', '篇數'].map((label) => (
-                    <th
-                      key={label}
-                      className={`${label === '篇數' ? table.num : label === '署名' ? table.leadHead : table.cell} font-medium`}
-                    >
-                      {label}
-                    </th>
+                  {(
+                    [
+                      ['name', '署名', 'lead'],
+                      ['articles', '篇數', 'right'],
+                      ['outlet', '刊登媒體', 'left'],
+                    ] as const
+                  ).map(([key, label, align]) => (
+                    <SortHeading
+                      key={key}
+                      align={align}
+                      label={label}
+                      active={key === sort}
+                      descending={descending}
+                      href={href({ sort: key, dir: (key === sort ? !descending : key === 'articles') ? 'desc' : 'asc' })}
+                    />
                   ))}
                 </tr>
               </thead>
@@ -92,12 +110,18 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
                       <div className={table.leadBox}>
                         <Link
                           href={bylineHref(entry.key, hours)}
-                          className="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-400"
+                          title={entry.name}
+                          className="flex items-center truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-400"
                         >
                           {entry.name}
+                          {/* Desks share names across outlets; the outlet is the next column, said here for screen readers. */}
+                          {entry.kind === 'desk' && entry.outlets.length === 1 && (
+                            <span className="sr-only">，{entry.outlets[0].name}</span>
+                          )}
                         </Link>
                       </div>
                     </td>
+                    <td className={table.num}>{entry.articles.toLocaleString('zh-TW')}</td>
                     <td className={table.cell}>
                       {entry.outlets.slice(0, 2).map((outlet) => (
                         <Link
@@ -106,14 +130,15 @@ export default async function BylineIndexPage({ searchParams }: { searchParams: 
                           className="mr-3 inline-flex items-center gap-1 whitespace-nowrap text-xs text-zinc-600 hover:underline dark:text-zinc-400"
                         >
                           <MediaIcon media={outlet.media} title={outlet.name} size={14} />
-                          {outlet.name} <span className="text-zinc-600 dark:text-zinc-400">{outlet.count}</span>
+                          {outlet.name}
+                          {/* With one outlet the count is the total beside the name. */}
+                          {entry.outlets.length > 1 && <span className="text-zinc-600 dark:text-zinc-400">{count(outlet.count)}</span>}
                         </Link>
                       ))}
                       {entry.outlets.length > 2 && (
                         <span className="text-xs text-zinc-600 dark:text-zinc-400">另 {entry.outlets.length - 2} 家</span>
                       )}
                     </td>
-                    <td className={table.num}>{entry.articles.toLocaleString('zh-TW')}</td>
                   </tr>
                 ))}
               </tbody>

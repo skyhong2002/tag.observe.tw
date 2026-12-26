@@ -13,13 +13,13 @@ export async function generateMetadata({ params }: { params: Promise<{ tag: stri
 export default async function TagPicturePage({ params }: { params: Promise<{ tag: string }> }) {
   const tag = decodeRouteParam((await params).tag);
   return (
-    <div className="py-4">
+    <div className="max-w-6xl">
       <p className="text-sm">
         <Link href={`/tag/${encodeURIComponent(tag)}/`} className="text-brand-700 underline dark:text-brand-400">
           #{tag}
         </Link>
       </p>
-      <h1 className="mt-1 text-2xl font-bold">{tag}的圖</h1>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{tag}的圖</h1>
       <PictureVote tag={tag} />
     </div>
   );

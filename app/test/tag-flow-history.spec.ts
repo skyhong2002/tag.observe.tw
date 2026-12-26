@@ -73,7 +73,7 @@ describe('tag history windows', () => {
   });
   it('keeps empty dates so a gap is not mistaken for the end of history', () => {
     const columns = tagFlowTimeline(window('2026-09-29T16:00:00.000Z', '2026-10-02T16:00:00.000Z'));
-    expect(columns.map((column) => column.label)).toEqual(['9/30', '10/1', '10/2']);
+    expect(columns.map((column) => column.label)).toEqual(['09/30', '10/01', '10/02']);
     expect(columns.every((column) => column.tags.size === 0)).toBe(true);
   });
   it('ranks and searches the visible dates, not distant loaded history', () => {

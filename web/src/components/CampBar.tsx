@@ -1,16 +1,17 @@
+import { wholePercentages } from '@/lib/camp-share.mts';
 import type { Camp, CampBaseline, EventCoverage } from '@/lib/pages';
 
 // Ground.news-style camp presentation for one event: a single coverage line
-// on cards ("藍營 62% · 13 家"), a split bar, the window's baseline shown once
+// on cards ("偏藍 62% · 13 家"), a split bar, the window's baseline shown once
 // above the table (BaselineBar), and the two badges a
 // reader needs to know about: a tilt (one camp writing far more than usual)
 // and a blind spot (one camp barely there at all).
 
-export const CAMP_LABEL: Record<Camp, string> = { blue: '藍營', green: '綠營', other: '其他' };
+export const CAMP_LABEL: Record<Camp, string> = { blue: '偏藍', green: '偏綠', other: '其他' };
 export const CAMP_FILL: Record<Camp, string> = {
   blue: 'bg-blue-600 dark:bg-blue-500',
   green: 'bg-emerald-600 dark:bg-emerald-500',
-  other: 'bg-zinc-400 dark:bg-zinc-500',
+  other: 'bg-zinc-600',
 };
 // The labelled bar needs at least 4.5:1 against its small white text in both themes.
 const CAMP_LABEL_FILL: Record<Camp, string> = { blue: 'bg-blue-700', green: 'bg-emerald-700', other: 'bg-zinc-600' };
@@ -20,14 +21,8 @@ const CAMP_TEXT: Record<Camp, string> = {
   other: 'text-zinc-600 dark:text-zinc-400',
 };
 
-/** Where the baseline sits on the blue/green split, as blue's share in percent. */
-export const baselineBlue = (b?: CampBaseline | null) => {
-  const n = (b?.outlets.blue ?? 0) + (b?.outlets.green ?? 0);
-  return n ? Math.round(((b?.outlets.blue ?? 0) / n) * 100) : 50;
-};
-
 /** The camps' outlet counts, as a badge's hover text; the rules are in the footer notes. */
-const campCounts = (c: EventCoverage) => (['blue', 'green', 'other'] as const).map((k) => `${CAMP_LABEL[k]} ${c.camps[k]} 家`).join('、');
+const campCounts = (c: EventCoverage) => (['green', 'other', 'blue'] as const).map((k) => `${CAMP_LABEL[k]} ${c.camps[k]} 家`).join('、');
 
 /** The one badge worth showing, blind spot first since it is the stronger claim. */
 export function CampBadge({ c, className = '' }: { c: EventCoverage; className?: string }) {
@@ -70,7 +65,7 @@ export function SplitBar({ c, width = 'w-20', labelled = true }: { c: EventCover
   const text = order.map((k) => `${CAMP_LABEL[k]} ${c.camps[k]} 家`).join('、');
   const pct = (k: Camp) => Math.round((c.camps[k] / total) * 100);
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5" title={text}>
+    <span className="inline-flex flex-wrap items-center gap-1.5" title={text}>
       <span className="sr-only">{text}</span>
       <span className={`inline-flex h-2 ${width} shrink-0 overflow-hidden rounded-full`} aria-hidden>
         {order
@@ -81,9 +76,9 @@ export function SplitBar({ c, width = 'w-20', labelled = true }: { c: EventCover
       </span>
       {labelled && (
         <span className="whitespace-nowrap text-xs tabular-nums leading-none" aria-hidden>
-          <span className={CAMP_TEXT.green}>綠 {pct('green')}%</span>
-          <span className="text-zinc-400 dark:text-zinc-500">・</span>
-          <span className={CAMP_TEXT.blue}>藍 {pct('blue')}%</span>
+          <span className={CAMP_TEXT.green}>偏綠 {pct('green')}%</span>
+          <span className="text-zinc-600 dark:text-zinc-400">・</span>
+          <span className={CAMP_TEXT.blue}>偏藍 {pct('blue')}%</span>
         </span>
       )}
     </span>
@@ -103,16 +98,24 @@ export function CampLine({ c, compact = false }: { c: EventCoverage; compact?: b
 }
 
 /** Three segments with labels, as on the home page, for the lead tier. */
-export function FullBar({ c }: { c: EventCoverage }) {
+export function FullBar({
+  c,
+  unit = '家',
+  titled = false,
+}: {
+  c: EventCoverage;
+  unit?: '家' | '篇' /** Say what is counted, where two bars stand together. */;
+  titled?: boolean;
+}) {
   const order: Camp[] = ['green', 'other', 'blue'];
   const total = order.reduce((n, k) => n + c.camps[k], 0);
   if (!total) return null;
-  const text = order.map((k) => `${CAMP_LABEL[k]} ${c.camps[k]} 家`).join('、');
+  const text = order.map((k) => `${CAMP_LABEL[k]} ${c.camps[k]} ${unit}`).join('、');
   const pct = (k: Camp) => Math.round((c.camps[k] / total) * 100);
   // A segment too narrow for its label still gets its share in words, below the bar.
   const unlabelled = order.some((k) => c.camps[k] > 0 && c.camps[k] / total < 0.18);
   const bar = (
-    <div className="flex h-5 w-full overflow-hidden rounded text-[11px] font-medium text-white" title={text}>
+    <div className="flex h-5 w-full overflow-hidden rounded text-xs font-medium text-white" title={text}>
       <span className="sr-only">{text}</span>
       {order
         .filter((k) => c.camps[k] > 0)
@@ -128,47 +131,45 @@ export function FullBar({ c }: { c: EventCoverage }) {
         ))}
     </div>
   );
-  if (!unlabelled) return bar;
+
   return (
     <div className="space-y-1">
+      {titled && <p className="text-xs text-zinc-600 dark:text-zinc-400">{unit === '篇' ? '篇數占比' : '媒體家數占比'}</p>}
       {bar}
-      <p className="flex flex-wrap gap-x-3 text-xs tabular-nums" aria-hidden>
-        {order.map((k) => (
-          <span key={k} className={CAMP_TEXT[k]}>
-            {CAMP_LABEL[k]} {pct(k)}%
-          </span>
-        ))}
-      </p>
+      {unlabelled && (
+        <p className="flex flex-wrap gap-x-3 text-xs tabular-nums" aria-hidden>
+          {order.map((k) => (
+            <span key={k} className={CAMP_TEXT[k]}>
+              {CAMP_LABEL[k]} {pct(k)}%
+            </span>
+          ))}
+        </p>
+      )}
     </div>
   );
 }
 
-/** The hour's reference split, shown once above the table. */
-export function BaselineBar({ b, label = '過去 24 小時整體' }: { b: CampBaseline; label?: string }) {
+/** The period's reference split, shown once above the table: what share of all
+ *  reports each camp files, and how many outlets each has, so a card's split can be judged. */
+export function BaselineBar({ b, label = '過去 24 小時' }: { b: CampBaseline; label?: string }) {
   const order: Camp[] = ['green', 'other', 'blue'];
   const total = order.reduce((n, k) => n + b.articles[k], 0);
   if (!total) return null;
-  const pct = (k: Camp) => Math.round((b.articles[k] / total) * 100);
-  const text = order.map((k) => `${CAMP_LABEL[k]} ${pct(k)}%（${b.outlets[k]} 家、${b.articles[k].toLocaleString()} 篇）`).join('、');
+  const shares = wholePercentages(order.map((k) => b.articles[k]));
+  const text = order.map((k, i) => `${CAMP_LABEL[k]} ${shares[i]}%（${b.outlets[k]} 家、${b.articles[k].toLocaleString()} 篇）`).join('、');
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-      <span>{label}</span>
-      <span className="flex h-2.5 w-40 overflow-hidden rounded-full" title={text}>
-        <span className="sr-only">{text}</span>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+      <span>{label}全部報導</span>
+      <span className="flex h-2.5 w-28 overflow-hidden rounded-full" title={text} aria-hidden>
         {order.map((k) => (
-          <span key={k} className={CAMP_FILL[k]} style={{ flexGrow: b.articles[k] }} aria-hidden />
+          <span key={k} className={CAMP_FILL[k]} style={{ flexGrow: b.articles[k] }} />
         ))}
       </span>
-      <span className="tabular-nums" aria-hidden>
-        {order.map((k) => (
-          <span key={k} className={`${CAMP_TEXT[k]} mr-2`}>
-            {CAMP_LABEL[k]} {pct(k)}%
-          </span>
-        ))}
-      </span>
-      <span>
-        藍綠家數比約 {baselineBlue(b)}：{100 - baselineBlue(b)}
-      </span>
-    </div>
+      {order.map((k, i) => (
+        <span key={k} className={`whitespace-nowrap font-medium tabular-nums ${CAMP_TEXT[k]}`}>
+          {CAMP_LABEL[k]} {shares[i]}%
+        </span>
+      ))}
+    </p>
   );
 }

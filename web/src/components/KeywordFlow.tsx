@@ -36,7 +36,7 @@ export default function KeywordFlow({
         <caption className="sr-only">{label}</caption>
         <thead className="text-zinc-600 dark:text-zinc-400">
           <tr className="bg-(--table-head-bg)">
-            <th scope="col" className={`${table.leadHead} w-28 !py-1.5 text-left font-medium`}>
+            <th scope="col" className={`${table.leadHead} w-28 text-left font-medium`}>
               關鍵字
             </th>
             {columns.map((c) => (

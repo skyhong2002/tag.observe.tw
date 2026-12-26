@@ -56,14 +56,15 @@ it('applies CSS theme colour to legend, inactive legend, axes and names; updates
   const chart = read('../src/components/TagChartCanvas.tsx');
   expect(css).toMatch(/\.tag-trend-chart \{[^}]*--tag-chart-label: var\(--color-zinc-600\);[^}]*color: var\(--tag-chart-label\)/);
   expect(css).toMatch(/\[data-theme="dark"\] \.tag-trend-chart \{[^}]*--tag-chart-label: var\(--color-zinc-300\)/);
-  expect(chart).toContain('className="tag-trend-chart h-80 w-full"');
+  expect(chart).toContain('className="tag-trend-chart h-[27rem] w-full"');
   expect(chart).toContain('getComputedStyle(ref.current).color');
   expect(chart).toContain('legend: { textStyle: { color }, inactiveColor: color, pageTextStyle: { color } }');
-  expect(chart).toContain('xAxis: { axisLabel: { color }, nameTextStyle: { color } }');
+  expect(chart).toContain('xAxis: [0, 1, 2].map(() => ({ axisLabel: { color }, nameTextStyle: { color } }))');
   expect(chart).toContain('yAxis: [0, 1, 2].map(() => ({ axisLabel: { color }, nameTextStyle: { color } }))');
   expect(chart).toContain("attributeFilter: ['data-theme']");
   expect(chart).toContain('return () => themeObserver.disconnect()');
-  expect(chart).toContain('tabular-nums text-zinc-600 dark:text-zinc-400');
+  // The dates above the chart, and the failure message that takes their place.
+  expect(chart).toContain("failed ? 'text-amber-700 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'");
 });
 
 it('keeps zero values and selectable evidence readable while preserving stale-result and selection cues', () => {

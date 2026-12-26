@@ -49,11 +49,11 @@ export function tagFlowTimeline(data: TagFlow) {
     const local = new Date(at + 8 * HOUR);
     const day = local.toISOString().slice(0, 10);
     const hour = String(local.getUTCHours()).padStart(2, '0');
-    const date = `${local.getUTCMonth() + 1}/${local.getUTCDate()}`;
+    const date = `${String(local.getUTCMonth() + 1).padStart(2, '0')}/${String(local.getUTCDate()).padStart(2, '0')}`;
     columns.push({
       key: new Date(at).toISOString(),
       label: data.span === 'day' || local.getUTCHours() === 0 ? date : hour,
-      title: data.span === 'day' ? day : `${day} ${hour}:00`,
+      title: data.span === 'day' ? day.replaceAll('-', '/') : `${day.replaceAll('-', '/')} ${hour}:00`,
       href: data.span === 'day' ? `/event/?day=${day}` : `/event/?at=${encodeURIComponent(new Date(at).toISOString())}`,
       tags: new Map(byTime.get(at)?.tags ?? []),
     });

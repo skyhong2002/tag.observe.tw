@@ -24,7 +24,7 @@ function Bars({ rows }: { rows: Array<{ label: string; share: number; strong?: b
           <span className={`truncate ${row.strong ? 'font-medium' : ''}`}>{row.label}</span>
           <span className="h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800" aria-hidden="true">
             <span
-              className="block h-full rounded-full bg-brand-600 dark:bg-brand-400"
+              className="block h-full rounded-full bg-zinc-600 dark:bg-zinc-400"
               style={{ width: `${Math.max(2, row.share * 100)}%` }}
             />
           </span>
@@ -66,7 +66,7 @@ export default function MediaTrafficProfile({ outlet }: { outlet: ComparisonOutl
     ],
   ].filter(Boolean) as Array<[string, string, string]>;
   return (
-    <section aria-label="網站流量來源" className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+    <section aria-label="網站流量來源" className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700">
       <h2 className="mb-3 flex items-baseline justify-between gap-2 text-sm font-semibold">
         網站流量來源
         <span className="text-xs font-normal text-zinc-600 dark:text-zinc-400">Similarweb · {shortMonth(profile.month)}</span>

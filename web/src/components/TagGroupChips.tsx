@@ -31,7 +31,7 @@ export default function TagGroupChips({
           <Link
             prefetch={false}
             href={`/group/${g.id}/`}
-            className={`block rounded-full px-2 py-0.5 hover:underline ${
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 hover:underline ${
               g.kind === 'group'
                 ? 'bg-brand-50 text-brand-800 dark:bg-brand-950 dark:text-brand-300'
                 : 'border border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400'
@@ -46,7 +46,7 @@ export default function TagGroupChips({
           <Link
             prefetch={false}
             href={r.target.href}
-            className="flex min-w-0 max-w-full items-baseline gap-1 rounded-full border border-zinc-300 px-2 py-0.5 text-brand-800 hover:underline dark:border-zinc-700 dark:text-brand-300"
+            className="flex min-w-0 max-w-full items-center gap-1 rounded-full border border-zinc-300 px-2 py-0.5 text-brand-800 hover:underline dark:border-zinc-700 dark:text-brand-300"
           >
             <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{PREFIX[r.type]}</span>
             <span className="min-w-0 break-words">{r.target.label}</span>

@@ -15,6 +15,7 @@ export interface CompareEventInput {
   tags: Array<{ tag: string }>;
   news: Array<{ title: string }>;
   relatedEventPk: string | null;
+  threadTags?: string[] | null;
 }
 export interface CompareCoverage {
   from: string;
@@ -29,6 +30,8 @@ export interface CompareCoverage {
 export interface CompareEvent {
   id: string;
   label: string;
+  /** The event's own keywords, as every page names it; `focusTags` are the ones this headline uses. */
+  name: string[];
   seedTitle: string;
   focusTags: string[];
   political: boolean;
@@ -154,6 +157,7 @@ export function makeComparison(
   return {
     id: event.relatedEventPk,
     label: (focusTags.length ? focusTags : event.major).join(' · '),
+    name: event.threadTags?.length ? event.threadTags : event.major,
     seedTitle,
     focusTags,
     political: politicsPriority(event) > 0,
@@ -162,41 +166,4 @@ export function makeComparison(
     articles,
     pair: pair ? [pair[0].id, pair[1].id] : null,
   };
-}
-
-export interface TextPart {
-  text: string;
-  different: boolean;
-}
-/** Character LCS, coalesced into readable runs; never rewrite a source headline. */
-export function headlineDiff(left: string, right: string, limit = 600): [TextPart[], TextPart[]] {
-  // Limit work for malformed/unexpected upstream headlines while keeping full text.
-  if (left.length > limit || right.length > limit) return [[{ text: left, different: false }], [{ text: right, different: false }]];
-  const a = [...left],
-    b = [...right];
-  const rows = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
-  for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--) rows[i][j] = a[i] === b[j] ? rows[i + 1][j + 1] + 1 : Math.max(rows[i + 1][j], rows[i][j + 1]);
-  const sameA = new Set<number>(),
-    sameB = new Set<number>();
-  let i = 0,
-    j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      sameA.add(i++);
-      sameB.add(j++);
-    } else if (rows[i + 1][j] >= rows[i][j + 1]) i++;
-    else j++;
-  }
-  const parts = (chars: string[], same: Set<number>): TextPart[] => {
-    const out: TextPart[] = [];
-    chars.forEach((text, at) => {
-      const different = !same.has(at);
-      const last = out.at(-1);
-      if (last?.different === different) last.text += text;
-      else out.push({ text, different });
-    });
-    return out.map((p) => ({ ...p, different: p.different && /[\p{L}\p{N}]/u.test(p.text) }));
-  };
-  return [parts(a, sameA), parts(b, sameB)];
 }

@@ -159,9 +159,15 @@ describe('readable relationship overview', () => {
     expect(connectedMedia(nodes, [])).toEqual([]);
   });
   it('thins the overview without mutating evidence, and expands every incident link on hover', () => {
-    const dense = ['a', 'b', 'c', 'd', 'e'].flatMap((a, i, ids) => ids.slice(i + 1).map((b, j) => edge(a, b, 20 - i - j)));
+    const dense = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].flatMap((a, i, ids) => ids.slice(i + 1).map((b, j) => edge(a, b, 20 - i - j)));
     const overview = mainGraphEdges(dense);
-    expect(overview.length).toBeLessThan(dense.length);
+    expect(overview).toHaveLength(14);
+    expect(overview.map((e) => e.count)).toEqual(
+      dense
+        .map((e) => e.count)
+        .sort((a, b) => b - a)
+        .slice(0, 14),
+    );
     expect(connectedMedia(nodes, overview).map((n) => n.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(displayedGraphEdges(dense, overview, true, null)).toEqual(dense);
     const hidden = dense.find((e) => !overview.includes(e))!;
@@ -170,8 +176,8 @@ describe('readable relationship overview', () => {
     expect(focused.filter((e) => e.source === hidden.source || e.target === hidden.source)).toEqual(
       dense.filter((e) => e.source === hidden.source || e.target === hidden.source),
     );
-    expect(displayedGraphEdges(dense, overview, false, null)).toEqual(overview);
-    expect(dense).toHaveLength(10);
+    expect(displayedGraphEdges(dense, overview, false, null)).toEqual(dense.filter((e) => overview.includes(e)));
+    expect(dense).toHaveLength(21);
     expect(
       mainGraphEdges([...dense].reverse())
         .map((e) => `${e.source}:${e.target}`)

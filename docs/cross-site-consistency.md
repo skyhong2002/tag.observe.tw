@@ -2,6 +2,28 @@
 
 以新文易數既有元件為基準；blog 與 YouTube 應盡可能直接沿用實作與外觀。只有功能目標不同時才偏離，並在各站的 `docs/ui-review-ledger.md` 逐頁寫明理由。同一資料的名稱、來源、時間範圍與狀態應有相同含義。元件與樣式參考均列出相對儲存庫根目錄的完整路徑。此文件描述沿用約定，並非宣告 F1 已完成瀏覽器驗收或部署。
 
+## 候選基準（2026-12-25，PR #54，未合併、未部署）
+
+以下數值在候選建置上用離線資料實測（Chromium，390 與 1440 px；另查 320、375、768 px）。PR #54 上線前，正式站仍是下一節的版本；兩節不同時，對齊候選版的站以這一節為準。沒有在真機、iOS Safari 或螢幕閱讀器驗證。
+
+| 項目 | 約定 | 實作與例外 |
+| --- | --- | --- |
+| 字級 | 最小 13px（行高 1.45）；內文 16／24px；次要 14px；頁面 H1 多為 24px | `--text-xs` 改成 0.8125rem。例外：首頁手機 H1 22px、媒體關係圖手機 H1 20px、文章標題手機 26px／桌機 34px、品牌字標與文字雲；手機堆疊表格的欄名與部分圖表文字仍是 12px。 |
+| 手機輸入元件 | 寬度小於 640px 時，`input`、`select`、`textarea` 一律 16px | `web/src/app/globals.css` 的全站規則；小於 16px 時 iOS 聚焦會放大畫面。固定寬度的下拉要留得下 16px 的最長選項。 |
+| 點擊範圍 | 觸控或寬度小於 1024px 時，按鈕、下拉、導覽與膠囊至少 44×44px | `web/src/app/globals.css`。例外是首頁的密集媒體圖示格：維持 26×26px、間距 6px（中心相距 32px），觸控時不放大；展開全部媒體的按鈕仍是 44px。 |
+| 手機頁首搜尋 | 展開時佔滿整列，選單、深淺色與登入先收起；按 ✕ 或 Esc 恢復並把焦點還給搜尋鈕，換頁也會恢復 | `web/src/components/SiteHeader.tsx`。390px 寬時輸入框 264px。640px 以上不收起。 |
+| 手機表格 | 兩行一列：名稱加目前排序的數值，下一行是次要欄位；上方放排序下拉，每列一顆 44×44px 展開鈕 | `TableScroller` 的 `compact` 與 `RowDetails`。時間軸寬表維持橫向捲動、首欄固定。沒有 JS 時是完整的橫向捲動表。 |
+| 手機長清單 | 沒有分頁、40 列以上的表格先列 30 列，議題與專題超過 25 個先列 20 個，按鈕寫出其餘數量，一次全部展開 | 表格用 `TableScroller` 的 `phoneRows`，卡片清單用 `FoldToggle`／`FoldLabel` 加 `.fold`。全部資料都在 HTML 裡：排序與篩選對全部列有效，卡片清單的 `#` 錨點會自動展開（表格的列沒有錨點，要用時得自己處理），返回時保持展開，列印不收合。桌機不收合。 |
+| 顏色 | 橘色只用於品牌與可以按的東西；藍、綠只代表媒體傾向且一律附文字；升降用 ▲▼ 加深淺 | 例外：文字雲與部分圖表主線仍是橘色。 |
+| 說明文字 | 標題下不放解釋；算法、範圍與限制集中在頁尾「計算方式」。留在原處的只有讀數字當下會誤解的短句（單位、期間、AI 彙整提醒）與錯誤訊息 | `web/src/components/method/`。移走說明時先確認頁尾已寫到同一件事。 |
+| 區塊與表格 | 用上線或上下線分隔，不加外框；手機列表貼齊頁面內距 | `TableScroller` 的 `card` 是上下線。文章上方的圖、文字雲與關係圖不受此限。 |
+| 分享卡 | 只放標題、名稱與圖，不放整段介紹；事件表的卡片只有標題、家數與藍綠條 | `web/src/lib/page-card.tsx`、`web/src/app/(site)/event/opengraph-image.tsx`。 |
+| 首頁標語 | 「同一件事，各家怎麼說」與更新時間置中於標誌下方；手機的文字雲在新聞之後，所以這兩行置中放在頁面最上方 | `web/src/app/_home/MastheadCloud.tsx`。 |
+| 版面寬度 | 首頁與內頁內容最寬 1408px（88rem），左右內距一律 16px（1440px 寬時置中後離邊 32px） | 取代下方首頁表格記載的 1152px。 |
+| 事件名稱 | 「事件 #編號」加事件串的主要關鍵字，各頁相同；標題屬於某一家媒體，會更換 | `web/src/components/EventId.tsx`、API 的 `threadTags`／`majorTags`。 |
+
+已知落差：`/similarity/*`、`/topic/` 與 `/ranking/` 先送出骨架再串流內容，沒有 JS 時會停在骨架；改版前就是如此。分頁切換的位置各頁不一（標題上方、下方或同列）。
+
 ## 目前可對齊的正式基準（2026-10-15 台北）
 
 - 正式 web：`f62abfb5a99f3f8d9700ed4914faef8823349c55`，BUILD_ID `08ItzUxu99m4XSoNcfGsu`；API：`dc7b814e220606202a408d21e73b1d6e7c61fe16`。此文件後續 commit 是文件或截圖工具更新，不代表重建了前端。
@@ -15,10 +37,10 @@
 | 實作路徑 | 可沿用的 class／元件／token | 使用與偏離約定 |
 | --- | --- | --- |
 | `web/src/app/_home/home.module.css` | `.home`：`--paper`、`--panel`、`--line`、`--soft-line`、`--ink`、`--muted`、`--accent`、`--tint`、`--chip`；亮／暗值在同一檔內 | 以這些 semantic token 套用卡片、邊框與文字；不要只複製亮色值或更換各站近似色。首頁使用品牌橘，藍／綠專指資料中的媒體陣營。 |
-| `web/src/app/_home/home.module.css` | `.main`、`.columns`、`.left`、`.center`、`.right`、`.sectionHeading`、`.brief`、`.ranking`、`.rankBody`、`.notice` | 最大寬1152px、內距16px、欄間20px；手機堆疊和中尺寸雙欄沿檔末 media rules。若 blog／YT 沒有第三個資料欄，可以減欄，需在該頁 ledger 說明其功能差異。 |
+| `web/src/app/_home/home.module.css` | `.main`、`.columns`、`.left`、`.center`、`.right`、`.sectionHeading`、`.brief`、`.ranking`、`.rankBody`、`.notice` | 最大寬1152px（候選版1408px）、內距16px、欄間20px；手機堆疊和中尺寸雙欄沿檔末 media rules。若 blog／YT 沒有第三個資料欄，可以減欄，需在該頁 ledger 說明其功能差異。 |
 | `web/src/app/_home/TopicPanel.tsx`、`web/src/app/_home/HomeTopicsRecovery.tsx`、`web/src/lib/home-topics.mts` | `.topicPanel`、`.topicList`、`.topicCover`、`.topicBody`、`.topicRecoveryNotice` | 有代表圖就顯示原議題圖片；載入、空資料和失敗分開。只有 SSR 缺資料才做一次 public recovery；失敗 notice 不保留320px空白。下游複用呈現時換成自己的資料型別，不硬套 tag 的篇數。 |
 | `web/src/app/_home/NewsImage.tsx`、`web/src/lib/home-images.mts`、`web/src/components/SafeImage.tsx`、`web/src/lib/images.ts`、`web/src/lib/image-hosts.json` | `.picture`、`.pictureFallback`、`.pictureMark`、`.photo`；`homeImageSizes.hero/story/topic` | 圖片位置／sizes 和 CSS 尺寸一起複製；既有 topic72px、縮圖 quality65、Next WebP、lazy/low，LCP hero eager/high。無圖或載入失敗才 fallback，不能換成無關圖片；每站的圖片 host allowlist 由自己的 gateway 同步驗證。 |
-| `web/src/app/_home/home.module.css` | `.campOutletLink`、`.campOutletsMore` | 正式媒體格26×26，符合24px最低觸控目標；展開按鈕44px。這是密集媒體索引的既有設計，不要再用 coarse-pointer rule 把每格放大為44px。一般操作按鈕仍以44px為預設。 |
+| `web/src/app/_home/home.module.css` | `.campOutletLink`、`.campOutletsMore` | 正式媒體格26×26，符合24px最低觸控目標；展開按鈕44px。這是密集媒體索引的既有設計，不要再用 coarse-pointer rule 把每格放大為44px（2026-12-25 實測仍為26×26）。一般操作按鈕仍以44px為預設。 |
 
 F4 對齊應包含共用的 header/footer、method notes、表格 loading／empty／error 和兩種寬度、亮暗色。只複製首頁的一張截圖不等於逐頁對齊；資料不可用時不能顯示成0，也不能省略本頁的資料來源與計算方式。
 
@@ -42,7 +64,7 @@ F4 對齊應包含共用的 header/footer、method notes、表格 loading／empt
 - 字型：`--font-sans`，依序 `PingFang TC`、`Noto Sans TC`、`Noto Sans CJK TC`、`Microsoft JhengHei`、`system-ui`、`sans-serif`；不要載入不同字型造成跨站行高漂移。
 - 深色沿 `[data-theme="dark"]` 與 `dark:` variant；表格沿 `.table-frame`／`.table-card` 的 `--table-bg`、`--table-head-bg`、`--table-hover-bg`，勿把 sticky 欄背景寫死。
 
-- 卡片：`rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900`。
+- 區塊：預設用一條上線分隔，`border-t border-zinc-300 pt-4 dark:border-zinc-700`，不加四面外框、圓角或底色。外框只留給輸入元件、按鈕、彈出選單、對話框，以及需要立刻處理的警示。
 - 次要說明：`text-sm text-zinc-600 dark:text-zinc-400`；主要文字沿全站前景色。
 - 一般連結：`text-brand-700 underline dark:text-brand-400`；不要只靠顏色表達操作狀態。
 - 按鈕／可點標籤：`min-h-11`（44px）配合 `px-3` 或 `px-4`；圓角 `rounded-full`。不得縮成小字造成難以觸控。

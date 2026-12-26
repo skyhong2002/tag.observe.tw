@@ -3,7 +3,7 @@
 import { and, between, eq, inArray, min, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db/client.ts';
-import { articles, siteMetrics } from '../db/schema.ts';
+import { articles, eventThreads, siteMetrics } from '../db/schema.ts';
 import { lastAnalyticsRun } from '../jobs/analytics-job.ts';
 
 export const OBSERVATION_DAYS = [7, 28, 90] as const;
@@ -28,7 +28,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/article/': '最新文章',
   '/ranking/': '新聞關鍵字排行榜',
   '/event/': '事件表',
-  '/media/': '媒體與文章數',
+  '/media/': '媒體收錄概況',
   '/media/traffic/': '媒體流量與排名',
   '/topic/': '議題表',
   '/feature/': '專題',
@@ -140,8 +140,24 @@ export async function siteObservation(db: Db, days: number, now = new Date()) {
       .groupBy(siteMetrics.key)
       .orderBy(sql`2 DESC`, siteMetrics.key)
       .limit(limit);
+  // Read the stable thread name once, even if analytics saved a different headline.
+  const tags = new Map<string, string[]>();
   const titled = async (rows: Awaited<ReturnType<typeof topPages>>) => {
     const ids = rows.flatMap((r) => (!r.title && /^\/article\/\d+\/$/.test(r.path) ? [Number(r.path.split('/')[2])] : []));
+    const missing = rows.filter((r) => /^\/eve\/\d+\/$/.test(r.path) && !tags.has(r.path));
+    if (missing.length) {
+      const threads = await db
+        .select({ id: eventThreads.id, tags: eventThreads.majorTags })
+        .from(eventThreads)
+        .where(
+          inArray(
+            eventThreads.id,
+            missing.map((r) => Number(r.path.split('/')[2])),
+          ),
+        );
+      for (const r of missing) tags.set(r.path, []);
+      for (const thread of threads) tags.set(`/eve/${thread.id}/`, thread.tags);
+    }
     const articleTitles = new Map(
       ids.length
         ? (await db.select({ id: articles.id, title: articles.title }).from(articles).where(inArray(articles.id, ids))).map((a) => [
@@ -154,6 +170,7 @@ export async function siteObservation(db: Db, days: number, now = new Date()) {
       path: r.path,
       kind: pageKind(r.path),
       title: r.title || fallbackTitle(r.path, articleTitles),
+      threadTags: tags.get(r.path),
       views: Number(r.value),
     }));
   };

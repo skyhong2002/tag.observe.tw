@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
+import { asRequestError, requestError } from '@/lib/request';
 import { percent, type TaiwanShare, type TaiwanShareOverride } from '@/lib/traffic-comparison.mts';
 
 // Admins correct an outlet's Taiwan share from the /media/traffic/ table
@@ -8,7 +10,7 @@ import { percent, type TaiwanShare, type TaiwanShareOverride } from '@/lib/traff
 // The gateway enforces admin access; this button is only shown to admins.
 
 const field = 'mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-2 py-1.5 text-sm dark:border-zinc-700';
-const button = 'min-h-9 rounded-full border border-zinc-300 px-3 text-sm hover:border-brand-600 disabled:opacity-50 dark:border-zinc-700';
+const button = secondaryAction;
 
 export default function TaiwanShareEditor({
   media,
@@ -46,11 +48,11 @@ export default function TaiwanShareEditor({
         body: JSON.stringify({ share: next, note }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw Error(body.error ?? `HTTP ${response.status}`);
+      if (!response.ok) throw requestError(response.status, body.error);
       onSaved(body.override ?? null);
       dialog.current?.close();
     } catch (err) {
-      setError((err as Error).message);
+      setError(`沒有儲存。${asRequestError(err).message}`);
     } finally {
       setSaving(false);
     }
@@ -132,11 +134,7 @@ export default function TaiwanShareEditor({
             <button type="button" onClick={() => dialog.current?.close()} className={button}>
               取消
             </button>
-            <button
-              type="submit"
-              disabled={!valid || saving}
-              className="min-h-9 rounded-full bg-brand-700 px-4 text-sm font-medium text-white disabled:opacity-50"
-            >
+            <button type="submit" disabled={!valid || saving} className={primaryAction}>
               {saving ? '儲存中…' : '儲存'}
             </button>
           </div>

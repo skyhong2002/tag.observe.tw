@@ -8,6 +8,7 @@ import TableScroller from '@/components/TableScroller';
 import { hourWindow } from '@/lib/event-hour-window.mts';
 import { dayKey, type ThreadDay, type ThreadHour, threadDays } from '@/lib/event-thread.mts';
 import { table } from '@/lib/table-styles';
+import { dayWithWeekday } from '@/lib/taipei-time';
 
 type SortKey = 'time' | 'rank' | 'score';
 // Newest first, best rank first, highest score first.
@@ -15,7 +16,6 @@ const FIRST_DESCENDING: Record<SortKey, boolean> = { time: true, rank: false, sc
 const tagHref = (tag: string) => `/tag/${encodeURIComponent(tag)}/`;
 const atLink = (iso: string) => `/event/?at=${encodeURIComponent(iso)}`;
 const dayLink = (day: string) => `/event/?day=${day}`;
-const dayLabel = (day: string) => `${day.slice(5).replace('-', '/')}（${'日一二三四五六'[new Date(`${day}T00:00:00Z`).getUTCDay()]}）`;
 const hhmm = (iso: string) => new Date(Date.parse(iso) + 8 * 3600e3).toISOString().slice(11, 16);
 const chip = 'whitespace-nowrap rounded-full px-2 py-0.5 text-xs';
 
@@ -63,7 +63,7 @@ export default function HourTable({
     }
   };
   const head = (key: SortKey, label: string, className: string) => (
-    <th aria-sort={sort === key ? (descending ? 'descending' : 'ascending') : 'none'} className={`${className} !py-1.5 font-medium`}>
+    <th aria-sort={sort === key ? (descending ? 'descending' : 'ascending') : 'none'} className={`${className} font-medium`}>
       <button
         type="button"
         onClick={() => sortBy(key)}
@@ -94,7 +94,7 @@ export default function HourTable({
   return (
     <section
       aria-label={mode === 'day' ? '每日名次與標籤' : '每小時名次與標籤'}
-      className="scroll-mt-20 rounded-xl border border-zinc-200 dark:border-zinc-800"
+      className="scroll-mt-20 border-t border-zinc-200 dark:border-zinc-800"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <h3 className="text-sm font-medium">
@@ -127,8 +127,8 @@ export default function HourTable({
                   {head('time', '時間', table.leadHead)}
                   {head('rank', '名次', table.num)}
                   {head('score', '分數', table.cell)}
-                  <th className={`${table.cell} !py-1.5 font-medium whitespace-nowrap`}>主要標籤</th>
-                  <th className={`${table.cell} !py-1.5 font-medium whitespace-nowrap`}>其他高分標籤</th>
+                  <th className={`${table.cell} font-medium whitespace-nowrap`}>主要標籤</th>
+                  <th className={`${table.cell} font-medium whitespace-nowrap`}>其他高分標籤</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -140,21 +140,21 @@ export default function HourTable({
                       aria-current={h.hourStart === initial.anchor ? 'time' : undefined}
                       className={`${table.row} whitespace-nowrap ${h.hourStart === initial.anchor ? 'bg-brand-50 dark:bg-zinc-800' : ''}`}
                     >
-                      <th scope="row" className={`${table.lead} !py-1.5 text-left font-normal tabular-nums`}>
+                      <th scope="row" className={`${table.lead} text-left font-normal tabular-nums`}>
                         <Link href={atLink(h.hourStart)} className="hover:underline" title="看這個小時的整張事件表">
                           {h.label}
                         </Link>
                         {h.hourStart === initial.anchor && (
-                          <span className="ml-2 text-xs text-brand-700 dark:text-brand-400">目前時段</span>
+                          <span className="ml-2 text-xs font-medium text-zinc-900 dark:text-zinc-100">目前時段</span>
                         )}
                       </th>
-                      <td className={`${table.num} !py-1.5 font-medium ${h.rank === 1 ? 'text-brand-700 dark:text-brand-400' : ''}`}>
+                      <td className={`${table.num} font-medium ${h.rank === 1 ? 'font-medium text-zinc-900 dark:text-zinc-100' : ''}`}>
                         {h.rank}
                       </td>
-                      <td className={`${table.cell} !py-1.5`}>
+                      <td className={`${table.cell}`}>
                         <ScoreCell score={h.score} maxScore={maxScore} />
                       </td>
-                      <td className={`${table.cell} !py-1.5`}>
+                      <td className={`${table.cell}`}>
                         <span className="flex gap-1">
                           {h.major.map((m) => (
                             <Link key={m} href={tagHref(m)} className={`${chip} bg-brand-700 font-medium text-white`}>
@@ -163,7 +163,7 @@ export default function HourTable({
                           ))}
                         </span>
                       </td>
-                      <td className={`${table.cell} !py-1.5`}>
+                      <td className={`${table.cell}`}>
                         <span className="flex gap-1">
                           {others.map(([t, s]) => (
                             <Link
@@ -196,7 +196,7 @@ function ScoreCell({ score, maxScore }: { score: number; maxScore: number }) {
     <span className="inline-flex items-center gap-1.5 tabular-nums text-xs text-zinc-600 dark:text-zinc-400">
       <span className="h-1.5 w-12 overflow-hidden rounded-full bg-zinc-200 sm:w-16 dark:bg-zinc-800" aria-hidden>
         <span
-          className="block h-full rounded-full bg-brand-600 dark:bg-brand-500"
+          className="block h-full rounded-full bg-zinc-600 dark:bg-zinc-400"
           style={{ width: `${Math.max(3, (score / Math.max(maxScore, 1e-9)) * 100)}%` }}
         />
       </span>
@@ -212,20 +212,20 @@ function DayRows({ days, maxScore, onOpen }: { days: ThreadDay[]; maxScore: numb
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">
           <tr className="bg-(--table-head-bg)">
-            <th className={`${table.leadHead} !py-1.5 font-medium whitespace-nowrap`}>日期</th>
-            <th className={`${table.num} !py-1.5 font-medium whitespace-nowrap`}>最高名次</th>
-            <th className={`${table.num} !py-1.5 font-medium whitespace-nowrap`}>上榜</th>
-            <th className={`${table.cell} !py-1.5 font-medium whitespace-nowrap`}>最高分</th>
-            <th className={`${table.cell} !py-1.5 font-medium whitespace-nowrap`}>當天主要標籤</th>
-            <th className={`${table.cell} !py-1.5 font-medium whitespace-nowrap`}>其他高分標籤</th>
+            <th className={`${table.leadHead} font-medium whitespace-nowrap`}>日期</th>
+            <th className={`${table.num} font-medium whitespace-nowrap`}>最高名次</th>
+            <th className={`${table.num} font-medium whitespace-nowrap`}>上榜</th>
+            <th className={`${table.cell} font-medium whitespace-nowrap`}>最高分</th>
+            <th className={`${table.cell} font-medium whitespace-nowrap`}>當天主要標籤</th>
+            <th className={`${table.cell} font-medium whitespace-nowrap`}>其他高分標籤</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
           {days.map((d) => (
             <tr key={d.day} className={`${table.row} whitespace-nowrap`}>
-              <th scope="row" className={`${table.lead} !py-1.5 text-left font-normal tabular-nums`}>
+              <th scope="row" className={`${table.lead} text-left font-normal tabular-nums`}>
                 <Link href={dayLink(d.day)} className="hover:underline" title="看這一天的事件表">
-                  {dayLabel(d.day)}
+                  {dayWithWeekday(d.day)}
                 </Link>
                 <button
                   type="button"
@@ -235,16 +235,16 @@ function DayRows({ days, maxScore, onOpen }: { days: ThreadDay[]; maxScore: numb
                   逐時
                 </button>
               </th>
-              <td className={`${table.num} !py-1.5 font-medium ${d.bestRank === 1 ? 'text-brand-700 dark:text-brand-400' : ''}`}>
+              <td className={`${table.num} font-medium ${d.bestRank === 1 ? 'font-medium text-zinc-900 dark:text-zinc-100' : ''}`}>
                 <Link href={atLink(d.bestAt)} className="hover:underline" title={`${hhmm(d.bestAt)} 的事件表`}>
                   {d.bestRank}
                 </Link>
               </td>
-              <td className={`${table.num} !py-1.5 text-xs text-zinc-600 dark:text-zinc-400`}>{d.hours} 小時</td>
-              <td className={`${table.cell} !py-1.5`}>
+              <td className={`${table.num} text-xs text-zinc-600 dark:text-zinc-400`}>{d.hours} 小時</td>
+              <td className={`${table.cell}`}>
                 <ScoreCell score={d.peak} maxScore={maxScore} />
               </td>
-              <td className={`${table.cell} !py-1.5`}>
+              <td className={`${table.cell}`}>
                 <span className="flex gap-1">
                   {d.major.map((m) => (
                     <Link key={m} href={tagHref(m)} className={`${chip} bg-brand-700 font-medium text-white`}>
@@ -253,7 +253,7 @@ function DayRows({ days, maxScore, onOpen }: { days: ThreadDay[]; maxScore: numb
                   ))}
                 </span>
               </td>
-              <td className={`${table.cell} !py-1.5`}>
+              <td className={`${table.cell}`}>
                 <span className="flex gap-1">
                   {d.tags.slice(0, 6).map(([t, v]) => (
                     <Link

@@ -5,7 +5,7 @@
 // whole run, a per-outlet row set, and headlines bucketed by hour and camp.
 
 export type Camp = 'blue' | 'green' | 'other';
-export const CAMP_ORDER: Camp[] = ['blue', 'green', 'other'];
+export const CAMP_ORDER: Camp[] = ['green', 'other', 'blue'];
 
 export interface ThreadHour {
   hourStart: string;
@@ -294,10 +294,7 @@ export function firstReports(byOutlet: readonly CoverageOutlet[]): Array<{ camp:
       const cur = first.get(o.camp);
       if (!cur || a.publishedAt < cur.article.publishedAt) first.set(o.camp, { outlet: o, article: a });
     }
-  return CAMP_ORDER.flatMap((camp) => {
-    const f = first.get(camp);
-    return f ? [{ camp, ...f }] : [];
-  });
+  return Array.from(first, ([camp, report]) => ({ camp, ...report }));
 }
 
 /** Fewest major tags a report needs to count as covering the event. A

@@ -19,7 +19,8 @@ export default function AuthorCredits({
 }) {
   const entities = creditEntities(credits, media ?? '');
   const parts = authorCreditParts(credits, { media, attributions });
-  const linkClass = 'hover:text-brand-700 hover:underline dark:hover:text-brand-400';
+  const linkClass =
+    'max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center hover:text-brand-700 hover:underline dark:hover:text-brand-400';
   return (
     <span className={className}>
       {parts.map((part, index) => (

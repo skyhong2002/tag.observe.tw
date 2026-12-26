@@ -5,7 +5,7 @@ import FilterSuggestInput from '@/components/FilterSuggestInput';
 import MediaIcon from '@/components/MediaIcon';
 import MethodLink from '@/components/MethodLink';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { edgeCategory, edgeHasArrow, edgeLabel } from '@/lib/graph-edge-style.mts';
 import type { CitationDirection, GraphSelection, RelationshipMode } from '@/lib/graph-evidence.mts';
 import { nodeArticleCounts } from '@/lib/media-graph.mts';
@@ -18,9 +18,9 @@ type SortKey = 'name' | 'articles' | 'readers' | 'perArticle' | 'sameByline' | '
 const columns: { key: SortKey; label: string; title?: string }[] = [
   { key: 'name', label: '媒體' },
   { key: 'articles', label: '分析篇數' },
-  { key: 'sameByline', label: '同署名跨站' },
-  { key: 'attributed', label: '已註明來源' },
-  { key: 'unattributed', label: '未辨識稿源' },
+  { key: 'sameByline', label: '跨媒體同署名' },
+  { key: 'attributed', label: '有寫來源' },
+  { key: 'unattributed', label: '未找到來源' },
   { key: 'outgoing', label: '引用' },
   { key: 'incoming', label: '被引用' },
   { key: 'readers', label: '台灣月造訪', title: 'Similarweb 最新一期月造訪次數 × 台灣占比（估算）' },
@@ -41,17 +41,17 @@ const relationshipFilters: Record<
   }
 > = {
   sameByline: {
-    label: '同署名跨站對象',
-    className: 'text-teal-700 dark:text-teal-400',
+    label: '跨媒體同署名對象',
+    className: 'text-rose-700 dark:text-rose-400',
     matches: (edge) => edgeCategory(edge) === 'same-byline',
   },
   attributed: {
-    label: '已註明來源對象',
+    label: '有寫來源對象',
     className: 'text-violet-700 dark:text-violet-400',
     matches: (edge) => edgeCategory(edge) === 'attributed',
   },
   unattributed: {
-    label: '未辨識稿源對象',
+    label: '未找到來源對象',
     className: 'text-amber-700 dark:text-amber-400',
     matches: (edge) => edgeCategory(edge) === 'unattributed',
   },
@@ -102,6 +102,10 @@ export default function MediaComparison({
     }));
   }, [data, readers]);
   const focus = sort in relationshipFilters ? relationshipFilters[sort as RelationshipKey] : null;
+  const suggested = useMemo(
+    () => data.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id })),
+    [data.nodes],
+  );
   const names = useMemo(() => new Map(data.nodes.map((node) => [node.id, node.name])), [data.nodes]);
   const filtered = useMemo(
     () =>
@@ -118,7 +122,6 @@ export default function MediaComparison({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="font-semibold">各家媒體，怎麼報、採用或引用誰？</h3>
-          <p className="mt-1 text-xs leading-6 text-zinc-600 dark:text-zinc-400">點欄位排序，點數字查看報導，點關係對象比較兩家媒體。</p>
         </div>
         <label htmlFor="media-comparison-q" className="text-xs text-zinc-600 dark:text-zinc-400">
           搜尋媒體
@@ -126,7 +129,7 @@ export default function MediaComparison({
             id="media-comparison-q"
             type="search"
             value={query}
-            items={data.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id }))}
+            items={suggested}
             onValueChange={setQuery}
             placeholder="媒體名稱"
             wrapperClassName="mt-1"
@@ -134,11 +137,15 @@ export default function MediaComparison({
           />
         </label>
       </div>
-      <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
-        符合 {filtered.length} 家 · 沿用圖上媒體篩選 · <MethodLink />
+      <p role="status" className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+        <span>符合 {filtered.length} 家</span>
+        <span>沿用圖上媒體篩選</span>
+        <span>
+          <MethodLink />
+        </span>
       </p>
-      <TableScroller card label="各家媒體關係表格，可左右捲動">
-        <table className="w-full min-w-[1040px] border-collapse text-sm">
+      <TableScroller compact={[1, 4, 5, 6]} card label="各家媒體關係表格，可左右捲動">
+        <table className="w-full min-w-[1040px] border-collapse text-sm xl:[&_td]:px-1.5 xl:[&_th]:px-1.5">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-600 dark:text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950">
             <tr>
               {columns.map((column) => (
@@ -161,16 +168,16 @@ export default function MediaComparison({
                   </button>
                 </th>
               ))}
-              <th scope="col" className={`${table.cell} py-3 text-left font-medium`}>
+              <th data-label="主要關係對象" scope="col" className={`${table.cell} py-3 text-left font-medium`}>
                 {focus ? (
                   <span className={focus.className}>{focus.label}</span>
                 ) : (
                   <>
                     主要關係對象
                     <span className="ml-2 font-normal">
-                      <span className="text-amber-700 dark:text-amber-400">未辨識稿源</span> ·{' '}
+                      <span className="text-amber-700 dark:text-amber-400">未找到來源</span> ·{' '}
                       <span className="text-violet-700 dark:text-violet-400">引用</span> ·{' '}
-                      <span className="text-teal-700 dark:text-teal-400">同署名</span>
+                      <span className="text-rose-700 dark:text-rose-400">同署名</span>
                     </span>
                   </>
                 )}
@@ -198,6 +205,7 @@ export default function MediaComparison({
                         </span>
                       )}
                     </button>
+                    <RowDetails name={row.name} />
                   </th>
                   <td className={`${table.num} py-2.5`}>{row.external ? <span title="未收錄本期內文">—</span> : number(row.articles)}</td>
                   {(['sameByline', 'attributed', 'unattributed', 'outgoing', 'incoming'] as const).map((key) => {
@@ -247,12 +255,12 @@ export default function MediaComparison({
                             title={`${name} · ${label} ${number(edge.count)} 篇`}
                             aria-label={`${row.name}與${name}：${label} ${number(edge.count)} 篇，比較兩家媒體`}
                             onClick={() => onSelect({ edge }, edge.kind, 'all')}
-                            className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs ${edgeCategory(edge) === 'same-byline' ? 'bg-teal-50 text-teal-800 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300' : edgeCategory(edge) === 'attributed' ? 'bg-violet-50 text-violet-800 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-300' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300'}`}
+                            className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs ${edgeCategory(edge) === 'same-byline' ? 'bg-rose-50 text-rose-800 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300' : edgeCategory(edge) === 'attributed' ? 'bg-violet-50 text-violet-800 hover:bg-violet-100 dark:bg-violet-950/40 dark:text-violet-300' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300'}`}
                           >
                             <span aria-hidden="true">{edgeHasArrow(edge) ? (outgoing ? '←' : '→') : '↔'}</span>
                             <MediaIcon media={other} title={name} size={14} />
-                            {name}
-                            <span className="tabular-nums opacity-70">{number(edge.count)}</span>
+                            <span className="max-w-16 truncate">{name}</span>
+                            <span className="tabular-nums">{number(edge.count)}</span>
                           </button>
                         );
                       })}

@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { ObservedTitle } from '@/components/EventId';
 import FilterChips from '@/components/FilterChips';
+import LoadFailure from '@/components/LoadFailure';
 import MethodLink from '@/components/MethodLink';
 import Sparkline from '@/components/Sparkline';
 import { taipei } from '@/lib/api';
@@ -13,6 +15,7 @@ import {
   pageHref,
 } from '@/lib/observation';
 import { canonicalQuery, pageMetadata } from '@/lib/seo.mts';
+import { dayText } from '@/lib/taipei-time';
 import DailyBars from './DailyBars';
 
 export const revalidate = 60;
@@ -51,7 +54,7 @@ const EVENTS: Record<string, string> = {
 const VITALS: Record<string, string> = { LCP: '主要內容出現', INP: '操作反應', CLS: '版面穩定' };
 
 const n = (value: number) => value.toLocaleString('zh-TW');
-const card = 'rounded-xl border border-zinc-300 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900';
+const card = 'border-t border-zinc-300 pt-4 dark:border-zinc-700';
 const link = 'text-brand-700 hover:underline dark:text-brand-400';
 const shiftDay = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
 
@@ -78,9 +81,9 @@ function Live({ live }: { live: NonNullable<Observation['live']> }) {
       <p className="flex items-center gap-2 text-sm">
         <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
           {live.activeUsers > 0 && (
-            <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-emerald-500 opacity-60" />
+            <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-zinc-500 opacity-60" />
           )}
-          <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${live.activeUsers > 0 ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+          <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${live.activeUsers > 0 ? 'bg-zinc-500' : 'bg-zinc-400'}`} />
         </span>
         最近 30 分鐘
       </p>
@@ -91,14 +94,9 @@ function Live({ live }: { live: NonNullable<Observation['live']> }) {
         <span className="text-2xl font-semibold tabular-nums tracking-tight">{n(live.views)}</span> 次瀏覽
       </p>
       <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-1 sm:justify-end">
-        <Sparkline values={live.perMinute} className="h-8 w-40 max-w-full" />
+        <Sparkline values={live.perMinute} className="h-8 w-40 max-w-full text-zinc-600 dark:text-zinc-400" />
         <span className="shrink-0 text-xs text-zinc-600 dark:text-zinc-400">每分鐘瀏覽 · {time}</span>
       </div>
-      {live.activeUsers === 0 && live.views > 0 && (
-        <p className="w-full text-xs text-zinc-600 dark:text-zinc-400">
-          人數與瀏覽都取自 Google Analytics 即時報表；量很少時兩者可能對不上（例如讀者已離開但瀏覽還在 30 分鐘內）。
-        </p>
-      )}
     </section>
   );
 }
@@ -130,7 +128,7 @@ function Shares({ rows, labels, unit }: { rows: Array<{ name: string; value: num
             </span>
           </div>
           <div className="mt-1 h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800">
-            <div className="h-full rounded-full bg-brand-600 dark:bg-brand-400" style={{ width: `${(r.value / max) * 100}%` }} />
+            <div className="h-full rounded-full bg-zinc-600 dark:bg-zinc-400" style={{ width: `${(r.value / max) * 100}%` }} />
           </div>
         </li>
       ))}
@@ -147,8 +145,8 @@ function PageList({ pages, value }: { pages: Array<Omit<ObservedPage, 'views'>>;
           <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
             {KIND_LABELS[p.kind]}
           </span>
-          <Link href={pageHref(p.path)} className={`min-w-0 flex-1 truncate ${link}`} title={p.title}>
-            {p.title}
+          <Link href={pageHref(p.path)} className={`min-w-0 flex-1 truncate ${link}`} title={p.kind === 'event' ? undefined : p.title}>
+            <ObservedTitle page={p} />
           </Link>
           <span className="shrink-0 tabular-nums text-zinc-600 dark:text-zinc-400">{value(i)}</span>
         </li>
@@ -170,7 +168,7 @@ function series(data: Observation, pick: (d: NonNullable<Observation['traffic']>
 
 function Vitals({ vitals }: { vitals: NonNullable<Observation['vitals']> }) {
   const parts = [
-    { key: 'good', label: '良好', className: 'bg-emerald-600 dark:bg-emerald-500' },
+    { key: 'good', label: '良好', className: 'bg-zinc-600 dark:bg-zinc-500' },
     { key: 'needsImprovement', label: '需改善', className: 'bg-amber-500 dark:bg-amber-400' },
     { key: 'poor', label: '不佳', className: 'bg-red-600 dark:bg-red-500' },
   ] as const;
@@ -182,7 +180,7 @@ function Vitals({ vitals }: { vitals: NonNullable<Observation['vitals']> }) {
           <li key={v.name}>
             <div className="flex justify-between gap-3">
               <span>
-                <span className="font-medium">{v.name}</span> {VITALS[v.name]}
+                <span className="font-medium">{VITALS[v.name]}</span>（{v.name}）
               </span>
               <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{n(total)} 份樣本</span>
             </div>
@@ -217,7 +215,7 @@ export default async function ObservePage({ searchParams }: { searchParams: Prom
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
             本站的讀者從哪裡來、看了什麼
             {data?.updatedAt && ` · 更新於 ${taipei(data.updatedAt)}`}
-            {data?.trackingSince && ` · ${data.trackingSince.replaceAll('-', '/')} 起`}
+            {data?.trackingSince && ` · ${dayText(data.trackingSince)} 起`}
           </p>
         </div>
         <MethodLink className="text-sm" />
@@ -232,9 +230,7 @@ export default async function ObservePage({ searchParams }: { searchParams: Prom
       />
 
       {!data ? (
-        <p className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-zinc-600 dark:text-zinc-400 dark:border-zinc-700">
-          觀測資料暫時無法取得，請稍後再試。
-        </p>
+        <LoadFailure noindex title="本站流量暫時無法載入" back={{ href: '/crawlers/', label: '看資料蒐集狀態' }} />
       ) : (
         <>
           {data.live && <Live live={data.live} />}
@@ -249,11 +245,11 @@ export default async function ObservePage({ searchParams }: { searchParams: Prom
             />
           </div>
 
-          <Section title="每日瀏覽" aside="今天的長條較淡：仍在累計">
-            {views && traffic ? (
+          <Section title="每日瀏覽" aside={views?.values.some(Boolean) ? '今天的長條較淡：仍在累計' : undefined}>
+            {views && traffic && views.values.some(Boolean) ? (
               <DailyBars label="每日網頁瀏覽次數" name="瀏覽" days={views.days} values={views.values} partialLast />
             ) : (
-              <Empty>還沒有瀏覽資料。</Empty>
+              <Empty>這段期間還沒有瀏覽資料。</Empty>
             )}
           </Section>
 
@@ -304,12 +300,13 @@ export default async function ObservePage({ searchParams }: { searchParams: Prom
           </div>
 
           <Section title="Google 搜尋" aside={search ? '美國太平洋時間，近 2–3 天可能仍會修正' : undefined}>
-            {search && search.clicks === 0 && search.impressions === 0 && (
-              <p className="mb-3 text-xs text-zinc-600 dark:text-zinc-400">
-                Google Search Console 這段期間沒有回報點擊或曝光。上方「從哪裡來」是 Google Analytics 依來源分類的瀏覽，兩邊各自統計。
+            {search && search.clicks === 0 && search.impressions === 0 ? (
+              // Two charts without a single bar say less than one sentence.
+              <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                這段期間 Google Search Console 沒有回報點擊或曝光，所以沒有圖可畫。上方「從哪裡來」是 Google Analytics
+                依來源分類的造訪，兩邊各自統計。
               </p>
-            )}
-            {search ? (
+            ) : search ? (
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <div className="min-w-0">
                   <h3 className="mb-1 text-xs text-zinc-600 dark:text-zinc-400">每日點擊</h3>

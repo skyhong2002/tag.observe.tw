@@ -2,9 +2,14 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
+import { taipeiTime } from '@/lib/taipei-time';
+import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 import {
+  categoryName,
   type Definition,
   LabelChip,
   LabelToggle,
@@ -79,13 +84,11 @@ type Detail = Outlet & {
 };
 type Job = { state: string; result: Record<string, unknown> | null; error: string | null };
 
-const when = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'short' }) : '—';
+const when = (iso: string | null) => (iso ? taipeiTime(iso, true) : '—');
 const section = 'mt-8';
 const heading = 'text-lg font-semibold';
-const button =
-  'min-h-9 rounded-full border border-zinc-300 bg-white px-4 text-sm hover:border-brand-600 hover:text-brand-700 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-brand-400 dark:hover:text-brand-400';
-const primary = 'min-h-9 rounded-full bg-brand-700 px-4 text-sm font-medium text-white disabled:opacity-50';
+const button = secondaryAction;
+const primary = primaryAction;
 const STATUS: Record<string, string> = {
   ok: '有標籤',
   title: '從標題補標籤',
@@ -120,15 +123,10 @@ export default function MediaEditor() {
 // neither, lists every outlet and offers the bookmarklet.
 function Resolver({ url, media, report }: { url: string; media: string; report: number | null }) {
   const router = useRouter();
-  const [lookup, setLookup] = useState<Lookup | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    if (!url) return;
-    setLookup(null);
-    adminFetch<Lookup>(`/auth/admin/lookup?url=${encodeURIComponent(url)}`)
-      .then(setLookup)
-      .catch((e: Error) => setError(e.message));
-  }, [url]);
+  const { data, error, reload } = useLoad(url, async () =>
+    url ? adminFetch<Lookup>(`/auth/admin/lookup?url=${encodeURIComponent(url)}`) : null,
+  );
+  const lookup = data ?? null;
   const choose = (next: string) =>
     router.replace(`/admin/media/?media=${next}${url ? `&url=${encodeURIComponent(url)}` : ''}${report ? `&report=${report}` : ''}`);
   const chosen = media || lookup?.article?.media || lookup?.candidates[0]?.media || '';
@@ -139,8 +137,14 @@ function Resolver({ url, media, report }: { url: string; media: string; report: 
         <Bookmarklet />
       </>
     );
-  if (error) return <p className={note}>{error}</p>;
-  if (url && !lookup && !media) return <p className={note}>正在辨認這是哪家媒體…</p>;
+  if (url && !lookup && !media)
+    return error ? (
+      <AdminLoad what="這個網址的媒體" error={error} retry={reload} />
+    ) : (
+      <p role="status" className={note}>
+        正在辨認這是哪家媒體…
+      </p>
+    );
   return (
     <>
       {url && (
@@ -151,6 +155,7 @@ function Resolver({ url, media, report }: { url: string; media: string; report: 
           </a>
         </p>
       )}
+      {url && !lookup && error && <AdminLoad what="這個網址的文章" error={error} retry={reload} />}
       {url && lookup && !lookup.candidates.length && !media && <p className={note}>認不出這個網址是哪家媒體，請從下面選。</p>}
       <OutletPicker current={chosen} others={lookup?.candidates.filter((c) => c.media !== chosen) ?? []} onPick={choose} />
       {chosen && (
@@ -169,15 +174,13 @@ function OutletPicker({
   others: Array<Omit<Outlet, 'categories'>>;
   onPick: (media: string) => void;
 }) {
-  const [all, setAll] = useState<Outlet[] | null>(null);
   const [open, setOpen] = useState(!current);
   const [text, setText] = useState('');
-  useEffect(() => {
-    if (open && !all)
-      adminFetch<{ media: Outlet[] }>('/auth/admin/media')
-        .then((body) => setAll(body.media))
-        .catch(() => setAll([]));
-  }, [open, all]);
+  const {
+    data: all,
+    error,
+    reload,
+  } = useLoad(String(open), async () => (open ? (await adminFetch<{ media: Outlet[] }>('/auth/admin/media')).media : null));
   const q = text.trim().toLowerCase();
   const matches = q ? (all ?? []).filter((o) => o.media.includes(q) || o.title.toLowerCase().includes(q)).slice(0, 12) : [];
   return (
@@ -205,6 +208,8 @@ function OutletPicker({
             placeholder="輸入媒體名稱或代碼"
             className="w-full max-w-sm rounded-lg border border-zinc-300 bg-white px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-900"
           />
+          {open && !all && error && <AdminLoad what="媒體清單" error={error} retry={reload} />}
+          {q && all && !matches.length && <p className={note}>沒有名稱或代碼符合「{text.trim()}」的媒體。</p>}
           {matches.length > 0 && (
             <ul className="mt-1 max-w-sm divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
               {matches.map((o) => (
@@ -220,7 +225,7 @@ function OutletPicker({
                   >
                     <OutletIcon outlet={o} />
                     {o.title}
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400">{o.media}</span>
+                    <span className="text-xs text-zinc-600 dark:text-zinc-400">{o.media}</span>
                   </button>
                 </li>
               ))}
@@ -233,26 +238,15 @@ function OutletPicker({
 }
 
 function Editor({ media, url, report, article }: { media: string; url: string; report: number | null; article: Article | null }) {
-  const [detail, setDetail] = useState<Detail | null>(null);
-  const [error, setError] = useState('');
-  const load = useCallback(
-    () =>
-      adminFetch<Detail>(`/auth/admin/media/${media}`)
-        .then(setDetail)
-        .catch((e: Error) => setError(e.message)),
-    [media],
-  );
-  useEffect(() => {
-    load();
-  }, [load]);
-  if (error) return <p className={note}>{error}</p>;
-  if (!detail) return <p className={note}>載入中…</p>;
+  const { data: detail, error, reload: load } = useLoad(media, () => adminFetch<Detail>(`/auth/admin/media/${media}`));
+  if (!detail) return <AdminLoad what="這家媒體的設定" error={error} retry={load} />;
   return (
     <>
+      {error && <AdminLoad what="最新的設定" error={error} retry={load} />}
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <OutletIcon outlet={detail} size={32} />
         <h2 className="text-xl font-semibold">{detail.title}</h2>
-        <span className="text-sm text-zinc-500 dark:text-zinc-400">{detail.media}</span>
+        <span className="text-sm text-zinc-600 dark:text-zinc-400">{detail.media}</span>
         <Link href={`/media/${detail.media}/`} className="text-sm text-brand-700 underline dark:text-brand-400">
           公開頁面
         </Link>
@@ -276,7 +270,7 @@ function Editor({ media, url, report, article }: { media: string; url: string; r
 }
 
 // Tags come from site.observe.tw and are only shown here, with links to
-// manage them there; the camp (藍營／綠營) stays in tag and is edited here.
+// manage them there; the camp (偏藍／偏綠) stays in tag and is edited here.
 function Labels({ detail, onSaved }: { detail: Detail; onSaved: () => void }) {
   const [selected, setSelected] = useState(() => new Set(detail.categories));
   const [status, setStatus] = useState('');
@@ -333,7 +327,7 @@ function Labels({ detail, onSaved }: { detail: Detail; onSaved: () => void }) {
         </p>
       )}
       <h4 className="mt-4 text-sm font-medium">政治傾向</h4>
-      <p className={note}>只在本站設定，不會送到網站雷達。同時勾了藍營和綠營時，陣營分析會算成藍營。</p>
+      <p className={note}>只在本站設定，不會送到網站雷達。同時勾了偏藍和偏綠時，陣營分析會算成偏藍。</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {detail.definitions.map((def) => (
           <LabelToggle key={def.key} def={def} on={selected.has(def.key)} onToggle={() => toggle(def.key)} />
@@ -343,6 +337,7 @@ function Labels({ detail, onSaved }: { detail: Detail; onSaved: () => void }) {
         <button type="button" className={primary} disabled={!dirty || busy} onClick={save}>
           儲存
         </button>
+        {!dirty && <span className="text-xs text-zinc-600 dark:text-zinc-400">修改後即可儲存</span>}
         {dirty && (
           <button type="button" className={button} disabled={busy} onClick={() => setSelected(new Set(detail.categories))}>
             還原
@@ -430,16 +425,16 @@ function ThisArticle({
       {article ? (
         <>
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-zinc-500 dark:text-zinc-400">標題</dt>
+            <dt className="text-zinc-600 dark:text-zinc-400">標題</dt>
             <dd>
               {article.title || '（尚未取得）'}
               <Link href={`/article/${article.id}/`} className="ml-2 text-brand-700 underline dark:text-brand-400">
                 本站頁面
               </Link>
             </dd>
-            <dt className="text-zinc-500 dark:text-zinc-400">狀態</dt>
+            <dt className="text-zinc-600 dark:text-zinc-400">狀態</dt>
             <dd>{article.fetchStatus ? (STATUS[article.fetchStatus] ?? article.fetchStatus) : '等待抓取'}</dd>
-            <dt className="text-zinc-500 dark:text-zinc-400">上次抓取</dt>
+            <dt className="text-zinc-600 dark:text-zinc-400">上次抓取</dt>
             <dd className="tabular-nums">{when(article.fetchedAt)}</dd>
           </dl>
           <ArticleByline key={`by-${article.id}-${article.fetchedAt}-${article.bylineEditedAt}`} article={article} onSaved={setArticle} />
@@ -452,7 +447,7 @@ function ThisArticle({
         <button type="button" className={button} disabled={busy || !canFetch} onClick={refetch}>
           {article ? '重抓這一篇' : '收錄這一篇'}
         </button>
-        {!canFetch && <span className="text-sm text-zinc-500 dark:text-zinc-400">這家媒體沒有可用的爬蟲設定。</span>}
+        {!canFetch && <span className="text-sm text-zinc-600 dark:text-zinc-400">這家媒體沒有可用的爬蟲設定。</span>}
         {status && (
           <span role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
             {status}
@@ -547,7 +542,7 @@ function ReportPanel({ id, article, onTagsApplied }: { id: number; article: Arti
           {[...new Set([...article.tags, ...report.tags])].map((t) => (
             <span
               key={t}
-              className={`rounded px-1.5 py-px ${!current.has(t) ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : !suggested.has(t) ? 'bg-red-100 text-red-900 line-through dark:bg-red-950 dark:text-red-200' : 'bg-white dark:bg-zinc-900'}`}
+              className={`rounded px-1.5 py-px ${!current.has(t) ? 'bg-brand-100 text-brand-900 dark:bg-brand-950 dark:text-brand-200' : !suggested.has(t) ? 'bg-red-100 text-red-900 line-through dark:bg-red-950 dark:text-red-200' : 'bg-white dark:bg-zinc-900'}`}
               title={!current.has(t) ? '建議新增' : !suggested.has(t) ? '建議移除' : '不變'}
             >
               {t}
@@ -628,7 +623,7 @@ function ArticleByline({ article, onSaved }: { article: Article; onSaved: (artic
   }
   return (
     <div className="mt-4">
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
         署名
         {article.bylineEditedAt && (
           <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
@@ -647,13 +642,14 @@ function ArticleByline({ article, onSaved }: { article: Article; onSaved: (artic
         <button type="button" className={primary} disabled={!dirty || busy} onClick={save}>
           儲存署名
         </button>
+        {!dirty && <span className="text-xs text-zinc-600 dark:text-zinc-400">修改後即可儲存</span>}
         {dirty && (
           <button type="button" className={button} disabled={busy} onClick={() => setText(article.authors.join('、'))}>
             還原
           </button>
         )}
       </div>
-      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
         {authors.length ? `會顯示為：${authors.join('、')}` : '會顯示為：未署名'}。只填記者本人，不填「政治中心」這類單位。
       </p>
       {status && (
@@ -708,7 +704,7 @@ function ArticleTags({ article, onSaved }: { article: Article; onSaved: (article
   const removed = article.tags.filter((t) => !tags.includes(t));
   return (
     <div className="mt-4">
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
         標籤
         {article.editedAt && (
           <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
@@ -721,9 +717,7 @@ function ArticleTags({ article, onSaved }: { article: Article; onSaved: (article
           <li
             key={tag}
             className={`inline-flex min-h-9 items-center gap-1 rounded-full border pl-3 text-sm ${
-              article.tags.includes(tag)
-                ? 'border-zinc-300 dark:border-zinc-700'
-                : 'border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-400 dark:bg-brand-950 dark:text-brand-200'
+              article.tags.includes(tag) ? 'border-zinc-300 dark:border-zinc-700' : 'border-brand-700 bg-brand-700 text-white'
             }`}
           >
             {tag}
@@ -737,7 +731,7 @@ function ArticleTags({ article, onSaved }: { article: Article; onSaved: (article
             </button>
           </li>
         ))}
-        {!tags.length && <li className="text-sm text-zinc-500 dark:text-zinc-400">（沒有標籤）</li>}
+        {!tags.length && <li className="text-sm text-zinc-600 dark:text-zinc-400">（沒有標籤）</li>}
       </ul>
       {removed.length > 0 && <p className="mt-2 text-sm text-red-700 line-through dark:text-red-400">{removed.join('、')}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -754,13 +748,14 @@ function ArticleTags({ article, onSaved }: { article: Article; onSaved: (article
             placeholder="新增標籤，可用、分隔"
             className="w-56 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
           />
-          <button type="submit" className={button} disabled={!text.trim()}>
+          <button type="submit" className={primaryAction} disabled={!text.trim()}>
             加入
           </button>
         </form>
         <button type="button" className={primary} disabled={!dirty || busy} onClick={save}>
           儲存標籤
         </button>
+        {!dirty && <span className="text-xs text-zinc-600 dark:text-zinc-400">修改後即可儲存</span>}
         {dirty && (
           <button type="button" className={button} disabled={busy} onClick={() => setTags(article.tags)}>
             還原
@@ -839,14 +834,14 @@ function Crawl({ detail, onDone }: { detail: Detail; onDone: () => void }) {
       <h3 className={heading}>爬蟲</h3>
       <p className={note}>
         排程：{detail.crawler.group === 'news' ? '新聞組（約每 10 分鐘）' : detail.crawler.group === 'hourly' ? '每小時組' : '未排程'}
-        {detail.crawler.disabled && '，目前停用中（按鈕仍可手動跑）'}。 「跑
-        index」會讀這家媒體的列表收錄新文章；「跑內文抓取」會抓還沒抓過的文章內文與標籤。
+        {detail.crawler.disabled && '，目前停用中（仍可手動執行）'}。
+        「更新文章列表」會讀這家媒體的列表收錄新文章；「抓取內文」會抓還沒抓過的文章內文與標籤。
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {(['index', 'articles'] as const).map((stage) => (
           <div key={stage} className="flex flex-wrap items-center gap-2">
             <button type="button" className={button} disabled={busy(stage)} onClick={() => start(stage)}>
-              {stage === 'index' ? '跑 index' : '跑內文抓取'}
+              {stage === 'index' ? '更新文章列表' : '抓取內文'}
             </button>
             {jobs[stage] && (
               <span role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -861,7 +856,8 @@ function Crawl({ detail, onDone }: { detail: Detail; onDone: () => void }) {
         <ul className="mt-4 space-y-1 text-sm text-zinc-600 tabular-nums dark:text-zinc-400">
           {detail.runs.map((run) => (
             <li key={`${run.stage}-${run.startedAt}`}>
-              {when(run.startedAt)} {run.stage === 'index' ? 'index' : '內文'} · {run.status}
+              {when(run.startedAt)} {run.stage === 'index' ? '列表' : '內文'} ·{' '}
+              {run.status === 'ok' ? '完成' : run.status === 'error' ? '失敗' : run.status}
               {run.stage === 'index'
                 ? ` · 新增 ${run.inserted ?? 0}`
                 : ` · 抓 ${run.fetched ?? 0}、更新 ${run.updated ?? 0}、失敗 ${run.failed ?? 0}`}
@@ -885,6 +881,9 @@ function GeneratedRules({ detail, onChanged }: { detail: Detail; onChanged: () =
   const { active, history, attempts } = detail.generatedRules;
   if (!active && !history.length && !attempts.length) return null;
   async function reject() {
+    if (!active) return;
+    if (!confirm(`停用「${detail.title}」的 AI 規則（第 ${active.revision} 版）？一分鐘內會回到原本的規則；要再使用得重新產生一版。`))
+      return;
     setBusy(true);
     setError('');
     try {
@@ -907,9 +906,13 @@ function GeneratedRules({ detail, onChanged }: { detail: Detail; onChanged: () =
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button type="button" className={button} disabled={busy} onClick={reject}>
-              停用 AI 規則
+              {busy ? '停用中…' : '停用 AI 規則'}
             </button>
-            {error && <span className="text-sm text-red-700 dark:text-red-400">{error}</span>}
+            {error && (
+              <span role="alert" className="text-sm text-red-700 dark:text-red-400">
+                規則沒有停用，仍在使用中。{error}
+              </span>
+            )}
           </div>
           <details className="mt-3 text-sm">
             <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">規則內容與驗證結果</summary>
@@ -991,7 +994,7 @@ function ChangeLog({ detail }: { detail: Detail }) {
         {detail.log.map((entry) => (
           <li key={entry.id}>
             <span className="tabular-nums">{when(entry.at)}</span> {entry.email} {entry.action === 'add' ? '加上' : '移除'}「
-            {label.get(entry.category) ?? entry.category}」
+            {categoryName(entry.category.replace(/^role:/, ''), label.get(entry.category) ?? entry.category)}」
           </li>
         ))}
       </ul>

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AuthorCredits from '@/components/AuthorCredits';
+import Breadcrumb from '@/components/Breadcrumb';
 import FilterChips from '@/components/FilterChips';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MediaSidebar from '@/components/MediaSidebar';
@@ -21,6 +22,8 @@ import {
   relationLabel,
   removalRequestHref,
 } from '@/lib/journalists';
+import { count } from '@/lib/numbers';
+import { PageDataError } from '@/lib/pages';
 import { readingTitle } from '@/lib/reading.mts';
 import { decodeRouteParam, pageMetadata } from '@/lib/seo.mts';
 
@@ -48,7 +51,7 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
 function PairRow({ pair }: { pair: JournalistPair }) {
   const other = readingTitle(pair.other.title);
   // Read every difference against this journalist's own story in the card heading:
-  // red is only in the own story, green only in the other one. Order of
+  // red is only in the own story, violet only in the other one. Order of
   // publication stays in the relation label, not in the colours.
   const flip = pair.diff?.earlier === 'other';
   const title = pair.diff?.title && (flip ? invertSegments(pair.diff.title) : pair.diff.title);
@@ -81,6 +84,7 @@ function PairRow({ pair }: { pair: JournalistPair }) {
           </Link>
         </p>
       )}
+      <SourceLink url={pair.other.url} showUrl />
       {body ? (
         <BodyChanges diff={body} label="內文與本篇不同" removed="本篇有、對方無" added="對方多" />
       ) : (
@@ -123,7 +127,7 @@ function SimilarSection({ data, all, allHref }: { data: JournalistDetail; all: b
           const own = pairs[0].own;
           const headline = readingTitle(own.title);
           return (
-            <li key={own.id} className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
+            <li key={own.id} className="border-t border-zinc-200 pt-3 dark:border-zinc-800">
               <p className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-600 dark:text-zinc-400">
                 <MediaHoverLink media={own.media} className={`${linkStyle} font-medium`}>
                   {own.mediaTitle}
@@ -136,6 +140,7 @@ function SimilarSection({ data, all, allHref }: { data: JournalistDetail; all: b
                   {clipHeadline(headline.title)}
                 </Link>
               </h3>
+              <SourceLink url={own.url} showUrl />
               <ul className="mt-1 divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
                 {pairs.map((pair) => (
                   <PairRow key={`${pair.own.id}-${pair.other.id}`} pair={pair} />
@@ -171,7 +176,7 @@ export default async function JournalistPage({
   const all = query.all === '1';
   const data = await fetchJournalist(name, hours);
   if (data === 'missing') notFound();
-  if (!data) return <p className="py-8 text-sm text-zinc-600 dark:text-zinc-400">暫時無法取得這位記者的資料，請稍後重新整理。</p>;
+  if (!data) throw new PageDataError('The journalist');
   const { stats } = data;
   const periodHref = (value: number) => (value === 168 ? journalistHref(data.name) : `${journalistHref(data.name)}?hours=${value}`);
   const allHref = (anchor: string) => `${journalistHref(data.name)}?${hours === 168 ? '' : `hours=${hours}&`}all=1#${anchor}`;
@@ -186,15 +191,7 @@ export default async function JournalistPage({
   ];
   return (
     <div className="pb-4">
-      <nav aria-label="麵包屑" className="mb-3 text-xs text-zinc-600 dark:text-zinc-400">
-        <Link href="/byline/?kind=person" className="hover:text-brand-700 dark:hover:text-brand-400">
-          署名
-        </Link>
-        <span className="mx-2" aria-hidden="true">
-          /
-        </span>
-        {data.name}
-      </nav>
+      <Breadcrumb className="mb-3" items={[{ href: '/byline/?kind=person', label: '署名' }]} current={data.name} />
       <header className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-zinc-300 pb-4 dark:border-zinc-700">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
@@ -238,7 +235,7 @@ export default async function JournalistPage({
       </header>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-6">
         <MediaSidebar label="主題與比對篇數">
-          <section aria-label="常寫主題" className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+          <section aria-label="常寫主題" className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700">
             <h2 className="mb-2 text-sm font-semibold">常寫主題</h2>
             {stats.tags.length ? (
               <ul className="flex flex-wrap gap-1.5">
@@ -249,7 +246,7 @@ export default async function JournalistPage({
                       className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 hover:bg-brand-50 hover:text-brand-800 dark:bg-zinc-800 dark:hover:bg-brand-950 dark:hover:text-brand-300"
                     >
                       {item.tag}
-                      <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{item.count}</span>
+                      <span className="tabular-nums text-zinc-600 dark:text-zinc-400">{count(item.count)}</span>
                     </Link>
                   </li>
                 ))}
@@ -258,7 +255,7 @@ export default async function JournalistPage({
               <p className="text-zinc-600 dark:text-zinc-400">這段期間的文章沒有標籤。</p>
             )}
           </section>
-          <section aria-label="比對篇數" className="rounded-lg border border-zinc-200 p-3 text-xs leading-5 dark:border-zinc-800">
+          <section aria-label="比對篇數" className="border-t border-zinc-300 pt-3 text-xs leading-5 dark:border-zinc-700">
             <h2 className="mb-2 text-sm font-semibold">比對篇數</h2>
             <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-y-1.5">
               <dt className="text-zinc-600 dark:text-zinc-400">已比對</dt>
@@ -274,17 +271,6 @@ export default async function JournalistPage({
             </dl>
             <p className="mt-2">
               <MethodLink />
-            </p>
-          </section>
-          <section aria-label="關於這一頁" className="rounded-lg border border-zinc-200 p-3 text-xs leading-5 dark:border-zinc-800">
-            <h2 className="mb-2 text-sm font-semibold">關於這一頁</h2>
-            <p className="text-zinc-600 dark:text-zinc-400">
-              這一頁由各媒體公開刊出的署名自動整理，不是本人建立或認可的個人檔案。若您是本人，不希望出現在記者頁，請
-              <a href={removalRequestHref(data.name)} target="_blank" rel="noopener noreferrer" className={linkStyle}>
-                提出移除請求
-              </a>
-              。這會開啟一則公開的 GitHub issue，請勿填寫名字以外的個資；送出後約 15
-              分鐘內這一頁下架，之後不再從署名產生，原文與原站連結不受影響。
             </p>
           </section>
         </MediaSidebar>
@@ -340,11 +326,11 @@ export default async function JournalistPage({
                       )}
                       {article.matches > 0 && (
                         <a href="#similar-heading" className="hover:underline">
-                          {article.matches} 篇他站內文相近
+                          {count(article.matches)} 篇他站內文相近
                         </a>
                       )}
                       {!article.compared && readable && <span>未納入比對</span>}
-                      <SourceLink url={article.url} className="!min-h-5 !text-xs" />
+                      <SourceLink url={article.url} showUrl />
                     </div>
                   </li>
                 );
@@ -361,6 +347,16 @@ export default async function JournalistPage({
           </section>
         </div>
       </div>
+      <section aria-label="關於這一頁" className="mt-8 border-t border-zinc-300 pt-3 text-xs leading-5 dark:border-zinc-700">
+        <h2 className="mb-2 text-sm font-semibold">關於這一頁</h2>
+        <p className="text-zinc-600 dark:text-zinc-400">
+          依公開署名自動整理，不是本人的個人檔案。若您是本人，可以
+          <a href={removalRequestHref(data.name)} target="_blank" rel="noopener noreferrer" className={linkStyle}>
+            提出移除請求
+          </a>
+          （公開的 GitHub issue，請勿填寫其他個資；約 15 分鐘內下架）。
+        </p>
+      </section>
     </div>
   );
 }

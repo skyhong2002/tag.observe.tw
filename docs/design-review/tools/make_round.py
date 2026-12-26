@@ -1,57 +1,59 @@
 #!/usr/bin/env python3
-"""Assemble one blind review round.
-
-  python3 docs/design-review/tools/make_round.py ROUND BASELINE_DIR NEW_DIR [REFERENCE_DIR]
-
-Copies the review states (`review: true` in states.mjs) from the fixed
-baseline set and this round's new set, plus the fixed reference set, into
-$TAG_HC_ROOT/rounds/rROUND/{A,B,C} in random order, with a byte-identical copy
-of brief.md. The A/B/C mapping is written outside the review folder, to
-/tmp/tag-hc/private/rROUND.json.
-"""
-import hashlib
+"""Assemble a single blind round from the product review inventory."""
 import json
-import os
-import random
-import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(os.environ.get('TAG_HC_ROOT', Path.home() / '.cache/tag-hc'))
-DOCS = Path(__file__).resolve().parents[1]
+from PIL import Image
+
+TOOLS = Path(__file__).resolve().parent
 
 
-def review_ids():
-    source = (DOCS / 'tools/states.mjs').read_text(encoding='utf-8')
-    return re.findall(r"\{ id: '([^']+)'[^}]*review: true", source)
+def inventory():
+    return json.loads(subprocess.check_output([
+        'node', '--input-type=module', '-e',
+        "import {STATES} from './states.mjs'; console.log(JSON.stringify(STATES.filter(s=>s.review)))"
+    ], cwd=TOOLS))
+
+
+def sheet(paths, destination):
+    with_images = []
+    for path in paths:
+        with Image.open(path) as shot:
+            with_images.append(shot.convert('RGB'))
+    gap = 24
+    width = sum(im.width for im in with_images) + gap * (len(paths) + 1)
+    height = max(im.height for im in with_images) + gap * 2
+    canvas = Image.new('RGB', (width, height), '#e4e4e7')
+    x = gap
+    for im in with_images:
+        canvas.paste(im, (x, gap))
+        x += im.width + gap
+    canvas.thumbnail((2000, 2000), Image.Resampling.LANCZOS)
+    canvas.save(destination, compress_level=3)
 
 
 def main():
-    number, baseline, new = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
-    reference = Path(sys.argv[4]) if len(sys.argv) > 4 else ROOT / 'sets/reference'
-    ids = review_ids()
-    sets = {'baseline': baseline, 'new': new, 'reference': reference}
-    labels = ['A', 'B', 'C']
-    random.SystemRandom().shuffle(labels)
-    mapping = dict(zip(labels, sets))
-    out = ROOT / f'rounds/r{number}'
-    if out.exists():
-        shutil.rmtree(out)
-    for label, name in mapping.items():
-        target = out / label
-        target.mkdir(parents=True)
-        for image in sorted(sets[name].glob('*.png')):
-            if name == 'reference' or image.name.rsplit('_', 1)[0] in ids:
-                shutil.copy2(image, target / image.name)
-    brief = DOCS / 'brief.md'
-    shutil.copy2(brief, out / 'brief.md')
-    digest = hashlib.sha256(brief.read_bytes()).hexdigest()
-    counts = {label: len(list((out / label).glob('*.png'))) for label in labels}
-    private = ROOT / 'private'
-    private.mkdir(parents=True, exist_ok=True)
-    (private / f'r{number}.json').write_text(json.dumps({'round': number, 'mapping': mapping, 'sets': {k: str(v) for k, v in sets.items()}, 'counts': counts, 'briefSha256': digest}, indent=2))
-    print(out, counts, digest)
+    source, dest = map(Path, sys.argv[1:3])
+    files = {}
+    for state in inventory():
+        sizes = ['card'] if state['og'] else ['mobile'] if state['mobileOnly'] else ['desktop', 'mobile']
+        paths = [source / f"{state['id']}_{size}.png" for size in sizes]
+        for path in paths:
+            if not path.is_file():
+                raise FileNotFoundError(path)
+        files[state['id']] = paths
+    dest.mkdir(parents=True, exist_ok=False)
+    (dest / 'full').mkdir()
+    (dest / 'sheets').mkdir()
+    for i, (key, paths) in enumerate(files.items(), 1):
+        for path in paths:
+            shutil.copyfile(path, dest / 'full' / path.name)
+        sheet(paths, dest / 'sheets' / f'{i:03d}_{key}.png')
+    shutil.copyfile(TOOLS.parent / 'brief-product.md', dest / 'brief.md')
+    print(len(files), 'sheets,', sum(map(len, files.values())), 'originals')
 
 
 if __name__ == '__main__':

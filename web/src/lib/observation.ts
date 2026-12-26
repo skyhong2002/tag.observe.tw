@@ -8,6 +8,7 @@ export interface ObservedPage {
   path: string;
   kind: 'event' | 'tag' | 'topic' | 'feature' | 'article' | 'journalist' | 'media' | 'page';
   title: string;
+  threadTags?: string[];
   views: number;
 }
 export interface Observation {

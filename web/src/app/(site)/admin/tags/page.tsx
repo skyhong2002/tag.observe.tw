@@ -27,11 +27,8 @@ export default async function TagsPage({ searchParams }: { searchParams: Promise
   const tag = query.tag?.trim().slice(0, 60) ?? '';
   return (
     <div className="min-w-0">
-      <SectionTabs here="/admin/tags/" />
-      <h1 className="mt-5 text-2xl font-semibold tracking-tight">標籤管理</h1>
-      <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-        統一管理人物、機構、地點、事件與概念的分類、圖像，以及它們和文章的關係。一個標籤可屬於多個分類，分類也可以有上下層。
-      </p>
+      <h1 className="text-2xl font-semibold tracking-tight">標籤管理</h1>
+      <SectionTabs here="/admin/tags/" className="mt-4" />
       <SubmissionSummary />
       <TabRow
         label="標籤管理功能"

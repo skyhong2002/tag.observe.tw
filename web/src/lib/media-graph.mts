@@ -120,21 +120,12 @@ export function mediaLabelColor(camp: 'blue' | 'green' | undefined, dark: boolea
 }
 const edgeKey = (edge: SimilarityEdge) => `${edge.kind}:${edge.relation ?? ''}:${edge.directed ?? ''}:${edge.source}:${edge.target}`;
 
-/** Union of each outlet's strongest two links. A hub may have more than two
- * visible links because other outlets also select it. No relationship is lost. */
-export function mainGraphEdges(edges: SimilarityEdge[], perMedia = 2) {
-  const ranked = [...edges].sort((a, b) => b.count - a.count || edgeKey(a).localeCompare(edgeKey(b)));
-  const chosen = new Set<string>();
-  const counts = new Map<string, number>();
-  for (const edge of ranked) {
-    for (const id of [edge.source, edge.target]) {
-      const count = counts.get(id) ?? 0;
-      if (count < perMedia) chosen.add(edgeKey(edge));
-      counts.set(id, count + 1);
-    }
-  }
-  return edges.filter((edge) => chosen.has(edgeKey(edge)));
+// Limit the first view to the strongest relationships across the whole graph.
+// The full edge set still determines layout, outlet eligibility and evidence.
+export function mainGraphEdges(edges: SimilarityEdge[]) {
+  return [...edges].sort((a, b) => b.count - a.count || edgeKey(a).localeCompare(edgeKey(b))).slice(0, 14);
 }
+
 export function displayedGraphEdges(edges: SimilarityEdge[], overview: SimilarityEdge[], all: boolean, focused: string | null) {
   if (all) return edges;
   const keys = new Set(overview.map(edgeKey));
@@ -195,6 +186,22 @@ export function mediaCommunities(nodes: SimilarityNode[], edges: SimilarityEdge[
   return new Map([...members.values()].flatMap((group) => group.map((id) => [id, group[0]] as const)));
 }
 
+const LABEL_FONT = 13;
+export const LABEL_LINE = 17;
+/** Names break into lines at this width instead of being cut short. */
+export const labelMaxWidth = (width: number) => (width < 600 ? 104 : 128);
+/** The box a painted name takes: `\n` starts a line (outlet, then camp), a longer line wraps. */
+export function labelBox(name: string, width: number) {
+  const cap = labelMaxWidth(width);
+  const lines = name
+    .split('\n')
+    .map((line) => [...line].reduce((sum, char) => sum + (/[^\x00-\xff]/.test(char) ? LABEL_FONT : LABEL_FONT * 0.65), 0));
+  return {
+    width: Math.min(cap, Math.max(...lines)),
+    height: LABEL_LINE * lines.reduce((sum, line) => sum + Math.max(1, Math.ceil(line / cap)), 0),
+  };
+}
+
 /** Seed by relationship community, then fit and separate in actual screen pixels.
  * Only viewport/data changes affect geometry; relationship tabs share this layout. */
 export function mediaGraphPositions(
@@ -248,18 +255,13 @@ export function mediaGraphPositions(
     maxX = Math.max(...all.map((p) => p.x));
   const minY = Math.min(...all.map((p) => p.y)),
     maxY = Math.max(...all.map((p) => p.y));
-  const small = width < 600;
   const padding = 12;
   // Reserve label boxes when they fit. On dense small screens labels may hide,
   // but every logo still gets its complete square footprint plus a clear gap.
   const footprints = visible.map((node) => {
     const size = sizes.get(node.id)!;
-    const font = small ? 9 : 11;
-    const textWidth = Math.min(
-      small ? 70 : 100,
-      [...node.name].reduce((sum, char) => sum + (/[^\x00-\xff]/.test(char) ? font : font * 0.65), 0),
-    );
-    return { id: node.id, size, width: Math.max(size, textWidth) + 10, height: size + font + 17 };
+    const label = labelBox(node.name, width);
+    return { id: node.id, size, width: Math.max(size, label.width) + 16, height: size + label.height + 21 };
   });
   const roomForLabels = footprints.reduce((sum, box) => sum + box.width * box.height, 0) < width * height * 0.65;
   const boxes = new Map(
@@ -352,7 +354,7 @@ export function mediaGraphPositions(
 export function mediaIconSizes(nodes: SimilarityNode[], width: number): Map<string, number> {
   const small = width < 600;
   const min = small ? 16 : 20,
-    max = small ? 44 : 72;
+    max = nodes.length <= 10 ? (small ? 44 : 72) : small ? 38 : 52;
   const count = (node: SimilarityNode) => (Number.isFinite(node.articles) ? Math.max(0, node.articles) : 0);
   const maximum = Math.max(1, ...nodes.filter((node) => !node.external).map(count));
   return new Map(
@@ -372,25 +374,21 @@ export function mediaVisibleLabels(
   zoom = 1,
 ) {
   const byId = new Map(positions.map((p) => [p.id, p]));
-  const font = width < 600 ? 9 : 11;
   const logos = positions.map((p) => {
     const half = sizes.get(p.id)! / 2 + 2;
     return { left: p.x * zoom - half, right: p.x * zoom + half, top: p.y * zoom - half, bottom: p.y * zoom + half };
   });
   const placed: typeof logos = [];
-  const visible = new Set<string>();
+  const visible = new Map<string, (typeof logos)[number]>();
   const intersects = (a: (typeof logos)[number], b: (typeof logos)[number]) =>
     a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   for (const node of [...nodes].sort((a, b) => sizes.get(b.id)! - sizes.get(a.id)! || a.id.localeCompare(b.id))) {
     const p = byId.get(node.id)!;
-    const labelWidth = Math.min(
-      width < 600 ? 70 : 100,
-      [...node.name].reduce((sum, char) => sum + (/[^\x00-\xff]/.test(char) ? font : font * 0.65), 0),
-    );
+    const box = labelBox(node.name, width);
     const top = p.y * zoom + sizes.get(node.id)! / 2 + 7;
-    const label = { left: p.x * zoom - labelWidth / 2 - 2, right: p.x * zoom + labelWidth / 2 + 2, top, bottom: top + font + 2 };
+    const label = { left: p.x * zoom - box.width / 2 - 5, right: p.x * zoom + box.width / 2 + 5, top, bottom: top + box.height + 2 };
     if (logos.some((logo) => intersects(label, logo)) || placed.some((other) => intersects(label, other))) continue;
-    visible.add(node.id);
+    visible.set(node.id, label);
     placed.push(label);
   }
   return visible;

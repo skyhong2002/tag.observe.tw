@@ -1,6 +1,6 @@
 import { Bars, CARD_SIZE, cardJson, Figure, pageCard } from '@/lib/page-card';
 
-export const alt = '新文易數：媒體與文章數';
+export const alt = '新文易數：媒體收錄概況';
 export const size = CARD_SIZE;
 export const contentType = 'image/png';
 // Drawn per request (crawlers ask rarely); the API reads are cached by fetch.
@@ -16,7 +16,7 @@ export default async function Image() {
   const top = [...(data?.media ?? [])].sort((a, b) => b.last24h - a.last24h).slice(0, 6);
   return pageCard({
     path: '/media/',
-    title: '媒體與文章數',
+    title: '媒體收錄概況',
     description: '本站追蹤的新聞媒體、近期收錄篇數與更新狀態。',
     children: (
       <div style={{ display: 'flex', flexDirection: 'row', width: '100%' }}>

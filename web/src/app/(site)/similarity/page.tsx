@@ -1,4 +1,6 @@
-import Link from 'next/link';
+import LoadFailure from '@/components/LoadFailure';
+import { externalTag } from '@/components/MediaTagChips';
+import SectionTabs from '@/components/SectionTabs';
 import { fetchCategories } from '@/lib/api';
 import type { MediaCamps } from '@/lib/media-graph.mts';
 import { pageMetadata } from '@/lib/seo.mts';
@@ -33,16 +35,14 @@ export default async function SimilarityPage({ searchParams }: { searchParams: P
     }
     const tags = categories
       .filter(({ key }) => key !== 'all' && key !== 'blue' && key !== 'green')
-      .map((category) => ({ id: category.key, media: category.members, label: category.label }));
+      .map((category) => ({ id: category.key, media: category.members, label: externalTag(category.label) }));
     return <SimilarityExplorer key={`${params}-${data.generatedAt}`} data={data} camps={camps} tags={tags} readers={readers} />;
   }
   return (
-    <div role="status" className="rounded-xl border border-zinc-200 p-6 dark:border-zinc-800">
-      <h1 className="text-xl font-semibold">媒體關係圖</h1>
-      <p className="my-4 text-sm text-zinc-600 dark:text-zinc-400">暫時無法取得分析資料，請稍後重新載入。這不代表沒有相似文章。</p>
-      <Link href={`/similarity/?${params}`} className="text-sm text-brand-700 underline dark:text-brand-400">
-        重新載入
-      </Link>
+    <div className="space-y-4">
+      <h1 className="text-2xl font-semibold tracking-tight">媒體關係圖</h1>
+      <SectionTabs here="/similarity/" query={String(params)} />
+      <LoadFailure noindex title="分析資料暫時無法載入" detail="資料來源沒有回應，不代表沒有相似文章。期間與門檻都還在，可以重試一次。" />
     </div>
   );
 }

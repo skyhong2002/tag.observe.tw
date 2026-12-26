@@ -5,6 +5,7 @@ import { load } from 'cheerio';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as crawlers from '../src/lib/media-crawlers.mts';
+import { RequestError } from '../src/lib/request.ts';
 
 const requireWeb = createRequire(new URL('../package.json', import.meta.url));
 const React = requireWeb('react');
@@ -31,7 +32,14 @@ function component(path: string, imports: Record<string, unknown> = {}, states?:
         useMemo: (fn: () => unknown) => fn(),
       }
     : React;
-  const allowed = { react: hooks, 'react/jsx-runtime': requireWeb('react/jsx-runtime'), 'next/link': { default: link }, ...imports };
+  const allowed = {
+    react: hooks,
+    'react/jsx-runtime': requireWeb('react/jsx-runtime'),
+    'next/link': { default: link },
+    '@/lib/action-styles': new Proxy({}, { get: (_, name) => String(name) }),
+    '@/lib/numbers': { count: String },
+    ...imports,
+  };
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
   const code = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 },
@@ -53,6 +61,7 @@ function component(path: string, imports: Record<string, unknown> = {}, states?:
 const chips = component('../src/components/TagGroupChips.tsx');
 const table = component('../src/components/MediaCrawlersTable.tsx', {
   'next/image': { default: noop },
+  '@/components/PhoneDisclosure': { default: component('../src/components/PhoneDisclosure.tsx') },
   '@/components/FilterSuggestInput': { default: noop },
   '@/lib/api': { taipei: (text: string) => text },
   '@/lib/media-crawlers.mts': crawlers,
@@ -60,13 +69,15 @@ const table = component('../src/components/MediaCrawlersTable.tsx', {
   '@/lib/table-styles': { table: {} },
   './MediaHoverLink': { default: link },
   './SortIndicator': { default: noop },
-  './TableScroller': { default: component('../src/components/TableScroller.tsx') },
+  './TableScroller': { default: component('../src/components/TableScroller.tsx'), RowDetails: noop },
 });
-type Session = { enabled: boolean; user?: { role: string } | null } | null;
+type Session = { enabled: boolean; user?: { role: string; email?: string } | null } | null;
 
 function adminPage(session: Session) {
   const gate = component('../src/app/(site)/admin/AdminGate.tsx', {
     '@/lib/session': { useSession: () => session, loginHref: (next: string) => `/login/?${new URLSearchParams({ next })}` },
+    '@/lib/action-styles': { primaryAction: '', secondaryAction: '' },
+    '@/components/reader/SignInCard': { sessionProblem: () => null },
   });
   // Keep each child's existing gate: this catches duplicate permission messages
   // if the shared parent gate is removed while preserving admin-only contents.
@@ -129,12 +140,18 @@ describe('four UI issue regressions (mocked SSR; no pixel validation)', () => {
     [null, '載入中…'],
     [{ enabled: false }, '登入功能尚未開放。'],
     [{ enabled: true, user: null }, '這個頁面只開放給管理員，請先以管理員帳號登入。'],
-    [{ enabled: true, user: { role: 'reader' } }, '這個頁面只開放給管理員。'],
+    [{ enabled: true, user: { role: 'reader', email: 'reader@example.test' } }, '這個頁面只開放給管理員。'],
   ])('020 shows one shared permission message for session %j', async (session, message) => {
     const Page = adminPage(session);
     const $ = load(renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ view: 'relations', tag: ' 台灣 & A ' }) })));
     expect($('p').filter((_, el) => $(el).text() === message)).toHaveLength(1);
     expect($('[data-editor]')).toHaveLength(0);
+    if (session?.user) {
+      // Refused, but told as whom, and with a way out and a way to switch.
+      expect($('body').text()).toContain('reader@example.test');
+      expect($('a[href="/my/"]')).toHaveLength(1);
+      expect($('a[href^="/login/"]')).toHaveLength(1);
+    }
     if (session?.enabled && !session.user) {
       const next = new URL($('a[href^="/login/"]').attr('href')!, 'https://example.test').searchParams.get('next');
       expect(next).toBe(`/admin/tags/?${new URLSearchParams({ view: 'relations', tag: '台灣 & A' })}`);
@@ -168,7 +185,11 @@ describe('four UI issue regressions (mocked SSR; no pixel validation)', () => {
   });
 
   it('028 renders the expanded accessible suggestions below the sticky header class', () => {
-    const Suggest = component('../src/components/SuggestInput.tsx', {}, [true, [{ key: 'tw', label: '台灣新聞' }], 0]);
+    const Suggest = component('../src/components/SuggestInput.tsx', { '@/lib/request': { RequestError } }, [
+      true,
+      [{ key: 'tw', label: '台灣新聞' }],
+      0,
+    ]);
     const $ = load(renderToStaticMarkup(h(Suggest, { value: '台灣', onValueChange: vi.fn(), suggest: vi.fn(), onPick: vi.fn() })));
     expect($('[role="combobox"]').attr('aria-expanded')).toBe('true');
     expect($('[role="listbox"]').attr('id')).toBe($('[role="combobox"]').attr('aria-controls'));

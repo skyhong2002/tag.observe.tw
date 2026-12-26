@@ -1,6 +1,10 @@
 import Link from 'next/link';
+import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
+import NewsList from '@/components/NewsList';
+import Phrases from '@/components/Phrases';
+import SourceLink from '@/components/SourceLink';
 import { taipei } from '@/lib/api';
 import { clipHeadline } from '@/lib/event-presentation.mts';
 import { describeGap } from '@/lib/journalists';
@@ -24,10 +28,9 @@ function order(ownAt: string, otherAt: string): string {
 export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSimilarity | null; publishedAt: string }) {
   const windowDays = data?.windowDays ?? 7;
   let status: string | null = null;
-  if (!data) status = '暫時無法取得相似報導，請稍後重新整理。';
-  else if (!data.indexedAt) status = '尚待比對';
-  else if (data.chars === null) status = '內文太短，未納入比對';
-  else if (!data.matches.length) status = `前後 ${windowDays} 天內沒有其他媒體的相似內文`;
+  if (data && !data.indexedAt) status = '尚待比對';
+  else if (data?.chars === null) status = '內文太短，未納入比對';
+  else if (data && !data.matches.length) status = `前後 ${windowDays} 天內沒有其他媒體的相似內文`;
   return (
     <section aria-labelledby="similar-heading">
       <h3 id="similar-heading" className="mb-1 text-sm font-medium">
@@ -40,19 +43,26 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
       <p className="text-xs leading-6">
         <MethodLink>相似不等於抄襲</MethodLink>
       </p>
-      {status ? (
+      {!data ? (
+        <div className="mt-3">
+          <LoadFailure title="相似報導暫時無法載入" detail="沒有讀到比對結果，不代表沒有相似的報導。" />
+        </div>
+      ) : status ? (
         <p role="status" className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
           {status}
         </p>
       ) : (
-        <ul className="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
-          {data!.matches.map((match) => {
+        <NewsList className="mt-2">
+          {data.matches.map((match) => {
             const other = match.article;
             const headline = readingTitle(other.title);
             return (
-              <li key={other.id} className="py-3">
+              <li key={other.id} className="news-row py-3">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-                  <MediaHoverLink media={other.media} className={`${linkStyle} font-medium`}>
+                  <MediaHoverLink
+                    media={other.media}
+                    className="font-medium text-zinc-700 hover:underline max-lg:-my-3 pointer-coarse:-my-3 dark:text-zinc-300"
+                  >
                     {other.mediaTitle}
                   </MediaHoverLink>
                   <time dateTime={other.publishedAt}>{taipei(other.publishedAt)}</time>
@@ -64,10 +74,11 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
                   <span className={tone}>{relationLabel(match.relation)}</span>
                 </div>
                 <p className="mt-1 break-words text-[15px] leading-7">
-                  <Link href={`/article/${other.id}/`} className="hover:text-brand-700 dark:hover:text-brand-400">
-                    {clipHeadline(headline.title)}
+                  <Link href={`/article/${other.id}/`} className="news-title hover:text-brand-700 dark:hover:text-brand-400">
+                    <Phrases text={clipHeadline(headline.title)} />
                   </Link>
                 </p>
+                <SourceLink url={other.url} showUrl />
                 {match.evidence && (
                   <details className="mt-0.5 text-xs">
                     <summary className="cursor-pointer py-1 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200">
@@ -81,7 +92,7 @@ export default function ArticleSimilar({ data, publishedAt }: { data: ArticleSim
               </li>
             );
           })}
-        </ul>
+        </NewsList>
       )}
       <p className="mt-2 text-xs">
         <Link href="/similarity/" className={linkStyle}>

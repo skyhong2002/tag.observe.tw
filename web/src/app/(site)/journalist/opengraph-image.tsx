@@ -1,3 +1,4 @@
+import { count } from '@/lib/numbers';
 import { CARD_SIZE, cardJson, Empty, Figure, pageCard, Row } from '@/lib/page-card';
 
 export const alt = '新文易數：記者';
@@ -29,7 +30,7 @@ export default async function Image() {
                 .slice(0, 3)
                 .map((m) => m.name)
                 .join('、')}
-              tail={`${j.articles} 篇`}
+              tail={`${count(j.articles)} 篇`}
               chars={26}
             />
           ))}

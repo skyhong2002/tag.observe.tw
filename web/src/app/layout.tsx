@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import Notices from '@/components/Notices';
 import ReaderPresence from '@/components/ReaderPresence';
 import SiteAnalytics from '@/components/SiteAnalytics';
 import StructuredData from '@/components/StructuredData';
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         <TouchTitleHint />
+        <Notices />
         <SiteAnalytics />
       </body>
     </html>

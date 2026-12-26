@@ -1,8 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { filterChipClass } from '@/components/FilterChips';
 import { TagAvatar } from '@/components/TagPerson';
+import { secondaryAction } from '@/lib/action-styles';
+import { asRequestError, type RequestError } from '@/lib/request';
 import AdminGate, { adminFetch, note } from '../AdminGate';
+import AdminLoad from '../AdminLoad';
 
 // Person tags matched to Wikidata, each with up to three sketch candidates
 // scored from Commons photos (docs/tag-avatars.md). The best is shown
@@ -47,7 +51,10 @@ const SCORE_LABEL: Record<string, string> = { size: '臉大小', front: '正面'
 export default function AvatarReview() {
   return (
     <AdminGate next="/admin/tags/?view=pictures">
-      <p className={note}>點一張候選就改用並鎖定；沒有可用照片的人可以上傳照片。做法見頁尾「本頁的資料來源與計算方式」。</p>
+      <p className={note}>
+        點一張候選就改用並鎖定；沒有可用照片的人可以上傳照片。適合度滿分
+        100，看臉的大小、角度、清晰、光線與像不像本人，分數高的排前面；停在圖上可看各項分數。做法見頁尾「本頁的資料來源與計算方式」。
+      </p>
       <Review />
     </AdminGate>
   );
@@ -57,7 +64,7 @@ function Review() {
   const [status, setStatus] = useState<Status>('review');
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState<Page | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<RequestError | null>(null);
   // /admin/avatars/?tag=… (the tag page's 「換圖」 link) shows that one person.
   const [only, setOnly] = useState('');
   useEffect(() => {
@@ -68,21 +75,25 @@ function Review() {
   const load = useCallback(() => {
     const id = ++latest.current;
     const q = only ? `tag=${encodeURIComponent(only)}` : `status=${status}&offset=${offset}`;
-    adminFetch<Page>(`/auth/admin/avatars?${q}`)
+    return adminFetch<Page>(`/auth/admin/avatars?${q}`)
       .then((p) => {
         if (id !== latest.current) return;
         setPage(p);
-        setError('');
+        setError(null);
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: unknown) => {
+        if (id === latest.current) setError(asRequestError(e));
+      });
   }, [status, offset, only]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
   const choose = async (tag: string, rank: number | null) => {
     try {
       await adminFetch(`/auth/admin/avatars/${encodeURIComponent(tag)}`, { method: 'PUT', body: { rank } });
       load();
     } catch (e) {
-      setError((e as Error).message);
+      setError(asRequestError(e));
     }
   };
   return (
@@ -98,16 +109,20 @@ function Review() {
               setOnly('');
               window.history.replaceState(null, '', window.location.pathname);
             }}
-            className={`min-h-9 rounded-full px-3 ${key === status && !only ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'border border-zinc-300 dark:border-zinc-700'}`}
+            className={filterChipClass(key === status && !only)}
           >
             {label}
             <span className="ml-1 tabular-nums opacity-70">{page?.counts[key] ?? 0}</span>
           </button>
         ))}
       </div>
-      {error && <p className="mt-3 text-sm text-red-700 dark:text-red-400">{error}</p>}
+      {page && error && (
+        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
+          {error.message}
+        </p>
+      )}
       {!page ? (
-        <p className={note}>載入中…</p>
+        <AdminLoad what="人物標籤的配圖" error={error} retry={load} />
       ) : !page.people.length ? (
         <p className={note}>沒有標籤。</p>
       ) : (
@@ -123,7 +138,7 @@ function Review() {
             type="button"
             disabled={page.offset === 0}
             onClick={() => setOffset(Math.max(0, page.offset - 60))}
-            className="min-h-9 rounded-full border border-zinc-300 px-3 disabled:opacity-40 dark:border-zinc-700"
+            className={secondaryAction}
           >
             上一頁
           </button>
@@ -131,7 +146,7 @@ function Review() {
             type="button"
             disabled={page.next === null}
             onClick={() => page.next !== null && setOffset(page.next)}
-            className="min-h-9 rounded-full border border-zinc-300 px-3 disabled:opacity-40 dark:border-zinc-700"
+            className={secondaryAction}
           >
             下一頁
           </button>
@@ -191,9 +206,11 @@ function PersonRow({
             >
               <TagAvatar url={c.image} size={120} />
               <span className="mt-1 block tabular-nums">
-                #{c.rank} · {c.score.toFixed(2)}
-                {c.verdict === 'bystander' && ' · 旁有他人'}
+                候選 {c.rank}
                 {shown === c.rank && ' · 使用中'}
+                <span className="block text-zinc-600 dark:text-zinc-400">
+                  適合度 {Math.round(c.score * 100)} 分{c.verdict === 'bystander' && ' · 旁有他人'}
+                </span>
               </span>
               {c.pageUrl ? (
                 <a
@@ -212,11 +229,7 @@ function PersonRow({
             </button>
           ))}
           {shown !== null && (
-            <button
-              type="button"
-              onClick={() => onChoose(p.tag, null)}
-              className="min-h-9 self-center rounded-full border border-zinc-300 px-3 text-sm hover:border-red-600 dark:border-zinc-700"
-            >
+            <button type="button" onClick={() => onChoose(p.tag, null)} className={secondaryAction}>
               不顯示頭像
             </button>
           )}
@@ -269,9 +282,7 @@ function PhotoUpload({ tag, onDone }: { tag: string; onDone: () => void }) {
   };
   return (
     <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-      <label
-        className={`inline-flex min-h-9 items-center rounded-full border border-zinc-300 px-3 hover:border-brand-600 dark:border-zinc-700 ${state === 'idle' ? 'cursor-pointer' : 'pointer-events-none opacity-60'}`}
-      >
+      <label className={`${secondaryAction} ${state === 'idle' ? 'cursor-pointer' : 'pointer-events-none opacity-60'}`}>
         {state === 'idle' ? '上傳照片' : state === 'sending' ? '上傳中…' : '轉素描中…（約一兩分鐘）'}
         <input
           type="file"

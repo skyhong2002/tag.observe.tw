@@ -5,20 +5,23 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AuthorCredits from '@/components/AuthorCredits';
+import ErrorState from '@/components/ErrorState';
 import FilterSuggestInput from '@/components/FilterSuggestInput';
 import MediaGraphLoading from '@/components/MediaGraphLoading';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import MethodLink from '@/components/MethodLink';
 import OutletPicker from '@/components/OutletPicker';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import SectionTabs from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
 import TabButtons from '@/components/TabButtons';
 import { VersionCompare } from '@/components/VersionDiff';
+import { primaryAction, quietAction, secondaryAction } from '@/lib/action-styles';
 import { ATTRIBUTION_RELATION_LABEL, attributionRole } from '@/lib/author-display.mts';
-import { edgeHasArrow } from '@/lib/graph-edge-style.mts';
+import { edgeCategory, edgeHasArrow } from '@/lib/graph-edge-style.mts';
 import { type CitationDirection, type GraphSelection, highlightedRelationship } from '@/lib/graph-evidence.mts';
 import { availableGraphTags, filterGraphMedia, type GraphFilters, graphEvidenceScope, type MediaTag } from '@/lib/graph-filters.mts';
-import { type MediaCamps, mainGraphEdges, nodeArticleCounts } from '@/lib/media-graph.mts';
+import { type MediaCamps, nodeArticleCounts } from '@/lib/media-graph.mts';
 import { delayLabel, originSummary } from '@/lib/relation-label.mts';
 import { readGraphState, relationshipQuery } from '@/lib/relationship-query.mts';
 import {
@@ -29,6 +32,7 @@ import {
   periodQuery,
   type SimilarityArticle,
   type SimilarityData,
+  type SimilarityEdge,
   type SimilarityEvidence,
   type SimilarityPeriod,
 } from '@/lib/similarity';
@@ -48,20 +52,20 @@ const SimilarityGraph = dynamic(() => import('@/components/SimilarityGraph'), {
   ssr: false,
   loading: () => <MediaGraphLoading />,
 });
-const panel = 'rounded-xl border border-zinc-300 bg-white dark:border-zinc-800 dark:bg-zinc-900';
+const panel = 'border-t border-zinc-300 dark:border-zinc-700';
 const control = 'mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950';
 const inlineControl = 'rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-950';
 const linkStyle = 'text-brand-700 hover:underline dark:text-brand-400';
 const taipeiDay = (iso: string) => new Date(Date.parse(iso) + 8 * 3600_000).toISOString().slice(0, 10);
 const campOptions = [
   ['all', '全部'],
-  ['blue', '只看藍'],
-  ['green', '只看綠'],
+  ['blue', '偏藍'],
+  ['green', '偏綠'],
   ['other', '其他'],
 ] as const;
 const rangeDays = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86400e3) + 1;
 
-/** One article on one line: outlet, headline, time and byline. */
+/** One article: outlet, time and byline together, then the headline and its address. */
 function ArticleLine({ article, badge, dim = false }: { article: SimilarityArticle; badge?: string; dim?: boolean }) {
   const when = Number.isFinite(Date.parse(article.publishedAt)) ? taipei(article.publishedAt) : '刊登時間未取得';
   return (
@@ -75,7 +79,7 @@ function ArticleLine({ article, badge, dim = false }: { article: SimilarityArtic
       </span>
       <Link
         href={`/article/${article.id}/`}
-        className="min-w-0 flex-1 basis-64 text-sm font-medium leading-6 hover:text-brand-700 dark:hover:text-brand-400"
+        className="news-title order-1 w-full min-w-0 text-sm font-medium leading-6 hover:text-brand-700 dark:hover:text-brand-400"
       >
         {article.title}
       </Link>
@@ -85,7 +89,7 @@ function ArticleLine({ article, badge, dim = false }: { article: SimilarityArtic
           <AuthorCredits credits={article.authors} media={article.media} attributions={article.attributions} />
         )}{' '}
       </span>
-      <div className="w-full min-w-0">
+      <div className="order-1 w-full min-w-0">
         <SourceLink url={article.url} label={`${article.mediaTitle} 原文`} showUrl />
       </div>
     </div>
@@ -107,7 +111,7 @@ function Passage({ lead, text }: { lead: ReactNode; text: string }) {
         {lead} {text}
       </p>
       {(overflows || full) && (
-        <button type="button" onClick={() => setFull((value) => !value)} aria-expanded={full} className={`${linkStyle} shrink-0`}>
+        <button type="button" onClick={() => setFull((value) => !value)} aria-expanded={full} className={quietAction}>
           {full ? '收合' : '展開'}
         </button>
       )}
@@ -117,7 +121,7 @@ function Passage({ lead, text }: { lead: ReactNode; text: string }) {
 
 function CitationEvidence({ article, source }: { article: SimilarityArticle; source: SimilarityArticle['attributions'][number] }) {
   return (
-    <article className="min-w-0 space-y-1 py-3">
+    <article className="news-row min-w-0 space-y-1 py-3">
       <ArticleLine article={article} />
       <Passage
         lead={
@@ -153,10 +157,10 @@ function OriginEvidence({ origin }: { origin: StoryOrigin }) {
   const { article, source, group, directPair, diff } = origin;
   const [showGroup, setShowGroup] = useState(false);
   const [showPairs, setShowPairs] = useState(false);
-  const toggle = `${linkStyle} underline-offset-2`;
+  const toggle = quietAction;
   const { sentence, roles } = originSummary(directPair?.relation, directPair, article, source);
   return (
-    <article className="min-w-0 space-y-2 py-4" data-testid="story-origin" data-source-id={source.id} data-article-id={article.id}>
+    <article className="news-row min-w-0 space-y-2 py-4" data-testid="story-origin" data-source-id={source.id} data-article-id={article.id}>
       <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
         {sentence}
         {directPair && (
@@ -168,6 +172,7 @@ function OriginEvidence({ origin }: { origin: StoryOrigin }) {
           <VersionHead key="earlier" role={roles[0]} article={source} />,
           <VersionHead key="later" role={roles[1]} article={article} delay={delayLabel(source.publishedAt, article.publishedAt)} />,
         ]}
+        originals={[source.url, article.url]}
         links={[
           { href: `/article/${source.id}/`, title: source.title },
           { href: `/article/${article.id}/`, title: article.title },
@@ -175,8 +180,15 @@ function OriginEvidence({ origin }: { origin: StoryOrigin }) {
         title={diff?.title}
         body={diff?.body}
       />
-      {diff?.body ? null : directPair ? (
-        <Passage lead={<span className="font-medium text-brand-700 dark:text-brand-400">共同段落</span>} text={directPair.evidence} />
+      {directPair ? (
+        <blockquote className="border-l-2 border-brand-400 bg-zinc-50 px-3 py-2 text-sm leading-6 dark:bg-zinc-900">
+          <p className="mb-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+            {diff?.originalPassage
+              ? `共同段落 · 保留${source.mediaTitle}的原文標點`
+              : '共同段落 · 比對時已移除標點和空白，英文字母轉為小寫'}
+          </p>
+          {diff?.originalPassage ?? directPair.evidence}
+        </blockquote>
       ) : (
         <p className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
           這兩篇沒有直接比對分數，不能推定彼此相似或稿源。
@@ -270,7 +282,7 @@ function PeriodControls({ data }: { data: SimilarityData }) {
             setPeriod(event.target.value);
             if (event.target.value !== 'range') go({ hours: Number(event.target.value) }, data.threshold);
           }}
-          className={`${inlineControl} w-36`}
+          className={`${inlineControl} w-40`}
         >
           {PERIOD_HOURS.map((hours) => (
             <option key={hours} value={hours}>
@@ -301,7 +313,7 @@ function PeriodControls({ data }: { data: SimilarityData }) {
             required
             className={inlineControl}
           />
-          <button type="submit" disabled={!!rangeError} className="rounded-lg bg-brand-700 px-3 py-1.5 text-white disabled:opacity-40">
+          <button type="submit" disabled={!!rangeError} className={primaryAction}>
             套用
           </button>
           <span
@@ -333,13 +345,13 @@ function Popover({ label, active = false, children }: { label: string; active?: 
     };
   }, []);
   return (
-    <details ref={ref} className="relative">
+    <details ref={ref} className="sm:relative">
       <summary
         className={`${inlineControl} flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden ${active ? 'border-brand-600 text-brand-800 dark:border-brand-500 dark:text-brand-300' : ''}`}
       >
         {label} <span aria-hidden="true">▾</span>
       </summary>
-      <div className="absolute left-0 z-20 mt-1 w-72 space-y-3 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+      <div className="absolute left-0 max-sm:left-2 z-20 mt-1 w-72 space-y-3 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
         {children}
       </div>
     </details>
@@ -374,7 +386,7 @@ function ThresholdControl({ data }: { data: SimilarityData }) {
           />
         </label>
         <p className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">0.5–1，預設 0.65</p>
-        <button type="submit" className="rounded-lg bg-brand-700 px-3 py-1.5 text-white">
+        <button type="submit" className={primaryAction}>
           套用
         </button>
       </form>
@@ -384,6 +396,19 @@ function ThresholdControl({ data }: { data: SimilarityData }) {
 
 type EvidenceState = { key: string; data: SimilarityEvidence | null; error: boolean };
 const emptyEvidence: SimilarityEvidence = { total: 0, page: 0, pageSize: 20, hiddenSources: 0, items: [], articles: {}, groups: {} };
+
+type EdgeKey = { kind: string; source: string; target: string; relation?: string; directed?: boolean };
+const sameEdge = (a: EdgeKey, b: EdgeKey) =>
+  a.kind === b.kind && a.source === b.source && a.target === b.target && a.relation === b.relation && a.directed === b.directed;
+
+/** What one line stands for, in words: the kinds of the legend, and for two outlets joined by several lines, which one this is. */
+function tieText(edge: SimilarityEdge, name: (id: string) => string) {
+  if (edge.kind === 'citation') return '寫明引用來源';
+  const category = edgeCategory(edge);
+  if (category === 'same-byline') return '不同媒體刊登同一署名';
+  if (category === 'attributed') return edge.directed ? `內文相近，${name(edge.source)}有寫來源` : '內文相近，兩家都有寫來源';
+  return edge.directed ? `內文相近，沒有寫來源，${name(edge.target)}先刊` : '內文相近，沒有寫來源，先後不明';
+}
 
 export default function SimilarityExplorer({
   data,
@@ -427,12 +452,26 @@ export default function SimilarityExplorer({
     : linkedNode && data.nodes.some((node) => node.id === linkedNode)
       ? { node: linkedNode }
       : null;
-  const initialFilters: GraphFilters = { limit: state.limit, camp: state.camp, tag: state.tag };
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const query = matchMedia('(width < 40rem)');
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  const initialFilters: GraphFilters = { limit: phone && !searchParams.has('limit') ? 10 : state.limit, camp: state.camp, tag: state.tag };
   const inScope = filterGraphMedia(data.nodes, data.edges, camps, tags, initialFilters).nodes;
   const linkedIds = linkedEdge ? [linkedEdge.source, linkedEdge.target] : linkedNode ? [linkedNode] : [];
-  const filters: GraphFilters = linkedIds.some((id) => !inScope.some((node) => node.id === id))
-    ? { ...initialFilters, limit: 0 }
-    : initialFilters;
+  const { camp: campFilter, tag: tagFilter } = initialFilters;
+  const limitFilter = linkedIds.some((id) => !inScope.some((node) => node.id === id)) ? 0 : initialFilters.limit;
+  // The same object while nothing in it changes. The outlets on the graph follow from it, and the
+  // graph rebuilds itself for new ones: a mere re-render (the line count under it changes on every
+  // hover) must not tear it down under the pointer.
+  const filters: GraphFilters = useMemo(
+    () => ({ limit: limitFilter, camp: campFilter, tag: tagFilter }),
+    [limitFilter, campFilter, tagFilter],
+  );
   const mode = state.mode;
   const showAll = state.showAll;
   const dashboard = useRef<HTMLDivElement>(null);
@@ -535,7 +574,10 @@ export default function SimilarityExplorer({
       .filter(Boolean)
       .join(' · ') || '篩選';
   const edges = useMemo(() => graph.edges.filter((e) => mode === 'all' || e.kind === mode), [graph.edges, mode]);
-  const overview = useMemo(() => mainGraphEdges(edges), [edges]);
+  const busiest = useMemo(() => [...edges].sort((x, y) => y.count - x.count).slice(0, 5), [edges]);
+  const isBusiest = (edge: (typeof edges)[number]) => !!selection && 'edge' in selection && sameEdge(edge, selection.edge);
+  const nodeName = (id: string) => data.nodes.find((node) => node.id === id)?.name ?? id;
+  const [visibleCount, setVisibleCount] = useState(0);
   const selectionPatch = (value: GraphSelection) => ({
     node: value && 'node' in value ? value.node : undefined,
     edgeKind: value && 'edge' in value ? value.edge.kind : undefined,
@@ -543,8 +585,21 @@ export default function SimilarityExplorer({
     target: value && 'edge' in value ? value.edge.target : undefined,
     edgeRelation: value && 'edge' in value ? value.edge.relation : undefined,
     edgeDirected: value && 'edge' in value && value.edge.directed !== undefined ? String(value.edge.directed) : undefined,
+    // A link to a small outlet shows every outlet so that it is there. Keep that when the selection
+    // changes: dropping back to the first 30 would rebuild the graph and take most outlets away.
+    ...(filters.limit !== initialFilters.limit && { limit: filters.limit }),
   });
-  const select = (value: GraphSelection) => updateUrl({ ...selectionPatch(value), page: undefined, view: 'evidence' });
+  const select = (value: GraphSelection) =>
+    updateUrl({
+      ...selectionPatch(value),
+      page: undefined,
+      view: 'evidence',
+    });
+  // A new array makes a suggestion box search again and drop the row the keyboard is on.
+  const suggested = useMemo(
+    () => graph.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id, hint: '媒體' })),
+    [graph.nodes],
+  );
   // One page of evidence from the full index for the media on screen; refetched when any filter changes.
   const relationFilter = state.relation;
   const [retry, setRetry] = useState(0);
@@ -615,6 +670,15 @@ export default function SimilarityExplorer({
       : selection && 'edge' in selection
         ? `${byId.get(selection.edge.target)?.name} ${edgeHasArrow(selection.edge) ? '→' : '↔'} ${byId.get(selection.edge.source)?.name}`
         : '圖上全部媒體';
+  const pickedPair = linkedEdge ? selectedTitle : undefined;
+  const pickable = useMemo(
+    () => [
+      // A pair picked on the graph stays listed so the box can show it.
+      ...(pickedPair ? [{ media: '__edge__', name: pickedPair, noIcon: true }] : []),
+      ...graph.nodes.map((node) => ({ media: node.id, name: node.name, count: node.articles, noIcon: node.external })),
+    ],
+    [graph.nodes, pickedPair],
+  );
   const highlightedCount = selection ? edges.filter((edge) => highlightedRelationship(edge, selection)).length : 0;
   const openBrowser = () => browser.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   const selectedNode = selection && 'node' in selection ? data.nodes.find((node) => node.id === selection.node) : null;
@@ -627,9 +691,10 @@ export default function SimilarityExplorer({
       data-fullscreen={fullscreen}
       className={fullscreen ? 'fixed inset-0 z-50 h-dvh w-full overflow-hidden bg-white dark:bg-zinc-950' : 'space-y-6'}
     >
-      <div className={`flex min-h-[420px] flex-col gap-3 ${fullscreen ? 'h-full' : 'h-[calc(100svh-112px)]'}`}>
+      <div className={`flex min-h-[420px] flex-col gap-3 ${fullscreen ? 'h-full' : 'sm:min-h-[54rem] sm:h-[calc(100svh-112px)]'}`}>
         {!fullscreen && (
-          <header className="shrink-0 space-y-3">
+          <header className="shrink-0 space-y-2">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">媒體關係圖</h1>
             <SectionTabs
               here="/similarity/"
               query={relationshipQuery({
@@ -638,29 +703,28 @@ export default function SimilarityExplorer({
               }).toString()}
             />
             <div>
-              <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">媒體關係圖</h1>
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                {periodLabel(data)} · {nodes.length}／{graph.available} 家媒體 · {number(data.index.analyzed)} 篇全部比對
+                {periodLabel(data)} · 圖上 {nodes.length} 家／共 {graph.available} 家 · {number(data.index.analyzed)} 篇已比對
               </p>
             </div>
           </header>
         )}
         <section
           aria-label="媒體關係儀表板"
-          className={`${fullscreen ? '' : panel} flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-zinc-50/60 to-white dark:from-zinc-900 dark:to-zinc-950`}
+          className={`${fullscreen ? '' : `${panel} border-b`} flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-zinc-50/60 to-white dark:from-zinc-900 dark:to-zinc-950`}
         >
           {!fullscreen && (
             <fieldset
               aria-label="圖表篩選"
-              className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-100 px-3 py-2 text-xs dark:border-zinc-800"
+              className="relative flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-100 px-3 py-2 text-xs dark:border-zinc-800"
             >
               <PeriodControls data={data} />
               <label className="flex items-center gap-2">
-                <span className="shrink-0">{filters.tag ? '分類媒體數' : '顯示媒體數'}</span>
+                <span className="shrink-0 max-sm:sr-only">{filters.tag ? '分類媒體數' : '顯示媒體數'}</span>
                 <select
                   value={filters.limit}
                   onChange={(event) => updateFilters({ limit: Number(event.target.value) })}
-                  className={`${inlineControl} w-28`}
+                  className={`${inlineControl} w-28 max-sm:w-32`}
                 >
                   {[10, 20, 30, 50, 100, 0].map((limit) => (
                     <option key={limit} value={limit}>
@@ -685,9 +749,9 @@ export default function SimilarityExplorer({
                   </select>
                 </label>
                 <label className="block">
-                  媒體 tag
+                  媒體標籤
                   <select value={filters.tag} onChange={(event) => updateFilters({ tag: event.target.value })} className={control}>
-                    <option value="">全部 tag</option>
+                    <option value="">全部標籤</option>
                     {availableTags.map((tag) => (
                       <option key={tag.id} value={tag.id}>
                         {tag.label}
@@ -697,11 +761,7 @@ export default function SimilarityExplorer({
                 </label>
                 <p className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">依本期納入分析篇數排序</p>
                 {(filters.camp !== 'all' || filters.tag) && (
-                  <button
-                    type="button"
-                    onClick={() => updateFilters({ camp: 'all', tag: '' })}
-                    className="text-brand-700 underline dark:text-brand-400"
-                  >
+                  <button type="button" onClick={() => updateFilters({ camp: 'all', tag: '' })} className={quietAction}>
                     清除篩選
                   </button>
                 )}
@@ -726,21 +786,55 @@ export default function SimilarityExplorer({
                   type="button"
                   aria-pressed={showAll}
                   onClick={() => updateUrl({ showAll: showAll ? undefined : '1' })}
-                  className="rounded-md border border-zinc-200 px-2 py-1.5 text-xs dark:border-zinc-700"
+                  className={secondaryAction}
                 >
                   {showAll ? '回到主要連線' : '顯示全部連線'}
                 </button>
-                <button
-                  type="button"
-                  onClick={openBrowser}
-                  className="rounded-md px-2 py-1.5 text-xs text-zinc-600 dark:text-zinc-400 hover:text-brand-700"
-                >
+                <button type="button" onClick={openBrowser} className={quietAction}>
                   媒體比較 ↓
                 </button>
               </div>
             </div>
           )}
-          <div className="relative min-h-0 flex-1" data-testid="media-graph-frame">
+          {/* On a phone the busiest pairs in words come before the drawing, where crossing lines hide who is linked to whom. */}
+          {!fullscreen && phone && busiest.length > 0 && (
+            <section aria-labelledby="busiest-pairs" className="border-b border-zinc-200 px-3 py-3 dark:border-zinc-800">
+              <h2 id="busiest-pairs" className="text-sm font-semibold">
+                最多的 {busiest.length} 組關係
+              </h2>
+              <ol className="mt-1 divide-y divide-zinc-200 dark:divide-zinc-800">
+                {busiest.map((edge) => (
+                  <li key={`${edge.kind}:${edge.relation}:${edge.directed}:${edge.source}:${edge.target}`}>
+                    <button
+                      type="button"
+                      aria-pressed={isBusiest(edge)}
+                      onClick={() => select({ edge })}
+                      className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm aria-pressed:bg-brand-50 aria-pressed:text-brand-800 dark:aria-pressed:bg-brand-950 dark:aria-pressed:text-brand-300"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="font-medium">
+                          {nodeName(edge.source)} {edge.kind === 'citation' ? '引用' : '和'} {nodeName(edge.target)}
+                        </span>
+                        <span className="block text-xs text-zinc-600 dark:text-zinc-400">{tieText(edge, nodeName)}</span>
+                      </span>
+                      <span className="shrink-0 tabular-nums">
+                        {edge.count.toLocaleString('zh-TW')} {edge.kind === 'citation' ? '篇' : '組'}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              {busiest.some(isBusiest) && (
+                <button type="button" onClick={openBrowser} className={`${quietAction} mt-1`}>
+                  看選取這組的文章對照 ↓
+                </button>
+              )}
+            </section>
+          )}
+          <div
+            className={`relative min-h-0 flex-1 ${fullscreen ? '' : 'max-sm:h-[28rem] max-sm:flex-none sm:min-h-[26rem]'}`}
+            data-testid="media-graph-frame"
+          >
             <SimilarityGraph
               nodes={nodes}
               edges={edges}
@@ -748,6 +842,7 @@ export default function SimilarityExplorer({
               camps={camps}
               data={data}
               showAll={showAll}
+              onVisibleCount={setVisibleCount}
               onSelect={select}
               selection={selection}
               fullscreen={fullscreen}
@@ -755,33 +850,50 @@ export default function SimilarityExplorer({
             />
           </div>
           {!fullscreen && (
-            <div className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-zinc-100 px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400 dark:border-zinc-800 sm:min-h-12">
-              <p>
-                <span className="text-orange-600 dark:text-orange-400">未辨識稿源：較早 → 較晚</span>
-                <span className="ml-3 text-violet-600 dark:text-violet-400">引用：來源 → 引用方</span>
-                <span className="ml-3 text-teal-600 dark:text-teal-400">同署名跨站：無箭頭</span>
-                <span className="ml-3">橘色僅表示刊登先後；時間未明、共同引用第三方無箭頭</span>
-                <span className="ml-3">
-                  {selection
-                    ? `已固定 ${selectedTitle} · 高亮 ${highlightedCount} 條`
-                    : `總覽 ${showAll ? edges.length : overview.length}／${edges.length} 條`}
-                </span>
-              </p>
-              <div className="flex items-center gap-3">
-                {selection && (
-                  <button type="button" onClick={() => select(null)} className="underline">
-                    清除選取
-                  </button>
+            <div className="shrink-0 border-t border-zinc-200 px-4 py-2 text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
+              {/* One height with or without a selection: the graph fills what is left above, and a taller
+                  line would squeeze it, moving every outlet under the pointer that just picked one. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:h-11 sm:flex-nowrap">
+                <strong className="shrink-0 tabular-nums">
+                  顯示 {nodes.length ? visibleCount : 0}／{edges.length} 條連線
+                </strong>
+                {selection ? (
+                  <>
+                    <span className="min-w-0 sm:line-clamp-2 leading-5">
+                      已選取 {selectedTitle} · 相關連線 {highlightedCount} 條
+                    </span>
+                    <button type="button" onClick={() => select(null)} className={`${quietAction} shrink-0`}>
+                      清除選取
+                    </button>
+                  </>
+                ) : (
+                  <span className="min-w-0 sm:line-clamp-2 leading-5">點媒體看連線與原文</span>
                 )}
-                <span>移入預覽 · 點選固定 · 下方瀏覽文章</span>
               </div>
+              <dl className="mt-2 grid gap-x-5 gap-y-2 text-xs leading-5 sm:grid-cols-3">
+                <div>
+                  <dt className="font-semibold text-orange-800 dark:text-orange-300">橘線 → 內容相近，未找到來源</dt>
+                </div>
+                <div>
+                  <dt className="font-semibold text-violet-800 dark:text-violet-300">紫線 → 有寫來源或引用別家</dt>
+                </div>
+                <div>
+                  <dt className="font-semibold text-rose-800 dark:text-rose-300">粉紅虛線 ┄ 不同媒體同署名</dt>
+                </div>
+              </dl>
             </div>
           )}
         </section>
         {!fullscreen && (
-          <p className="shrink-0 text-xs leading-4 text-zinc-600 dark:text-zinc-400">
-            本期 {number(data.index.pairs)} 組相似配對、{number(data.index.citations)} 則來源／引用
-            {data.index.pending > 0 ? `（另有 ${number(data.index.pending)} 篇尚待比對）` : ''} · <MethodLink />
+          <p className="meta-dots shrink-0 text-xs text-zinc-600 dark:text-zinc-400">
+            <span>
+              本期 {number(data.index.pairs)} 組相似配對、{number(data.index.citations)} 則來源／引用
+              {data.index.pending > 0 ? `（另有 ${number(data.index.pending)} 篇尚待比對）` : ''}
+            </span>
+            <span>
+              <MethodLink />
+            </span>
+            <span>統計更新 {taipei(data.generatedAt)}</span>
           </p>
         )}
       </div>
@@ -792,7 +904,7 @@ export default function SimilarityExplorer({
         hidden={fullscreen}
         className={`${panel} scroll-mt-20`}
       >
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 p-4 dark:border-zinc-800">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 py-4 dark:border-zinc-800">
           <div>
             <h2 id="graph-browser-title" className="text-lg font-semibold">
               媒體比較
@@ -800,7 +912,7 @@ export default function SimilarityExplorer({
           </div>
           <TabButtons label="瀏覽內容" options={views} value={view} onChange={setView} />
         </header>
-        <div className="space-y-5 p-4 sm:p-6">
+        <div className="space-y-5 py-5">
           {view === 'media' && (
             <MediaComparison
               data={scopedData}
@@ -819,91 +931,97 @@ export default function SimilarityExplorer({
           )}
           {view === 'evidence' && (
             <>
-              <div className="flex flex-wrap items-end gap-3">
-                <label htmlFor="similarity-media" className="block min-w-40 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
-                  媒體
-                  <OutletPicker
-                    id="similarity-media"
-                    placeholder="圖上全部媒體"
-                    unit="篇"
-                    value={selection && 'node' in selection ? selection.node : selection ? '__edge__' : ''}
-                    outlets={[
-                      // A pair picked on the graph stays listed so the box can show it.
-                      ...(selection && 'edge' in selection ? [{ media: '__edge__', name: selectedTitle ?? '', noIcon: true }] : []),
-                      ...graph.nodes.map((node) => ({ media: node.id, name: node.name, count: node.articles, noIcon: node.external })),
-                    ]}
-                    onChange={(value) => {
-                      if (value !== '__edge__') select(value ? { node: value } : null);
-                    }}
-                    className={`${control} text-zinc-900 dark:text-zinc-100`}
-                  />
-                </label>
-                <label className="block min-w-40 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
-                  關係
-                  {/* One menu for the relation type and, for similar text, the source clue. */}
-                  <select
-                    value={mode === 'similarity' && relationFilter !== 'all' ? `similarity:${relationFilter}` : mode}
-                    onChange={(event) => {
-                      const [nextMode, nextRelation] = event.target.value.split(':');
-                      updateUrl({ mode: nextMode, relation: nextRelation, page: undefined });
-                    }}
-                    className={`${control} text-zinc-900 dark:text-zinc-100`}
-                  >
-                    <option value="all">全部關係</option>
-                    <option value="similarity">內文相似：全部</option>
-                    <option value="similarity:same-byline">內文相似：同署名跨站</option>
-                    <option value="similarity:attributed">內文相似：已註明來源</option>
-                    <option value="similarity:unattributed">內文相似：未辨識稿源</option>
-                    <option value="citation">{ATTRIBUTION_RELATION_LABEL}</option>
-                  </select>
-                </label>
-                {mode !== 'similarity' && selection && 'node' in selection && (
-                  <label className="block min-w-40 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
-                    方向
-                    <select
-                      value={direction}
-                      onChange={(event) => setDirection(event.target.value as CitationDirection)}
-                      className={`${control} text-zinc-900 dark:text-zinc-100`}
+              <PhoneDisclosure
+                label={`篩選（${Number(!!selection) + Number(mode !== 'all') + Number(relationFilter !== 'all') + Number(!!query) + moreFilterCount(state)}）`}
+              >
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <label
+                      htmlFor="similarity-media"
+                      className="block min-w-36 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56"
                     >
-                      <option value="all">雙向</option>
-                      <option value="outgoing">{selectedTitle} 採用／引用誰</option>
-                      <option value="incoming">誰採用／引用 {selectedTitle}</option>
-                    </select>
-                  </label>
-                )}
-                <label htmlFor="similarity-q" className="block min-w-48 flex-[2] text-xs text-zinc-600 dark:text-zinc-400">
-                  搜尋
-                  <FilterSuggestInput
-                    id="similarity-q"
-                    type="search"
-                    value={query}
-                    items={graph.nodes.map((node) => ({ value: node.name, media: node.external ? undefined : node.id, hint: '媒體' }))}
-                    onValueChange={setQuery}
-                    className={`${control} text-zinc-900 dark:text-zinc-100`}
-                    placeholder="標題、媒體、作者或共同段落"
-                  />
-                </label>
-                {(selection || mode !== 'all' || relationFilter !== 'all' || query || moreFilterCount(state) > 0) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      updateUrl({
-                        ...selectionPatch(null),
-                        mode: 'all',
-                        relation: undefined,
-                        direction: 'all',
-                        q: undefined,
-                        page: undefined,
-                        ...clearMoreFilters,
-                      });
-                    }}
-                    className={`${linkStyle} pb-2 text-sm underline`}
-                  >
-                    清除篩選
-                  </button>
-                )}
-              </div>
-              <EvidenceMoreFilters state={state} threshold={data.threshold} onChange={(patch) => updateUrl(patch)} />
+                      媒體
+                      <OutletPicker
+                        id="similarity-media"
+                        placeholder="圖上全部媒體"
+                        unit="篇"
+                        value={selection && 'node' in selection ? selection.node : selection ? '__edge__' : ''}
+                        outlets={pickable}
+                        onChange={(value) => {
+                          if (value !== '__edge__') select(value ? { node: value } : null);
+                        }}
+                        className={`${control} text-zinc-900 dark:text-zinc-100`}
+                      />
+                    </label>
+                    <label className="block min-w-36 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
+                      關係
+                      {/* One menu for the relation type and, for similar text, the source clue. */}
+                      <select
+                        value={mode === 'similarity' && relationFilter !== 'all' ? `similarity:${relationFilter}` : mode}
+                        onChange={(event) => {
+                          const [nextMode, nextRelation] = event.target.value.split(':');
+                          updateUrl({ mode: nextMode, relation: nextRelation, page: undefined });
+                        }}
+                        className={`${control} text-zinc-900 dark:text-zinc-100`}
+                      >
+                        <option value="all">全部關係</option>
+                        <option value="similarity">內文相似：全部</option>
+                        <option value="similarity:same-byline">內文相似：不同媒體同署名</option>
+                        <option value="similarity:attributed">內文相似：有寫來源</option>
+                        <option value="similarity:unattributed">內文相似：未找到來源</option>
+                        <option value="citation">{ATTRIBUTION_RELATION_LABEL}</option>
+                      </select>
+                    </label>
+                    {mode !== 'similarity' && selection && 'node' in selection && (
+                      <label className="block min-w-36 flex-1 text-xs text-zinc-600 dark:text-zinc-400 sm:max-w-56">
+                        方向
+                        <select
+                          value={direction}
+                          onChange={(event) => setDirection(event.target.value as CitationDirection)}
+                          className={`${control} text-zinc-900 dark:text-zinc-100`}
+                        >
+                          <option value="all">雙向</option>
+                          <option value="outgoing">{selectedTitle} 採用／引用誰</option>
+                          <option value="incoming">誰採用／引用 {selectedTitle}</option>
+                        </select>
+                      </label>
+                    )}
+                    <label htmlFor="similarity-q" className="block min-w-48 flex-[2] text-xs text-zinc-600 dark:text-zinc-400">
+                      搜尋
+                      <FilterSuggestInput
+                        id="similarity-q"
+                        type="search"
+                        value={query}
+                        items={suggested}
+                        onValueChange={setQuery}
+                        className={`${control} text-zinc-900 dark:text-zinc-100`}
+                        placeholder="標題、媒體、作者或共同段落"
+                      />
+                    </label>
+                    {(selection || mode !== 'all' || relationFilter !== 'all' || query || moreFilterCount(state) > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateUrl({
+                            ...selectionPatch(null),
+                            mode: 'all',
+                            relation: undefined,
+                            direction: 'all',
+                            q: undefined,
+                            page: undefined,
+                            ...clearMoreFilters,
+                          });
+                        }}
+                        className={`${linkStyle} pb-2 text-sm underline`}
+                      >
+                        清除篩選
+                      </button>
+                    )}
+                  </div>
+
+                  <EvidenceMoreFilters state={state} threshold={data.threshold} onChange={(patch) => updateUrl(patch)} />
+                </div>
+              </PhoneDisclosure>
               {selection && 'node' in selection && (
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs leading-6 text-zinc-600 dark:text-zinc-400">
                   <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{selectedTitle}</span>
@@ -917,9 +1035,9 @@ export default function SimilarityExplorer({
                     [
                       [selectedCounts?.outgoing ?? 0, '採用／引用他台'],
                       [selectedCounts?.incoming ?? 0, '被採用／引用'],
-                      [selectedNode?.sameByline ?? 0, '同署名跨站'],
-                      [selectedNode?.attributed ?? 0, '已註明來源'],
-                      [selectedNode?.unattributed ?? 0, '未辨識稿源'],
+                      [selectedNode?.sameByline ?? 0, '不同媒體同署名'],
+                      [selectedNode?.attributed ?? 0, '有寫來源'],
+                      [selectedNode?.unattributed ?? 0, '未找到來源'],
                     ] as const
                   ).map(([n, label]) => (
                     <span key={label}>
@@ -960,12 +1078,13 @@ export default function SimilarityExplorer({
                 </span>
               </p>
               {evidenceError && (
-                <p role="alert" className="rounded-lg bg-zinc-50 p-6 text-sm text-zinc-600 dark:text-zinc-400 dark:bg-zinc-950">
-                  暫時無法取得新聞對照資料，請稍後再試。這不代表沒有相關文章。
-                  <button type="button" onClick={() => setRetry((n) => n + 1)} className={`${linkStyle} ml-2 underline`}>
-                    重新載入
-                  </button>
-                </p>
+                <ErrorState
+                  inline
+                  title="新聞對照暫時無法載入"
+                  detail="資料來源沒有回應，不代表沒有相關文章。"
+                  back={null}
+                  retry={() => setRetry((n) => n + 1)}
+                />
               )}
               {!evidenceLoading && !evidenceError && evidence && !total && (
                 <p className="rounded-lg bg-zinc-50 p-6 text-sm text-zinc-600 dark:text-zinc-400 dark:bg-zinc-950">
@@ -997,7 +1116,7 @@ export default function SimilarityExplorer({
                       setPage(currentPage - 1);
                       openBrowser();
                     }}
-                    className="rounded-lg border border-zinc-200 px-4 py-2 disabled:opacity-40 dark:border-zinc-700"
+                    className={secondaryAction}
                   >
                     上一頁
                   </button>
@@ -1011,7 +1130,7 @@ export default function SimilarityExplorer({
                       setPage(currentPage + 1);
                       openBrowser();
                     }}
-                    className="rounded-lg border border-zinc-200 px-4 py-2 disabled:opacity-40 dark:border-zinc-700"
+                    className={secondaryAction}
                   >
                     下一頁
                   </button>

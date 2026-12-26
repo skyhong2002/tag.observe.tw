@@ -9,7 +9,7 @@ import { inlineLink, methodHeading, methodList, methodTerm } from './styles';
 // the index runs every 10 minutes (app/src/worker.ts). Groups are for browsing;
 // only direct measured pairs form undirected similarity edges. Citation arrows
 // run credited outlet → citing outlet; main links are
-// each outlet's strongest two (lib/media-graph.mts mainGraphEdges). Daily
+// the strongest 14 (lib/media-graph.mts mainGraphEdges). Daily
 // counts: loadDaily in app/src/v1/similarity.ts.
 
 export type SimilarityMethodPage = 'graph' | 'reposts' | 'status';
@@ -46,7 +46,7 @@ export function SimilarityMethod({ page, camp = true }: { page?: SimilarityMetho
         </dd>
         <dt className={methodTerm}>箭頭與線條</dt>
         <dd>
-          紫色箭頭由明示來源指向引用方；橘色箭頭表示未辨識稿源配對的較早刊登方指向較晚刊登方，不代表原創或改寫；青綠色無箭頭線表示同署名跨站刊登。同一分鐘、時間未確認或只共同引用第三方時不畫箭頭。線粗細代表配對數或引用篇數。
+          紫色箭頭由明示來源指向引用方；橘色箭頭表示未辨識稿源配對的較早刊登方指向較晚刊登方，不代表原創或改寫；玫瑰色無箭頭線表示同署名跨站刊登，不一定是同一人。同一分鐘、時間未確認或只共同引用第三方時不畫箭頭。線粗細代表配對數或引用篇數。
         </dd>
       </dl>
       {(all || page === 'graph') && (
@@ -56,11 +56,14 @@ export function SimilarityMethod({ page, camp = true }: { page?: SimilarityMetho
             圖示大小依本期已比對的新聞篇數調整，不是網站流量或總發稿量。各媒體的篇數涵蓋本期全部關係，不隨篩選改變；圖上連線與文章只呈現目前篩選的媒體。媒體依連線強度自動分群，分群不代表立場或所有權。
           </dd>
           <dt className={methodTerm}>主要連線</dt>
-          <dd>總覽只畫每家媒體最強的兩條連線（各家所選的聯集），選定的媒體則畫出它的全部連線；「顯示全部連線」畫出篩選後的所有連線。</dd>
+          <dd>
+            總覽依配對組數或引用篇數取前 14
+            條。選定媒體可展開它的其他連線，「顯示全部連線」可展開篩選後的所有連線。圖示太近時會先隱藏放不下的連線，放大後再顯示。
+          </dd>
           <dt className={methodTerm}>篩選</dt>
           <dd>
-            顯示媒體數依本期納入分析篇數取前幾家。選了媒體 tag 時，圖上另含所選分類的直接關係對象，這些對象不計入分類媒體數；tag
-            選單只列出目前有關係資料的 tag。藍字／綠字與「只看藍」「只看綠」沿用網站媒體資料的藍綠分類，未標註者使用一般字色。
+            顯示媒體數依本期納入分析篇數取前幾家。選了媒體標籤 時，圖上另含所選分類的直接關係對象，這些對象不計入分類媒體數；標籤
+            選單只列出目前有關係資料的標籤。藍字／綠字與「偏藍」「偏綠」沿用網站媒體資料的藍綠分類，未標註者使用一般字色。
           </dd>
           <dt className={methodTerm}>媒體比較</dt>
           <dd>
@@ -79,8 +82,8 @@ export function SimilarityMethod({ page, camp = true }: { page?: SimilarityMetho
             每天的比對篇數、相似配對、內文相同與來源／引用，依所選相似度門檻計算。相似配對算在較晚刊登那篇的日期、來源／引用算在採用／引用文章的刊登日（台北時間）；當天數字仍會增加。「資料自」是比對篇數第一次達到期間最多那天十分之一的日子，更早只有少數媒體的零星文章。
           </p>
           <p>
-            圖預設以比例畫：每條線是當天的數字除以當天比對篇數（一篇可與多篇相似，相似配對可超過
-            100%），從「資料自」那天畫起；可切換成篇數。沒有勾選媒體時，圖為全站合計。勾選媒體後，圖與數字只算勾選的媒體加起來，改畫較早刊登、較晚刊登、同署名跨站與採用／引用他媒：每項都以各家自己的文章或引用計算，幾家相加不會重複。
+            圖預設顯示每百篇的配對組數或引用次數（當天數字 ÷ 當天比對篇數 × 100）。一篇可與多篇配對，每百篇可超過 100
+            組。圖從「資料自」那天畫起，也可切換成總數。沒有勾選媒體時，圖為全站合計。勾選媒體後，圖與數字只算勾選的媒體加起來，改畫較早刊登、較晚刊登、同署名跨站與採用／引用他媒：每項都以各家自己的文章或引用計算，幾家相加不會重複。
           </p>
           <dl className={methodList}>
             <dt className={methodTerm}>比對篇數</dt>
@@ -102,7 +105,7 @@ export function SimilarityMethod({ page, camp = true }: { page?: SimilarityMetho
         <>
           <h3 className={methodHeading}>擷取狀態</h3>
           <p>
-            各媒體本期的文章數與內文狀態。可比較是取得完整內文、長度足以比對的文章；已比對是其中已由相似度索引比對的篇數；缺漏是抓取失敗或內文過短，待抓是尚未處理。可比較比例低於
+            各媒體本期的文章數與內文狀態。「有內文」是取得完整內文、長度足以比對的文章；「已比對」是其中已由相似度索引比對的篇數；「沒取到」是抓取失敗或內文過短，「排隊中」是尚未處理。有內文比例低於
             80% 的媒體以橘色標示。蕃新聞的聯播內容不納入統計，標為「排除統計」，也不計入合計。
           </p>
         </>

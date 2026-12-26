@@ -1,4 +1,5 @@
 import type { DraftEvidence as Evidence } from '@/lib/api';
+import { count } from '@/lib/numbers';
 
 export default function DraftEvidence({ data, singleLine = false }: { data?: Evidence | null; singleLine?: boolean }) {
   if (!data?.articles) return null;
@@ -10,8 +11,8 @@ export default function DraftEvidence({ data, singleLine = false }: { data?: Evi
     >
       {data.similarArticles
         ? singleLine
-          ? `${data.similarArticles} 篇相似・${data.groups} 組`
-          : `${data.similarArticles} 篇內文高度相似，分成 ${data.groups} 組`
+          ? `${count(data.similarArticles)} 篇相似・${data.groups} 組`
+          : `${count(data.similarArticles)} 篇內文高度相似，分成 ${data.groups} 組`
         : data.analyzed
           ? '已比對的報導沒有高度相似'
           : '相似度待比對'}

@@ -775,9 +775,11 @@ describe.skipIf(!url)('integration (MariaDB)', () => {
       expect(body.traffic.daily.at(-1)).toEqual({ date: day, views: 12, sessions: 5, users: 4 });
       expect(body.traffic.channels[0]).toEqual({ name: 'Organic Search', value: 3 });
       expect(body.pages.map((p: { path: string }) => p.path)).toEqual(['/ranking/', '/eve/9/']);
-      expect(body.content).toEqual([{ path: '/eve/9/', kind: 'event', title: '颱風來襲', views: 5 }]);
+      expect(body.pages[0]).not.toHaveProperty('threadTags');
+      expect(body.content).toEqual([{ path: '/eve/9/', kind: 'event', title: '颱風來襲', threadTags: [], views: 5 }]);
+      expect(body.pages[1]).toEqual(body.content[0]);
       expect(body.search).toMatchObject({ clicks: 2, impressions: 40, position: 8.5 });
-      expect(body.search.pages[0]).toMatchObject({ path: '/eve/9/', clicks: 2, impressions: 30 });
+      expect(body.search.pages[0]).toMatchObject({ path: '/eve/9/', threadTags: [], clicks: 2, impressions: 30 });
       expect(body.vitals).toBeNull();
       const stored = await db
         .select({ metric: siteMetrics.metric, key: siteMetrics.key, value: siteMetrics.value })

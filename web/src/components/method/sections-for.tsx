@@ -1,6 +1,7 @@
 import { METHOD_HREF } from '@/lib/site-nav';
 import {
   ArticleMethod,
+  CampBasis,
   CrawlerMethod,
   EventMethod,
   GroupMethod,
@@ -18,6 +19,7 @@ import {
   TrafficCollectionMethod,
   WritingMethod,
 } from '../MethodNotes';
+import { methodHeading } from './styles';
 
 // The footer's blocks for one page, picked on the server by the @notes slot
 // (app/(site)/@notes) so the method write-up never ships as client JavaScript.
@@ -113,6 +115,8 @@ export function sectionsFor(pathname: string) {
     return (
       <>
         <MediaMethod />
+        <h3 className={methodHeading}>本站判定的傾向</h3>
+        <CampBasis />
         <WritingMethod brief />
         <SourceMethod />
       </>

@@ -2,49 +2,37 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import EmptyState from '@/components/EmptyState';
+import ErrorState from '@/components/ErrorState';
 import MediaIcon from '@/components/MediaIcon';
+import NewsList from '@/components/NewsList';
 import SuggestInput, { type Suggestion } from '@/components/SuggestInput';
+import { primaryAction } from '@/lib/action-styles';
+import { attempt } from '@/lib/notice';
 import { FOLLOW_NOUN, type Follow, type FollowKind, followHref, follows, setFollow } from '@/lib/reader';
-import { button, card, field, note } from '../ReaderGate';
+import { suggestJson, typingPause } from '@/lib/suggest-request';
+import { shortDay, taipeiDayKey } from '@/lib/taipei-time';
+import { button, field, Loading } from '../ReaderGate';
 import { SuggestionPills } from '../Suggestions';
 
 const KINDS: FollowKind[] = ['tag', 'media', 'journalist', 'event'];
 
-// Outlet names for the box, fetched once when the page opens so outlets match
-// as soon as they are typed, without a round trip.
-let outletList: Promise<Array<{ media: string; name: string }>> | null = null;
-const outlets = () => {
-  outletList ??= fetch('/api/v1/media')
-    .then((response): Promise<Record<string, { title?: string }>> => (response.ok ? response.json() : Promise.resolve({})))
-    .then((map) => Object.entries(map).map(([media, value]) => ({ media, name: value.title ?? media })))
-    .catch(() => {
-      outletList = null;
-      return [];
-    });
-  return outletList;
-};
-// Each request crosses the public edge (about half a second), so answers are
-// kept for the page's lifetime: deleting back to an earlier prefix is instant.
-const answers = new Map<string, Promise<unknown>>();
-const getJson = <T,>(path: string): Promise<T | null> => {
-  let answer = answers.get(path) as Promise<T | null> | undefined;
-  if (!answer) {
-    answer = fetch(path)
-      .then((response) => (response.ok ? (response.json() as Promise<T>) : null))
-      .catch(() => null);
-    answer.then((value) => value === null && answers.delete(path));
-    if (answers.size > 300) answers.delete(answers.keys().next().value as string);
-    answers.set(path, answer);
-  }
-  return answer;
-};
-const day = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric' });
+// Outlet names for the box, fetched when the page opens so outlets match as
+// soon as they are typed, without a round trip.
+const outlets = async () =>
+  Object.entries(await suggestJson<Record<string, { title?: string }>>('/api/v1/media')).map(([media, value]) => ({
+    media,
+    name: value.title ?? media,
+  }));
+const day = (iso: string) => shortDay(taipeiDayKey(iso));
 
 type Found = Follow & { label: string; hint: string; icon?: string };
 const KIND_ORDER: FollowKind[] = ['tag', 'media', 'journalist', 'event'];
 
 /** Everything followable that matches: a few keywords, outlets, journalists and events,
- *  always in that order. Each source shows as soon as it answers (`emit`). */
+ *  always in that order. Each source shows as soon as it answers (`emit`): outlets at
+ *  once from the list already here, the rest after a pause in typing. Rejects when a
+ *  source failed, so the box can say its list is not complete. */
 async function followSuggestions(typed: string, signal: AbortSignal, emit: (items: Found[]) => void): Promise<Found[]> {
   const needle = typed.toLocaleLowerCase();
   const found: Record<FollowKind, Found[]> = { tag: [], media: [], journalist: [], event: [] };
@@ -55,7 +43,12 @@ async function followSuggestions(typed: string, signal: AbortSignal, emit: (item
     found[kind] = toItems(value);
     emit(all());
   };
-  await Promise.allSettled([
+  const remote = typingPause(signal);
+  const ask = async <T,>(path: string) => {
+    await remote;
+    return suggestJson<T>(path);
+  };
+  const results = await Promise.allSettled([
     fill('media', outlets(), (list) =>
       list
         .filter((outlet) => outlet.name.toLocaleLowerCase().includes(needle) || outlet.media.includes(needle))
@@ -64,9 +57,9 @@ async function followSuggestions(typed: string, signal: AbortSignal, emit: (item
     ),
     fill(
       'tag',
-      getJson<{ tags: Array<{ tag: string; articles: number }> }>(`/api/v1/tags/suggest?${new URLSearchParams({ q: typed })}`),
+      ask<{ tags: Array<{ tag: string; articles: number }> }>(`/api/v1/tags/suggest?${new URLSearchParams({ q: typed })}`),
       (data) =>
-        (data?.tags ?? []).slice(0, 4).map((row) => ({
+        data.tags.slice(0, 4).map((row) => ({
           kind: 'tag' as const,
           target: row.tag,
           label: `#${row.tag}`,
@@ -75,11 +68,11 @@ async function followSuggestions(typed: string, signal: AbortSignal, emit: (item
     ),
     fill(
       'journalist',
-      getJson<{ bylines: Array<{ name: string; articles: number; outlets: Array<{ media: string; name: string }> }> }>(
+      ask<{ bylines: Array<{ name: string; articles: number; outlets: Array<{ media: string; name: string }> }> }>(
         `/api/v1/bylines?${new URLSearchParams({ q: typed, kind: 'person', hours: '168' })}`,
       ),
       (data) =>
-        (data?.bylines ?? []).slice(0, 3).map((entry) => ({
+        data.bylines.slice(0, 3).map((entry) => ({
           kind: 'journalist' as const,
           target: entry.name,
           label: entry.name,
@@ -89,11 +82,11 @@ async function followSuggestions(typed: string, signal: AbortSignal, emit: (item
     ),
     fill(
       'event',
-      getJson<{ threads: Array<{ id: number; tags: string[]; lastTime: string }> }>(
+      ask<{ threads: Array<{ id: number; tags: string[]; lastTime: string }> }>(
         `/api/v1/events/threads/suggest?${new URLSearchParams({ q: typed, limit: '3' })}`,
       ),
       (data) =>
-        (data?.threads ?? []).map((thread) => ({
+        data.threads.map((thread) => ({
           kind: 'event' as const,
           target: String(thread.id),
           label: thread.tags.join('、'),
@@ -101,6 +94,8 @@ async function followSuggestions(typed: string, signal: AbortSignal, emit: (item
         })),
     ),
   ]);
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
   return all();
 }
 
@@ -108,13 +103,13 @@ async function followSuggestions(typed: string, signal: AbortSignal, emit: (item
 // that finds anything followable (keywords, outlets, journalists, events; picking
 // one follows it at once, Enter alone follows the text as a tag), and suggested capsules to follow with one click.
 export default function Following() {
-  const list = follows.useValue();
+  const { value: list, error, reload } = follows.useLoad();
   const [text, setText] = useState('');
-  const [error, setError] = useState('');
   const [found, setFound] = useState(new Map<string, Follow>());
   const followedKey = (list ?? []).map((f) => `${f.kind}:${f.target}`).join('|');
   useEffect(() => {
-    void outlets();
+    // Asked again, and any failure told, once the reader types.
+    outlets().catch(() => {});
   }, []);
   const suggest = useCallback(
     async (typed: string, signal: AbortSignal, partial: (items: Suggestion[]) => void): Promise<Suggestion[]> => {
@@ -135,16 +130,14 @@ export default function Following() {
     },
     [followedKey],
   );
-  if (list === undefined) return <p className={note}>載入中…</p>;
-  const run = async (follow: Follow, on: boolean) => {
-    setError('');
-    try {
-      await setFollow(follow, on);
-      return true;
-    } catch (err) {
-      setError((err as Error).message);
-      return false;
-    }
+  if (list === undefined && error)
+    return error.status === 401 ? null : <ErrorState inline title="追蹤清單暫時無法載入" error={error} retry={reload} />;
+  if (list === undefined) return <Loading />;
+  const run = (follow: Follow, on: boolean) => {
+    const name = follow.label ?? follow.target;
+    return attempt(`follow:${follow.kind}:${follow.target}`, on ? `沒有追蹤「${name}」` : `沒有取消追蹤「${name}」`, () =>
+      setFollow(follow, on),
+    );
   };
   return (
     <div className="space-y-6">
@@ -159,7 +152,6 @@ export default function Following() {
           value={text}
           onValueChange={setText}
           suggest={suggest}
-          delay={60}
           limit={13}
           onPick={async (item) => {
             const follow = found.get(item.key);
@@ -171,13 +163,16 @@ export default function Following() {
           aria-label="搜尋要追蹤的標籤、媒體、記者或事件"
           className={`${field} w-full`}
         />
-        <button type="submit" className={button} disabled={!text.trim()}>
+        <button type="submit" className={primaryAction} disabled={!text.trim()}>
           追蹤為標籤
         </button>
       </form>
-      {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
       <SuggestionPills />
-      {!list?.length && <p className={note}>還沒有追蹤任何東西。點上面的推薦，或在標籤、媒體、記者、事件頁按「追蹤」。</p>}
+      {!list?.length && (
+        <EmptyState title="還沒有追蹤任何東西" actions={[{ href: '/ranking/', label: '看熱門關鍵字' }]}>
+          <p>點上面的推薦或搜尋一個，也可以在標籤、媒體、記者、事件頁按「追蹤」。</p>
+        </EmptyState>
+      )}
       {KINDS.map((kind) => {
         const ofKind = (list ?? []).filter((f) => f.kind === kind);
         return ofKind.length ? (
@@ -186,9 +181,9 @@ export default function Following() {
               {FOLLOW_NOUN[kind]}
               <span className="ml-2 text-sm font-normal text-zinc-600 dark:text-zinc-400">{ofKind.length}</span>
             </h2>
-            <ul className={`${card} mt-2 divide-y divide-zinc-200 dark:divide-zinc-800`}>
+            <NewsList className="mt-1 text-sm">
               {ofKind.map((f) => (
-                <li key={f.target} className="flex items-center justify-between gap-3 px-3 py-2">
+                <li key={f.target} className="flex items-center justify-between gap-3 py-1.5">
                   <Link href={followHref(f)} className="min-w-0 hover:underline">
                     {kind === 'tag' ? (
                       `#${f.target}`
@@ -211,7 +206,7 @@ export default function Following() {
                   </button>
                 </li>
               ))}
-            </ul>
+            </NewsList>
           </section>
         ) : null;
       })}

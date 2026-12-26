@@ -111,7 +111,7 @@ const GROUPS: Array<{ id: string; title: string; pages?: Array<[string, string]>
     id: 'media',
     title: '媒體',
     pages: [
-      ['/media/', '收錄概況'],
+      ['/media/', '媒體收錄概況'],
       ['/media/traffic/', '流量與排名'],
       ['/crawlers/', '資料蒐集'],
       ['/crawlers/traffic/', '流量資料蒐集'],
@@ -132,11 +132,11 @@ const link = 'text-brand-700 hover:underline dark:text-brand-400';
 
 export default function MethodPage() {
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,48rem)_13rem] lg:justify-between lg:gap-12">
+    <div className="lg:grid lg:grid-cols-[minmax(0,48rem)_16rem] lg:justify-center lg:gap-16">
       <article className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight">資料來源與計算方式</h1>
         {/* Narrow screens: the groups up top. Wide screens use the side outline instead. */}
-        <nav aria-label="目錄" className="mt-5 rounded-lg border border-zinc-200 p-4 text-sm lg:hidden dark:border-zinc-800">
+        <nav aria-label="目錄" className="mt-5 border-y border-zinc-200 py-4 text-sm lg:hidden dark:border-zinc-800">
           <h2 className="text-xs font-medium text-zinc-600 dark:text-zinc-400">目錄</h2>
           <ol className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
             {GROUPS.map((group) => (

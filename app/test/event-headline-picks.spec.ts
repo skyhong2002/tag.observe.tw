@@ -34,6 +34,21 @@ describe('compact event headline picks', () => {
         expect(p.parts.map((part) => part.text).join('')).toBe(p.article.title);
       }
   });
+  it('keeps the same relevance floor even when one camp has fewer matches', () => {
+    const story = [
+      article(1, '綠一', 'green', focus),
+      article(2, '綠二', 'green', '沈伯洋毒品政策辯論 民眾怎麼看'),
+      article(3, '藍一', 'blue', '毒品政策不能喊口號 蔣萬安說明市府作法'),
+      article(4, '藍二', 'blue', '市府：蔣萬安行程照舊，下午視察捷運工程進度與防汛整備'),
+      article(5, '藍三', 'blue', '颱風接近 全台停班停課最新資訊'),
+    ];
+    const ids = (camp: HeadlineCamp) =>
+      eventHeadlinePicks(story, focus)
+        .find((c) => c.camp === camp)
+        ?.picks.map((p) => p.article.id);
+    expect(ids('green')).toEqual([1, 2]);
+    expect(ids('blue')).toEqual([3]);
+  });
   it('keeps selection deterministic, respects per-column limits, and handles no matches', () => {
     expect(eventHeadlinePicks([...articles].reverse(), focus)).toEqual(eventHeadlinePicks(articles, focus));
     expect(eventHeadlinePicks(articles, focus, 1).every((c) => c.picks.length <= 1)).toBe(true);

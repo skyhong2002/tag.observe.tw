@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import MediaHoverLink from '@/components/MediaHoverLink';
 import SortIndicator from '@/components/SortIndicator';
-import TableScroller from '@/components/TableScroller';
+import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { table } from '@/lib/table-styles';
 
 export interface OutletRow {
@@ -73,7 +73,7 @@ export default function OutletTable({
         type="button"
         title={hint}
         onClick={() => sortBy(key)}
-        className={`inline-flex items-center gap-1 whitespace-nowrap hover:text-brand-700 dark:hover:text-brand-400 ${sort === key ? 'text-brand-800 dark:text-brand-300' : ''}`}
+        className={`inline-flex items-center gap-1 whitespace-nowrap hover:text-brand-700 dark:hover:text-brand-400 ${sort === key ? 'text-zinc-900 dark:text-zinc-100' : ''}`}
       >
         {label}
         <SortIndicator active={sort === key} descending={descending} />
@@ -81,7 +81,7 @@ export default function OutletTable({
     </th>
   );
   return (
-    <TableScroller label={`${caption}，可左右捲動`}>
+    <TableScroller compact={[1, 2, 3]} phoneRows={30} unit="家" card label={`${caption}，可左右捲動`}>
       <table className="w-full min-w-[40rem] border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">
@@ -96,10 +96,11 @@ export default function OutletTable({
             <tr key={row.media} className={table.row}>
               <th scope="row" className={`${table.lead} text-left font-normal`}>
                 <div className={table.leadBox}>
-                  <MediaHoverLink media={row.media} title={row.name} className="text-brand-700 hover:underline dark:text-brand-400">
+                  <MediaHoverLink media={row.media} title={row.name} className="font-medium hover:underline">
                     <span className={table.leadText}>{row.name}</span>
                   </MediaHoverLink>
                 </div>
+                <RowDetails name={row.name} />
               </th>
               <td className={table.num}>{row.articles.toLocaleString('zh-TW')}</td>
               {columns.map((c) => {

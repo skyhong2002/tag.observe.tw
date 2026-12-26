@@ -43,6 +43,7 @@ export interface StoredContent {
   };
 }
 export interface MediaContent {
+  generatedAt?: string;
   media: string;
   title: string;
   sourceKind: 'discovery' | 'publisher';

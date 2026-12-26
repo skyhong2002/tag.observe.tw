@@ -1,4 +1,6 @@
+import LoadFailure from '@/components/LoadFailure';
 import WordCloud from '@/components/WordCloud';
+import { count } from '@/lib/numbers';
 import type { CloudTerm } from '@/lib/word-cloud.mts';
 
 /** A keyword with its share here and at the outlet's peers (null until the API has compared). */
@@ -50,13 +52,13 @@ export default function MediaWordCloud({
         label: t.label,
         count: t.count,
         href: href(t.label),
-        ariaLabel: `${t.label}，${t.count} 篇報導${t.distinctive ? '，本站特別常報導' : ''}`,
+        ariaLabel: `${t.label}，${count(t.count)} 篇報導${t.distinctive ? '，本站特別常報導' : ''}`,
         // Orange marks keywords this outlet covers far more than its peers.
         tone: t.distinctive ? 'brand' : 'strong',
         card: {
           badge: t.distinctive ? { text: '本站特別常報導', tone: 'soft' } : undefined,
           rows: [
-            ['報導', `${t.count} 篇`],
+            ['報導', `${count(t.count)} 篇`],
             ...(t.share !== undefined && t.peerShare != null
               ? [['本站比例', percent(t.share)] as [string, string], ['同類媒體', percent(t.peerShare)] as [string, string]]
               : []),
@@ -73,10 +75,12 @@ export default function MediaWordCloud({
       </div>
       {cloud ? (
         <div className="my-1">{cloud}</div>
+      ) : data ? (
+        <p className="py-6 text-xs leading-6 text-zinc-600 dark:text-zinc-400">這段時間尚無足夠的關鍵字。</p>
       ) : (
-        <p className="py-6 text-xs leading-6 text-zinc-600 dark:text-zinc-400">
-          {data ? '這段時間尚無足夠的關鍵字。' : '關鍵字暫時無法取得，文章仍可正常瀏覽。'}
-        </p>
+        <div className="mt-3">
+          <LoadFailure title="關鍵字暫時無法載入" detail="文章仍可正常瀏覽。" />
+        </div>
       )}
     </section>
   );

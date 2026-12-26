@@ -4,6 +4,7 @@ import ArticleWriting from '@/components/article/ArticleWriting';
 import { API_ORIGIN } from '@/lib/api';
 import type { StoredContent } from '@/lib/article-content';
 import { featurePathOf } from '@/lib/article-metadata';
+import { PageDataError } from '@/lib/pages';
 import { type ReadingParams, readingQuery, withReadingQuery } from '@/lib/reading.mts';
 import { fetchArticleRelated } from '@/lib/related';
 import { fetchArticleSimilarity } from '@/lib/similarity';
@@ -29,7 +30,7 @@ export default async function ArticleContentPage({
     signal: AbortSignal.timeout(6000),
   }).catch(() => null);
   if (res?.status === 404 || res?.status === 400) notFound();
-  if (!res?.ok) return <p className="py-12 text-zinc-600 dark:text-zinc-400">暫時無法取得文章內容，請稍後重新整理。</p>;
+  if (!res?.ok) throw new PageDataError(`Article ${id}`);
   const [content, similar, related, writing] = await Promise.all([
     res.json() as Promise<StoredContent>,
     similarRequest,

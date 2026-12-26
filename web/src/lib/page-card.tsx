@@ -4,6 +4,7 @@ import { ImageResponse } from 'next/og';
 import type { ReactNode } from 'react';
 import Wordmark from '@/components/Wordmark';
 import { API_ORIGIN } from './api';
+import { taipeiTime } from './taipei-time';
 
 // Light share cards for the site's section pages (header and footer links):
 // the real wordmark, the page name, and either a small live snapshot of the
@@ -23,7 +24,7 @@ export const C = {
   brandSoft: '#fff7ed',
   blue: '#2563eb',
   green: '#059669',
-  other: '#a1a1aa',
+  other: '#52525b',
 };
 
 export async function cardJson<T>(path: string, revalidate = 900): Promise<T | null> {
@@ -42,13 +43,7 @@ export const clip = (s: string, n: number) =>
         .join('')}…`
     : s;
 export const taipeiDay = (offsetDays = 0) => new Date(Date.now() + 8 * 3600e3 + offsetDays * 86400e3).toISOString().slice(0, 10);
-const stamp = (d: Date) =>
-  `${d.toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric' })} ${d.toLocaleTimeString('zh-TW', {
-    timeZone: 'Asia/Taipei',
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-  })}`;
+const stamp = (d: Date) => taipeiTime(d.toISOString());
 
 /** A figure with its label above, for a card's side column. */
 export function Figure({ label, value, unit }: { label: string; value: number | null | undefined; unit: string }) {
@@ -168,9 +163,7 @@ export async function pageCard({
       <div style={{ display: 'flex', alignItems: 'baseline', marginTop: live ? 22 : 90 }}>
         <span style={{ fontSize: live ? 54 : 96, color: C.text }}>{title}</span>
       </div>
-      <div style={{ display: 'flex', fontSize: live ? 24 : 34, color: C.muted, marginTop: live ? 4 : 18, lineHeight: 1.5 }}>
-        {description}
-      </div>
+      {!live && <div style={{ display: 'flex', fontSize: 34, color: C.muted, marginTop: 18, lineHeight: 1.5 }}>{description}</div>}
       {live ? (
         <div style={{ display: 'flex', flexGrow: 1, flexShrink: 1, flexBasis: 0, marginTop: 20, minHeight: 0 }}>{children}</div>
       ) : (

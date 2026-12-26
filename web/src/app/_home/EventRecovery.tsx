@@ -1,39 +1,80 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
+import Link from 'next/link';
+import { CampBadge, SplitBar } from '@/components/CampBar';
+import { eventHeadline, eventHref } from '@/components/EventCard';
+import EventId from '@/components/EventId';
+import { eventName } from '@/lib/event-types.mts';
+import { fetchHomeEvents } from '@/lib/home-events.mts';
+import { count } from '@/lib/numbers';
+import styles from './home.module.css';
+import RecoveryNotice from './RecoveryNotice';
+import { useRecovery } from './useRecovery';
 
+const SHOWN = 8;
+
+/** 焦點事件 when the server render had no events: this hour's stories as headlines, without the full layout. */
 export default function EventRecovery() {
-  const router = useRouter();
-  const [attempt, setAttempt] = useState(0);
-  const [pending, startTransition] = useTransition();
-  useEffect(() => {
-    if (pending || attempt >= 3) return;
-    const timer = setTimeout(
-      () => {
-        setAttempt((value) => value + 1);
-        startTransition(() => router.refresh());
-      },
-      3000 * 2 ** attempt,
+  const recovery = useRecovery(() => fetchHomeEvents());
+  const events = recovery.data;
+  if (!events)
+    return (
+      <div className={styles.empty}>
+        <RecoveryNotice what="事件" state={recovery} />
+        <Link prefetch={false} href="/event/">
+          前往事件表 <span aria-hidden="true">→</span>
+        </Link>
+      </div>
     );
-    return () => clearTimeout(timer);
-  }, [attempt, pending, router]);
-
+  if (!events.length) return <NoEvents />;
   return (
     <>
-      <p role="status">{pending || attempt < 3 ? '事件資料載入中，正在自動重試…' : '事件資料暫時無法載入，請稍後再試。'}</p>
-      <button
-        type="button"
-        disabled={pending}
-        className="mb-4 rounded border border-current px-4 py-2 text-sm disabled:opacity-50"
-        onClick={() => {
-          setAttempt(0);
-          startTransition(() => router.refresh());
-        }}
-      >
-        {pending ? '載入中…' : '重新載入事件'}
-      </button>
-      <br />
+      <p className={styles.notice} role="status">
+        先列出這個小時的前 {Math.min(SHOWN, events.length)} 件事，稍後再打開首頁就會是今天的完整整理。
+      </p>
+      <div className={styles.storyList}>
+        {events.slice(0, SHOWN).map((event) => (
+          <article key={event.rank} className={styles.story}>
+            <div className={styles.storyBody}>
+              <p className={styles.storyTags}>
+                <span className={styles.storyIndex}>{event.rank}</span>
+                <EventId id={event.relatedEventPk} tags={eventName(event)} />
+              </p>
+              <h3>
+                <Link prefetch={false} href={eventHref(event) ?? `/event/#event-${event.rank}`}>
+                  {eventHeadline(event)}
+                </Link>
+              </h3>
+              {event.coverage && event.coverage.outlets.length > 0 && (
+                <div className={styles.compactDistribution}>
+                  <SplitBar c={event.coverage} width="w-16" />
+                  <span>
+                    {event.coverage.outlets.length} 家 · {count(event.coverage.articles)} 篇
+                  </span>
+                  <CampBadge c={event.coverage} />
+                </div>
+              )}
+            </div>
+          </article>
+        ))}
+        <Link prefetch={false} href="/event/" className={styles.more}>
+          探索更多事件 <span aria-hidden="true">→</span>
+        </Link>
+      </div>
     </>
+  );
+}
+
+/** The reads worked and the table is empty: just after midnight, or a very quiet hour. */
+export function NoEvents() {
+  return (
+    <div className={styles.empty}>
+      <span aria-hidden="true">◎</span>
+      <h2>今天還沒有整理出事件</h2>
+      <p>事件每小時整理一次，剛過午夜或新聞量少的時段要等一兩個小時才會出現。</p>
+      <Link prefetch={false} href="/event/">
+        看前幾天的事件 <span aria-hidden="true">→</span>
+      </Link>
+    </div>
   );
 }

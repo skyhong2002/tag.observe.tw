@@ -19,6 +19,87 @@ describe('continuous graph zoom', () => {
 
 // Exercise real gesture handlers without a chart: the camera must follow
 // physical finger distance independently of the number of pointer events.
+describe('settling a zoom', () => {
+  const bind = async (reduced: boolean) => {
+    const { vi } = await import('vitest');
+    const { bindGraphNavigation } = await import('../../web/src/lib/graph-navigation.mts');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const frames: Array<(t: number) => void> = [];
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }) });
+    vi.stubGlobal('requestAnimationFrame', (run: (t: number) => void) => frames.push(run));
+    vi.stubGlobal('cancelAnimationFrame', () => frames.splice(0));
+    const element = Object.assign(new EventTarget(), {
+      clientWidth: 400,
+      clientHeight: 600,
+      getBoundingClientRect: () => ({ left: 0, top: 0 }),
+      setPointerCapture: () => {},
+    });
+    let zoom = 1;
+    const seen: string[] = [];
+    const gestures = bindGraphNavigation(element as unknown as HTMLElement, {
+      zoom: () => zoom,
+      scale: (value) => {
+        zoom = value;
+        seen.push('scale');
+      },
+      pan: () => {},
+      reset: () => {},
+      moving: () => {},
+      settled: () => seen.push('settled'),
+    });
+    const send = (type: string, more: object = {}) =>
+      element.dispatchEvent(
+        Object.assign(new Event(type, { cancelable: true }), { pointerId: 1, button: 0, clientX: 9, clientY: 9, ...more }),
+      );
+    return {
+      seen,
+      send,
+      wheel: () => send('wheel', { deltaY: 120, deltaMode: 0 }),
+      frame: () => frames.shift()?.(performance.now() + 16),
+      wait: (ms: number) => vi.advanceTimersByTime(ms),
+      end: () => {
+        gestures.dispose();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+      },
+    };
+  };
+
+  it('settles on the press that interrupts a zoom, so the click lands on what was pressed', async () => {
+    const graph = await bind(false);
+    graph.wheel();
+    graph.frame();
+    expect(graph.seen).toEqual(['scale']);
+    graph.send('pointerdown');
+    expect(graph.seen).toEqual(['scale', 'settled']);
+    graph.end();
+  });
+  it('does not settle on a press when nothing was moving', async () => {
+    const graph = await bind(false);
+    graph.send('pointerdown');
+    expect(graph.seen).toEqual([]);
+    graph.end();
+  });
+  it('settles once after a run of wheel steps when motion is reduced', async () => {
+    const graph = await bind(true);
+    for (let i = 0; i < 4; i++) {
+      graph.wheel();
+      graph.frame();
+      graph.wait(60);
+    }
+    expect(graph.seen).toEqual(['scale', 'scale', 'scale', 'scale']);
+    graph.wait(150);
+    expect(graph.seen.filter((x) => x === 'settled')).toHaveLength(1);
+    // A press while it still waits settles at once, and not a second time later.
+    graph.wheel();
+    graph.frame();
+    graph.send('pointerdown');
+    graph.wait(500);
+    expect(graph.seen.filter((x) => x === 'settled')).toHaveLength(2);
+    graph.end();
+  });
+});
+
 describe('graph touch gestures', () => {
   it('tracks a 2.5x pinch at different event rates and suppresses the following click', async () => {
     const { bindGraphNavigation } = await import('../../web/src/lib/graph-navigation.mts');

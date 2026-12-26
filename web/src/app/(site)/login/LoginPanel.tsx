@@ -1,26 +1,42 @@
 'use client';
 
 import Link from 'next/link';
-import { loginHref, useSession } from '@/lib/session';
+import ErrorState from '@/components/ErrorState';
+import { primaryAction } from '@/lib/action-styles';
+import { localPath, loginHref, reloadSession, useSession } from '@/lib/session';
 
 export default function LoginPanel({ next }: { next?: string }) {
   const session = useSession();
-  if (!session) return <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">載入中…</p>;
+  const back = localPath(next);
+  if (!session)
+    return (
+      <p role="status" className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">
+        載入中…
+      </p>
+    );
+  if (session.unknown)
+    return (
+      <div className="mt-6">
+        <ErrorState
+          inline
+          title="暫時無法確認登入狀態"
+          detail="伺服器沒有回應，所以不知道你是否已登入。重新載入後再登入。"
+          retry={reloadSession}
+        />
+      </div>
+    );
   if (!session.enabled) return <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400">登入功能尚未開放。</p>;
   if (session.user)
     return (
       <p className="mt-6 text-sm">
         你已經以 {session.user.email} 登入。
-        <Link href="/" className="ml-1 text-brand-700 underline dark:text-brand-400">
-          回首頁
+        <Link href={back ?? '/'} className="ml-1 text-brand-700 underline dark:text-brand-400">
+          {back && back !== '/' ? '回到剛才的頁面' : '回首頁'}
         </Link>
       </p>
     );
   return (
-    <a
-      href={loginHref(next ?? '/')}
-      className="mt-6 inline-flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
-    >
+    <a href={loginHref(next ?? '/')} className={`${primaryAction} mt-6`}>
       <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
         <path
           fill="#FFC107"

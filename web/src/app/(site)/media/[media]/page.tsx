@@ -2,31 +2,35 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import ArticleListItem from '@/components/ArticleListItem';
+import Breadcrumb from '@/components/Breadcrumb';
 import CompactArticleList from '@/components/CompactArticleList';
 import FilterChips from '@/components/FilterChips';
 import FormSuggestInput from '@/components/FormSuggestInput';
-import MediaIcon from '@/components/MediaIcon';
 import MediaRelations from '@/components/MediaRelations';
 import MediaSidebar from '@/components/MediaSidebar';
-import MediaTagChips from '@/components/MediaTagChips';
 import MediaTrafficProfile from '@/components/MediaTrafficProfile';
 import MediaWordCloud from '@/components/MediaWordCloud';
 import MediaWritingCard from '@/components/MediaWritingCard';
 import MethodLink from '@/components/MethodLink';
-import FollowButton from '@/components/reader/FollowButton';
+import NewsList from '@/components/NewsList';
+import OutletHeader from '@/components/OutletHeader';
+import PhoneDisclosure from '@/components/PhoneDisclosure';
 import { TabRow } from '@/components/SectionTabs';
 import SourceLink from '@/components/SourceLink';
 import SourceProfile from '@/components/SourceProfile';
 import StructuredData from '@/components/StructuredData';
 import TrafficSparkline from '@/components/TrafficSparkline';
+import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { API_ORIGIN, taipei } from '@/lib/api';
 import type { MediaContent } from '@/lib/article-content';
 import { mediaNames } from '@/lib/media-names.mts';
-import { loadMediaKeywords, loadMediaProfile, mediaReference, profileStatus } from '@/lib/media-profile';
+import { loadMediaKeywords, loadMediaProfile, mediaReference } from '@/lib/media-profile';
 import { trafficNumber } from '@/lib/media-traffic.mts';
+import { PageDataError } from '@/lib/pages';
 import { type ReadingParams, readingQuery, withReadingQuery } from '@/lib/reading.mts';
 import { canonicalQuery, pageMetadata, pageSchema } from '@/lib/seo.mts';
 import { fetchSimilarity } from '@/lib/similarity';
+import { dayText, taipeiDayLabel } from '@/lib/taipei-time';
 import { radarText, shortMonth } from '@/lib/traffic-comparison.mts';
 import { fetchMediaWriting } from '@/lib/writing';
 import { outletIdentity } from '../../../../../../app/src/similarity/attribution';
@@ -62,7 +66,7 @@ async function Relations({ media, hours }: { media: string; hours: number }) {
 
 function RelationsLoading() {
   return (
-    <section aria-label="與其他媒體的關係" aria-busy="true" className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800">
+    <section aria-label="與其他媒體的關係" aria-busy="true" className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700">
       <h2 className="text-sm font-semibold">媒體關係</h2>
       <p className="py-6 leading-6 text-zinc-600 dark:text-zinc-400">比對結果載入中…</p>
     </section>
@@ -99,7 +103,7 @@ export default async function MediaPage({
   ]);
   if (res?.status === 400) notFound();
   if (res?.status === 404) return <SourceProfile media={media} query={Object.fromEntries(query)} />;
-  if (!res?.ok) return <p className="py-8 text-zinc-600 dark:text-zinc-400">暫時無法取得文章，請稍後重新整理。</p>;
+  if (!res?.ok) throw new PageDataError(`Articles of ${media}`);
   const data = (await res.json()) as MediaContent;
   const discovery = data.sourceKind === 'discovery';
   const base = `/media/${encodeURIComponent(media)}/`;
@@ -109,6 +113,8 @@ export default async function MediaPage({
   if (data.nextCursor) nextQuery.set('cursor', data.nextCursor);
   const clearQuery = new URLSearchParams(firstQuery);
   clearQuery.delete('q');
+  // The API pages through them as they were collected; a page reads by when each was published.
+  const articles = [...data.articles].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   const reference = mediaReference(media);
   const outlet = comparison?.outlets.find((o) => o.media === media);
   // The stored record grows by a month each month; the card shows up to a year of it.
@@ -124,58 +130,19 @@ export default async function MediaPage({
     else next.delete('hours');
     return withReadingQuery(base, next);
   };
-  const since = profile?.collectingSince
-    ? new Date(profile.collectingSince).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })
-    : null;
+  const since = profile?.collectingSince ? taipeiDayLabel(profile.collectingSince) : null;
   return (
     <div className="pb-4">
       <StructuredData data={pageSchema(canonicalQuery(base, { cursor: cursor ?? undefined }), data.title, [['/media/', '媒體']])} />
-      <nav aria-label="麵包屑" className="mb-3 text-xs text-zinc-600 dark:text-zinc-400">
-        <Link href="/media/" className="hover:text-brand-700 dark:hover:text-brand-400">
-          媒體
-        </Link>
-        <span className="mx-2" aria-hidden="true">
-          /
-        </span>
-        {data.title}
-      </nav>
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-zinc-300 pb-4 dark:border-zinc-700">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <MediaIcon media={data.media} title={data.title} size={28} className="rounded" />
-            <h1 className="text-2xl font-semibold tracking-tight">{data.title}</h1>
-            {!discovery && <FollowButton kind="media" target={data.media} className="ml-1" />}
-          </div>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-            <span>{discovery ? '文章發現來源' : data.publisher?.country}</span>
-            {!discovery && profile && (
-              <>
-                <span>·</span>
-                <span>{profileStatus[profile.status]}</span>
-              </>
-            )}
-          </p>
-          {!discovery && profile && <MediaTagChips camp={profile.camp} labels={profile.labels} domains={profile.tagDomains} />}
-        </div>
-        <dl className="flex gap-5 text-right sm:gap-7">
-          {(discovery
-            ? [{ label: '本頁收錄', value: data.count }]
-            : [
-                { label: '今日收錄', value: profile?.today },
-                { label: '近 24 小時', value: profile?.last24h },
-                { label: '近 7 天', value: profile?.last7d },
-              ]
-          ).map((item) => (
-            <div key={item.label}>
-              <dt className="text-xs text-zinc-600 dark:text-zinc-400">{item.label}</dt>
-              <dd className="mt-0.5 text-xl font-semibold tabular-nums">
-                {item.value?.toLocaleString('zh-TW') ?? '—'}
-                <span className="ml-1 text-xs font-normal text-zinc-600 dark:text-zinc-400">篇</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </header>
+      <Breadcrumb className="mb-3" items={[{ href: '/media/', label: '媒體' }]} current={data.title} />
+      <OutletHeader
+        media={data.media}
+        title={data.title}
+        country={discovery ? '文章發現來源' : data.publisher?.country}
+        profile={discovery ? null : profile}
+        followable={!discovery}
+        figures={discovery ? [{ label: '本頁收錄', value: data.count }] : undefined}
+      />
       {!discovery && (
         <div className="mb-5">
           <TabRow
@@ -192,13 +159,19 @@ export default async function MediaPage({
         <MediaSidebar label={discovery ? '發現來源資料' : '媒體資料、流量與媒體關係'}>
           <section
             aria-label={discovery ? '發現來源資料' : '媒體基本資料'}
-            className="rounded-lg border border-zinc-200 p-3 text-xs dark:border-zinc-800"
+            className="border-t border-zinc-300 pt-3 text-xs dark:border-zinc-700"
           >
             <h2 className="mb-3 flex items-baseline justify-between gap-2 text-sm font-semibold">
               {discovery ? '發現來源' : '媒體資料'}
               {discovery && <MethodLink className="text-xs font-normal" />}
             </h2>
             <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-y-2.5 leading-5">
+              {profile?.generatedAt && (
+                <>
+                  <dt className="text-zinc-600 dark:text-zinc-400">統計更新</dt>
+                  <dd>{taipei(profile.generatedAt)}</dd>
+                </>
+              )}
               <dt className="text-zinc-600 dark:text-zinc-400">{discovery ? '發現來源' : '刊登媒體'}</dt>
               <dd>{discovery ? data.title : data.publisher?.name}</dd>
               {data.publisher && (
@@ -232,7 +205,7 @@ export default async function MediaPage({
                           : `https://${reference.domain}`
                       }
                       label={reference.domain}
-                      className="!min-h-0"
+                      className="truncate"
                     />
                   </dd>
                 </>
@@ -260,7 +233,7 @@ export default async function MediaPage({
               {outlet?.radar && (
                 <>
                   <dt className="text-zinc-600 dark:text-zinc-400">Radar 全球</dt>
-                  <dd title={`Cloudflare Radar 全球熱門網域，資料期末 ${outlet.radar.dateEnd.slice(0, 10)}`}>{radarText(outlet.radar)}</dd>
+                  <dd title={`Cloudflare Radar 全球熱門網域，資料期末 ${dayText(outlet.radar.dateEnd)}`}>{radarText(outlet.radar)}</dd>
                 </>
               )}
               {!discovery && (
@@ -268,14 +241,10 @@ export default async function MediaPage({
                   <dt className="text-zinc-600 dark:text-zinc-400">開始收錄</dt>
                   <dd>{since ?? '暫無資料'}</dd>
                   <dt className="text-zinc-600 dark:text-zinc-400">最新報導</dt>
-                  <dd>
-                    {profile?.lastArticle
-                      ? new Date(profile.lastArticle).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })
-                      : '暫無資料'}
-                  </dd>
+                  <dd>{profile?.lastArticle ? taipeiDayLabel(profile.lastArticle) : '暫無資料'}</dd>
                 </>
               )}
-              <dt className="text-zinc-600 dark:text-zinc-400">最近更新</dt>
+              <dt className="text-zinc-600 dark:text-zinc-400">上次抓取</dt>
               <dd>
                 <Link href={`/crawlers/?${new URLSearchParams({ q: data.media })}`} className="hover:underline">
                   {profile?.lastCrawlOk ? taipei(profile.lastCrawlOk) : '暫無資料'}
@@ -287,7 +256,7 @@ export default async function MediaPage({
                   <dd>
                     <Link href="/crawlers/traffic/" className="hover:underline">
                       {outlet.trafficFetchedAt
-                        ? `${new Date(outlet.trafficFetchedAt).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })} 更新`
+                        ? `${taipeiDayLabel(outlet.trafficFetchedAt)} 更新`
                         : outlet.sharedWith
                           ? `列在${outlet.sharedWith}`
                           : '等待抓取'}
@@ -312,7 +281,11 @@ export default async function MediaPage({
           )}
         </MediaSidebar>
         <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
-          {!discovery && <MediaWordCloud data={keywords} media={media} hours={cloudHours} layout="wide" />}
+          {!discovery && (
+            <PhoneDisclosure label="報導關鍵字">
+              <MediaWordCloud data={keywords} media={media} hours={cloudHours} layout="wide" />
+            </PhoneDisclosure>
+          )}
           <section aria-label="文章列表" className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
               <h2 className="text-sm font-semibold">{cursor ? '較早收錄' : '最新收錄'}</h2>
@@ -337,12 +310,9 @@ export default async function MediaPage({
                 aria-label={discovery ? '搜尋此來源發現的文章' : '搜尋這家媒體的報導'}
                 placeholder={discovery ? '搜尋此來源發現的文章' : '搜尋這家媒體的報導'}
                 wrapperClassName="min-w-0 flex-1"
-                className="w-full rounded border border-zinc-200 bg-transparent px-2.5 py-1.5 text-xs outline-none focus:border-brand-600 dark:border-zinc-700"
+                className="min-h-11 w-full rounded-lg border border-zinc-300 bg-transparent px-3 text-sm dark:border-zinc-700"
               />
-              <button
-                type="submit"
-                className="rounded border border-zinc-200 px-3 py-1.5 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-              >
+              <button type="submit" className={primaryAction}>
                 搜尋
               </button>
             </form>
@@ -354,7 +324,11 @@ export default async function MediaPage({
                 </Link>
               </p>
             )}
-            <CompactArticleList count={data.count}>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              <MethodLink />
+              {data.generatedAt && ` · 列表更新 ${taipei(data.generatedAt)}`}
+            </p>
+            <CompactArticleList count={data.count} order="依刊登時間">
               {!data.articles.length && (
                 <div className="space-y-3 py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">
                   <p>
@@ -375,33 +349,31 @@ export default async function MediaPage({
                   )}
                 </div>
               )}
-              <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                {data.articles.map((article) => (
+              <NewsList>
+                {articles.map((article) => (
                   <ArticleListItem
                     key={article.id}
                     article={article}
                     href={withReadingQuery(`/article/${article.id}/`, query)}
-                    showMedia={discovery}
+                    showMedia
+                    camp={discovery ? undefined : profile?.camp}
                   />
                 ))}
-              </ul>
+              </NewsList>
             </CompactArticleList>
             <nav
               aria-label="文章分頁"
               className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-3 text-xs dark:border-zinc-800"
             >
               {cursor ? (
-                <Link href={withReadingQuery(base, firstQuery)} className="py-2 hover:underline">
+                <Link href={withReadingQuery(base, firstQuery)} className={secondaryAction}>
                   ← 回到最新收錄
                 </Link>
               ) : (
                 <span className="text-zinc-600 dark:text-zinc-400">每頁最多 60 篇</span>
               )}
               {data.nextCursor && (
-                <Link
-                  href={withReadingQuery(base, nextQuery)}
-                  className="rounded border border-zinc-300 px-4 py-2 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
-                >
+                <Link href={withReadingQuery(base, nextQuery)} className={secondaryAction}>
                   更早的文章 →
                 </Link>
               )}

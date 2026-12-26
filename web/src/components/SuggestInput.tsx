@@ -1,12 +1,13 @@
 'use client';
 
 import { type InputHTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react';
+import { RequestError } from '@/lib/request';
 
 // A text box that lists matches as the reader types (ARIA combobox). Arrow
 // keys move through the list, Enter picks the highlighted item, and Enter with
 // nothing highlighted keeps the input's normal behaviour (filter or submit).
 
-export type Suggestion = { key: string; label: string; hint?: ReactNode; icon?: ReactNode };
+export type Suggestion = { value?: string; code?: string; href?: string; key: string; label: string; hint?: ReactNode; icon?: ReactNode };
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange'> & {
   ref?: Ref<HTMLInputElement>;
@@ -54,33 +55,46 @@ export default function SuggestInput({
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
+  /** Why the list may be short or empty: an unanswered lookup must not look like "no match". */
+  const [problem, setProblem] = useState('');
+  // Zhuyin and pinyin pass through the box while a character is being composed; none of it is worth looking up.
+  const [composing, setComposing] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const text = value.trim();
   useEffect(() => {
+    if (composing) return;
+    setProblem('');
     if (!open || (!text && !showOnEmpty)) {
       setItems([]);
       return;
     }
     const abort = new AbortController();
     const timer = setTimeout(async () => {
+      let shown = false;
       try {
         const partial = (some: Suggestion[]) => {
-          if (!abort.signal.aborted) setItems(some.slice(0, limit));
+          if (abort.signal.aborted) return;
+          shown = some.length > 0;
+          setItems(some.slice(0, limit));
         };
         const next = await suggest(text, abort.signal, partial);
         if (!abort.signal.aborted) {
           setItems(next.slice(0, limit));
           setActive(-1);
         }
-      } catch {
-        if (!abort.signal.aborted) setItems([]);
+      } catch (error) {
+        if (abort.signal.aborted) return;
+        // Sources that did answer keep their rows.
+        if (!shown) setItems([]);
+        setActive(-1);
+        setProblem(error instanceof RequestError ? error.message : '建議清單暫時沒有回應。');
       }
     }, delay);
     return () => {
       abort.abort();
       clearTimeout(timer);
     };
-  }, [open, text, showOnEmpty, suggest, delay, limit]);
+  }, [open, text, showOnEmpty, suggest, delay, limit, composing]);
   useEffect(() => {
     if (active >= 0) listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' });
   }, [active]);
@@ -104,6 +118,8 @@ export default function SuggestInput({
           onValueChange(event.target.value);
           setOpen(true);
         }}
+        onCompositionStart={() => setComposing(true)}
+        onCompositionEnd={() => setComposing(false)}
         onFocus={(event) => {
           setOpen(true);
           onFocus?.(event);
@@ -130,35 +146,43 @@ export default function SuggestInput({
           if (!event.defaultPrevented || event.key !== 'Escape') onKeyDown?.(event);
         }}
       />
-      {expanded && (
+      {(expanded || (open && problem)) && (
         // Page suggestions stay below SiteHeader's z-30; header search stays
         // inside the header's own stacking context.
-        <div
-          ref={listRef}
-          id={`${id}-list`}
-          role="listbox"
-          className="absolute top-full left-0 z-20 mt-1 max-h-80 w-max min-w-full max-w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-zinc-200 bg-white py-1 text-sm shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
-        >
-          {items.map((item, index) => (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox input handles arrow keys and Enter for every option.
-            <div
-              key={item.key}
-              id={`${id}-${index}`}
-              role="option"
-              tabIndex={-1}
-              aria-selected={index === active}
-              onMouseDown={(event) => event.preventDefault()}
-              onMouseEnter={() => setActive(index)}
-              onClick={() => pick(item)}
-              className={`flex cursor-pointer items-center gap-2 px-3 py-2 ${index === active ? 'bg-zinc-100 dark:bg-zinc-800' : ''}`}
-            >
-              {item.icon}
-              <span className="min-w-0 flex-1 truncate text-zinc-900 dark:text-zinc-100">
-                <Highlight label={item.label} text={text} />
-              </span>
-              {item.hint && <span className="shrink-0 text-xs text-zinc-600 dark:text-zinc-400">{item.hint}</span>}
+        <div className="absolute top-full left-0 z-20 mt-1 w-max min-w-full max-w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-zinc-200 bg-white text-sm shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+          {expanded && (
+            <div ref={listRef} id={`${id}-list`} role="listbox" className="relative z-20 max-h-80 overflow-y-auto py-1">
+              {items.map((item, index) => (
+                // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox input handles arrow keys and Enter for every option.
+                <div
+                  key={item.key}
+                  id={`${id}-${index}`}
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={index === active}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setActive(index)}
+                  onClick={() => pick(item)}
+                  className={`flex cursor-pointer items-center gap-2 px-3 py-2 ${index === active ? 'bg-zinc-100 dark:bg-zinc-800' : ''}`}
+                >
+                  {item.icon}
+                  <span className="min-w-0 flex-1 truncate text-zinc-900 dark:text-zinc-100">
+                    <Highlight label={item.label} text={text} />
+                  </span>
+                  {item.hint && <span className="shrink-0 text-xs text-zinc-600 dark:text-zinc-400">{item.hint}</span>}
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+          {problem && (
+            <p
+              role="status"
+              className={`px-3 py-2 text-zinc-600 dark:text-zinc-400 ${expanded ? 'border-t border-zinc-200 dark:border-zinc-800' : ''}`}
+            >
+              {problem}
+              {expanded ? '部分來源沒有列出來。' : '打好的字仍然可以直接送出。'}
+            </p>
+          )}
         </div>
       )}
     </div>

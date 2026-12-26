@@ -3,7 +3,7 @@ import { sparklineRuns } from '@/lib/sparkline.mts';
 /** Decorative trends need no chart runtime, canvas initialization or hydration. */
 export default function Sparkline({
   values,
-  color = '#c2410c',
+  color = 'currentColor',
   rank = false,
   dots = rank,
   className = 'h-8 w-24',
