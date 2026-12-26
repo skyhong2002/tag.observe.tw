@@ -141,6 +141,27 @@ describe('traffic comparison publisher identity and adjustments', () => {
     expect(empty.trafficMonths).toEqual([]);
     expect(empty.outlets.every((o) => o.traffic.length === 0)).toBe(true);
   });
+  it('keeps the reviewed TVBS scope when only the news subdomain has a newer month', () => {
+    const tvbs = { ...source, media: 'tvbs', websiteUrl: 'https://news.tvbs.com.tw/' };
+    const fetchedAt = '2026-12-01T00:00:00Z';
+    const live = {
+      status: 'ok' as const,
+      checkedAt: fetchedAt,
+      error: null,
+      domains: [
+        { domain: 'tvbs.com.tw', fetchedAt, monthly: [{ month: '202610', visits: 500 }] },
+        { domain: 'news.tvbs.com.tw', fetchedAt, monthly: [{ month: '202611', visits: 300 }] },
+        { domain: 'local.example', fetchedAt, monthly: [{ month: '202611', visits: 0 }] },
+      ],
+    };
+    const built = buildComparison([], [tvbs, source], null, new Set(), live);
+    expect(built.trafficMonths).toEqual(['202610', '202611']);
+    expect(built.outlets.find((o) => o.media === 'tvbs')).toMatchObject({
+      domain: 'tvbs.com.tw',
+      traffic: [{ month: '202610', traffic: 500 }],
+    });
+    expect(built.outlets.find((o) => o.media === source.media)?.traffic[0].traffic).toBe(0);
+  });
   it('lists a shared whole-domain figure once, on the outlet at the site root', () => {
     const channel = {
       ...source,

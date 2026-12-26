@@ -2854,7 +2854,7 @@ export const ENDPOINTS: Endpoint[] = [
     tag: 'media',
     summary: 'Similarweb 自動抓取流量狀態',
     description:
-      '讀取 worker 最近一次從 Similarweb 外掛公開端點抓取的 EstimatedMonthlyVisits。被拒絕或失敗時保留最後成功的網域快照，status 可為 blocked、failed 或 partial；本端點不把缺值補成 0。',
+      'Similarweb 外掛的 EstimatedMonthlyVisits 是所列網域的整站月造訪估計，包含該網域下的非新聞流量，沒有路徑或頻道明細可供拆分。批次成功不保證每站都有最新月份。被拒絕或失敗時保留最後成功的網域快照，status 可為 blocked、failed 或 partial。缺值不補 0。',
     response: obj({
       version: int('資料格式版本'),
       source: str('抓取來源', { enum: ['similarweb-extension'] }),

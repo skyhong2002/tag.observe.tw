@@ -117,6 +117,8 @@ export default function TrafficComparison({
   const articlesAt = (outlet: ComparisonOutlet) => (crawlMonth ? collectionPoint(outlet, crawlMonth).articles : null);
   const needle = query.trim().toLocaleLowerCase();
   const filtered = data.outlets.filter((o) => `${o.name} ${o.domain ?? ''} ${o.media ?? ''}`.toLocaleLowerCase().includes(needle));
+  const trafficValue = (o: ComparisonOutlet) =>
+    view === 'change' ? (monthChange(o.traffic, data.trafficMonths, trafficMonth)?.change ?? null) : (trafficAt(o)?.traffic ?? null);
   const metric = (o: ComparisonOutlet): number | string | null => {
     if (sort === 'name') return o.name;
     if (sort === 'articles') return articlesAt(o);
@@ -128,7 +130,7 @@ export default function TrafficComparison({
     if (sort === 'twRank') return taiwanRank(o) == null ? null : -(taiwanRank(o) as number);
     // Smaller Radar positions are more popular, so negate them: descending lists the most popular first.
     if (sort === 'radar') return radarPosition(o) == null ? null : -(radarPosition(o) as number);
-    return view === 'change' ? (monthChange(o.traffic, data.trafficMonths, trafficMonth)?.change ?? null) : (trafficAt(o)?.traffic ?? null);
+    return trafficValue(o);
   };
   filtered.sort((a, b) => {
     const x = metric(a),
@@ -226,10 +228,17 @@ export default function TrafficComparison({
         </label>
       </div>
       <p className="meta-dots text-xs text-zinc-600 dark:text-zinc-400">
+        {trafficMonth && filtered.length > 0 && (
+          <span role="status">
+            {filtered.filter((o) => trafficValue(o) != null).length} / {filtered.length} 家
+            {view === 'change' ? '可比較月變化' : '有月造訪資料'}
+          </span>
+        )}
+        <span>整站估算，無法排除非新聞流量</span>
         <span>
           <MethodLink />
         </span>
-        {data.generatedAt && <span>統計更新 {taipei(data.generatedAt)}</span>}
+        {data.generatedAt && <span>收錄統計更新 {taipei(data.generatedAt)}</span>}
       </p>
       <TableScroller compact={[3, 5, 4]} phoneRows={30} unit="家" card label="媒體流量表格，可左右捲動">
         {/* Ten columns: slightly closer together, so all of them fit a 1440 px screen. */}
