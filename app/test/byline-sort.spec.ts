@@ -25,6 +25,8 @@ it('sorts every matching byline, by its count at the chosen outlet when there is
 it('defaults to the most articles first and refuses unknown orders', () => {
   expect(bylineParams({})).toMatchObject({ sort: 'articles', dir: 'desc' });
   expect(bylineParams({ sort: 'name' })).toMatchObject({ sort: 'name', dir: 'asc' });
+  expect(bylineParams({ media: 'a' })?.sortMedia).toBeUndefined();
+  expect(bylineParams({ media: 'a', sort: 'articles' })?.sortMedia).toBe('a');
   expect(bylineParams({ sort: 'latest' })).toBeNull();
   expect(bylineParams({ dir: 'up' })).toBeNull();
 });

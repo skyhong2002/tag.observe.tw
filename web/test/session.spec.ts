@@ -65,7 +65,7 @@ describe('session and the stores that depend on it', () => {
     expect(await reader.saves.get()).toHaveLength(1);
     signedIn = false;
     await expect(reader.setSave('article', 9, true, '新註記')).rejects.toMatchObject({ status: 401 });
-    expect(await session.loadSession()).toEqual({ enabled: true, user: null, expired: true });
+    expect(await session.loadSession()).toEqual({ enabled: true, user: null, expired: true, expiredUserId: user.id });
     // What was read stays; nothing pretends the reader has no saves.
     expect(await reader.saves.get()).toHaveLength(1);
     signedIn = true;

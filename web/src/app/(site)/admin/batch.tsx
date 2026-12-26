@@ -10,11 +10,29 @@ import { count } from '@/lib/numbers';
 
 type Id = BatchRow['id'];
 
-export function useBatch<T extends BatchRow>(rows: readonly T[], key: string) {
+/** A queue has one writer, whether the action is for a single row or the whole selection. */
+export function useQueueWrite() {
+  const locked = useRef(false);
+  const [busy, setBusy] = useState(false);
+  return {
+    busy,
+    begin() {
+      if (locked.current) return false;
+      locked.current = true;
+      setBusy(true);
+      return true;
+    },
+    end() {
+      locked.current = false;
+      setBusy(false);
+    },
+  };
+}
+
+export function useBatch<T extends BatchRow>(rows: readonly T[], key: string, write: ReturnType<typeof useQueueWrite>) {
   const [chosen, setChosen] = useState<ReadonlySet<Id>>(new Set());
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [failures, setFailures] = useState<BatchFailure[]>([]);
-  const running = useRef(false);
   const list = useRef(key);
   const live = useRef(true);
   useEffect(() => {
@@ -31,6 +49,7 @@ export function useBatch<T extends BatchRow>(rows: readonly T[], key: string) {
   }, [key]);
   const selected = rows.filter((row) => chosen.has(row.id));
   return {
+    write,
     rows,
     selected,
     progress,
@@ -45,31 +64,36 @@ export function useBatch<T extends BatchRow>(rows: readonly T[], key: string) {
     toggleAll: () => setChosen(selected.length === rows.length ? new Set() : new Set(rows.map((row) => row.id))),
     /** `act` on each chosen row in turn, then `after` once. Refused rows stay chosen, so they can be tried again. */
     run: async (act: (row: T) => Promise<unknown>, after: () => unknown) => {
-      if (running.current || !selected.length) return;
-      running.current = true;
-      const from = list.current;
-      setFailures([]);
-      const failed = await eachInTurn(
-        selected,
-        act,
-        (done) => setProgress({ done, total: selected.length }),
-        () => live.current,
-      );
-      running.current = false;
-      if (!live.current) return;
-      setProgress(null);
-      if (from === list.current) {
-        setFailures(failed);
-        setChosen(new Set(failed.map((f) => f.id)));
-      } else if (failed.length)
-        // The rows are in the list the admin has left; do not mark anything in this one.
-        notify({ key: 'batch', tone: 'error', text: `剛才那一批有 ${count(failed.length)} 筆沒有完成，還留在原本的清單。` });
-      await after();
+      if (!selected.length || !write.begin()) return;
+      try {
+        const from = list.current;
+        setFailures([]);
+        const failed = await eachInTurn(
+          selected,
+          act,
+          (done) => setProgress({ done, total: selected.length }),
+          () => live.current,
+        );
+        if (!live.current) return;
+        setProgress(null);
+        if (from === list.current) {
+          setFailures(failed);
+          setChosen(new Set(failed.map((f) => f.id)));
+        } else if (failed.length)
+          // The rows are in the list the admin has left; do not mark anything in this one.
+          notify({ key: 'batch', tone: 'error', text: `剛才那一批有 ${count(failed.length)} 筆沒有完成，還留在原本的清單。` });
+        await after();
+      } finally {
+        write.end();
+      }
     },
   };
 }
 
-export type Batch = Pick<ReturnType<typeof useBatch>, 'rows' | 'selected' | 'progress' | 'failures' | 'has' | 'toggle' | 'toggleAll'>;
+export type Batch = Pick<
+  ReturnType<typeof useBatch>,
+  'write' | 'rows' | 'selected' | 'progress' | 'failures' | 'has' | 'toggle' | 'toggleAll'
+>;
 
 /** Above the list: choose all, what to do with the chosen, how far it is, and what was refused. */
 export function BatchBar({ batch, children }: { batch: Batch; children: ReactNode }) {

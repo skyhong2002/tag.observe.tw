@@ -133,16 +133,17 @@ export default function FormSuggestInput({
   const [picked, setPicked] = useState<SuggestItem | null>(null);
   const code = picked && picked.value === text ? picked.code : undefined;
   const own = useRef<HTMLInputElement>(null);
-  const items = useRef(new Map<string, SuggestItem>());
   const remote = source.kind !== 'list';
   // Server components rebuild `source` on every render; key the callback on its contents.
   const sourceKey = JSON.stringify(source);
   const suggest = useCallback(
     async (typed: string): Promise<Suggestion[]> => {
       const found = await suggestionsFor(JSON.parse(sourceKey) as SuggestSource, typed);
-      items.current = new Map(found.map((item) => [item.href ?? item.value, item]));
       return found.map((item) => ({
-        key: item.href ?? item.value,
+        key: item.href ?? item.code ?? item.value,
+        value: item.value,
+        code: item.code,
+        href: item.href,
         label: item.label ?? item.value,
         hint: item.hint,
         icon: item.media ? <MediaIcon media={item.media} size={14} /> : undefined,
@@ -162,7 +163,10 @@ export default function FormSuggestInput({
           else if (inputRef) inputRef.current = node;
         }}
         value={text}
-        onValueChange={setText}
+        onValueChange={(value) => {
+          setPicked(null);
+          setText(value);
+        }}
         suggest={suggest}
         delay={remote ? SUGGEST_DELAY_MS : 0}
         wrapperClassName={wrapperClassName}
@@ -170,9 +174,8 @@ export default function FormSuggestInput({
           if (event.key === 'Escape') onEscape?.();
         }}
         onPick={(choice) => {
-          const item = items.current.get(choice.key);
-          if (!item) return;
-          if (item.href) return router.push(item.href);
+          if (choice.href) return router.push(choice.href);
+          const item = { value: choice.value ?? choice.label, code: choice.code };
           flushSync(() => {
             setText(item.value);
             setPicked(item);

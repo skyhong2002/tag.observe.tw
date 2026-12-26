@@ -291,7 +291,7 @@ export default async function EventThreadPage({
         news.push(n);
       }
   const jump = [
-    ...(cov ? ([['compare', '藍綠對照']] as const) : []),
+    ...(cov && cov.articles > 0 ? ([['compare', '藍綠對照']] as const) : []),
     ...(leads.length > 0 ? ([['leads', '重點報導']] as const) : []),
     ['evidence', '新聞與影片'],
     ['trend', '時間變化'],

@@ -14,6 +14,8 @@ export type Session = {
   unknown?: boolean;
   /** Was signed in when the page loaded; a later call answered 401. */
   expired?: boolean;
+  /** Keeps an unsaved note mounted only for its original author. */
+  expiredUserId?: number;
 };
 
 let current: Session | null = null;
@@ -62,7 +64,7 @@ export function loadSession(): Promise<Session> {
 
 /** A reader's call answered 401: the session ended while the page was open. */
 export function expireSession() {
-  if (current?.user) publish({ enabled: true, user: null, expired: true });
+  if (current?.user) publish({ enabled: true, user: null, expired: true, expiredUserId: current.user.id });
 }
 
 export function onSession(listener: (session: Session) => void) {

@@ -467,11 +467,13 @@ curl -s 'https://tag.observe.tw/api/v1/site-observation'
 | `pages[].path` | string | 本站路徑（未編碼） |
 | `pages[].kind` | string | event／tag／topic／feature／article／journalist／media／page |
 | `pages[].title` | string |  |
+| `pages[].threadTags` | string[] | 事件頁的主要關鍵字 |
 | `pages[].views` | integer |  |
 | `content` | object[] | 瀏覽最多的 10 個內容頁 |
 | `content[].path` | string | 本站路徑（未編碼） |
 | `content[].kind` | string | event／tag／topic／feature／article／journalist／media／page |
 | `content[].title` | string |  |
+| `content[].threadTags` | string[] | 事件頁的主要關鍵字 |
 | `content[].views` | integer |  |
 | `search` | object \| null |  |
 | `search.daily` | object[] |  |
@@ -486,6 +488,7 @@ curl -s 'https://tag.observe.tw/api/v1/site-observation'
 | `search.pages[].path` | string |  |
 | `search.pages[].kind` | string |  |
 | `search.pages[].title` | string |  |
+| `search.pages[].threadTags` | string[] | 事件頁的主要關鍵字 |
 | `search.pages[].clicks` | integer |  |
 | `search.pages[].impressions` | integer |  |
 | `vitals` | object[] \| null | 各評級的樣本數 |
@@ -1598,7 +1601,7 @@ curl -s 'https://tag.observe.tw/api/v1/liveboard'
 | `media` | query | string | 限制刊登媒體 |
 | `kind` | query | "person" \| "desk" \| "organization" \| "unknown" | 署名類型 |
 | `q` | query | string | 搜尋署名名稱 |
-| `sort` | query | "articles" \| "name" \| "outlet" | 對全部結果排序：articles 篇數（預設）、name 署名、outlet 刊登媒體 |
+| `sort` | query | "articles" \| "name" \| "outlet" | 對全部結果排序：articles 篇數、name 署名、outlet 刊登媒體。指定媒體時，明訂排序才依該媒體篇數排序；省略 sort 與 dir 時仍依總篇數排序 |
 | `dir` | query | "asc" \| "desc" | 排序方向；預設篇數 desc，其他 asc |
 
 範例：

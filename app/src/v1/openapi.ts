@@ -954,12 +954,17 @@ export const API_TAGS = [
   { name: 'writing', description: '寫法：轉述社群貼文與標題用詞' },
 ];
 
-const observationPage = obj({
-  path: str('本站路徑（未編碼）'),
-  kind: str('event／tag／topic／feature／article／journalist／media／page'),
-  title: str(),
-  views: int(),
-});
+const observationPage = obj(
+  {
+    path: str('本站路徑（未編碼）'),
+    kind: str('event／tag／topic／feature／article／journalist／media／page'),
+    title: str(),
+    threadTags: arr(str(), '事件頁的主要關鍵字'),
+    views: int(),
+  },
+  undefined,
+  ['threadTags'],
+);
 
 const creditEntity = obj({
   key: str('署名識別；部門依刊登媒體區分'),
@@ -1210,7 +1215,11 @@ export const ENDPOINTS: Endpoint[] = [
       ...bylineFilters,
       q('kind', '署名類型', str('', { enum: ['person', 'desk', 'organization', 'unknown'] })),
       q('q', '搜尋署名名稱', str()),
-      q('sort', '對全部結果排序：articles 篇數（預設）、name 署名、outlet 刊登媒體', str('', { enum: ['articles', 'name', 'outlet'] })),
+      q(
+        'sort',
+        '對全部結果排序：articles 篇數、name 署名、outlet 刊登媒體。指定媒體時，明訂排序才依該媒體篇數排序；省略 sort 與 dir 時仍依總篇數排序',
+        str('', { enum: ['articles', 'name', 'outlet'] }),
+      ),
       q('dir', '排序方向；預設篇數 desc，其他 asc', str('', { enum: ['asc', 'desc'] })),
     ],
     response: obj({
@@ -1302,7 +1311,14 @@ export const ENDPOINTS: Endpoint[] = [
           clicks: int(),
           impressions: int(),
           position: nullable(num('以曝光加權的平均排名')),
-          pages: arr(obj({ path: str(), kind: str(), title: str(), clicks: int(), impressions: int() }), '搜尋點擊最多的 10 頁'),
+          pages: arr(
+            obj(
+              { path: str(), kind: str(), title: str(), threadTags: arr(str(), '事件頁的主要關鍵字'), clicks: int(), impressions: int() },
+              undefined,
+              ['threadTags'],
+            ),
+            '搜尋點擊最多的 10 頁',
+          ),
         }),
       ),
       vitals: nullable(arr(obj({ name: str('LCP／INP／CLS'), good: int(), needsImprovement: int(), poor: int() }), '各評級的樣本數')),

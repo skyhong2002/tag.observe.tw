@@ -3,7 +3,7 @@
 import { and, between, eq, inArray, min, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db/client.ts';
-import { articles, events, eventThreads, siteMetrics } from '../db/schema.ts';
+import { articles, eventThreads, siteMetrics } from '../db/schema.ts';
 import { lastAnalyticsRun } from '../jobs/analytics-job.ts';
 
 export const OBSERVATION_DAYS = [7, 28, 90] as const;
@@ -40,13 +40,13 @@ const PAGE_TITLES: Record<string, string> = {
   '/api/': '新文易數 API',
   '/method/': '方法說明',
 };
-export function fallbackTitle(path: string, articleTitles: Map<number, string> = new Map(), eventTitles: Map<number, string> = new Map()) {
+export function fallbackTitle(path: string, articleTitles: Map<number, string> = new Map()) {
   if (PAGE_TITLES[path]) return PAGE_TITLES[path];
   const [, kind, name] = path.split('/');
   if (kind === 'tag' && name) return `${name}新聞與趨勢`;
   if (kind === 'journalist' && name) return `${name} 的報導`;
   if (kind === 'article' && articleTitles.has(Number(name))) return articleTitles.get(Number(name))!;
-  if (kind === 'eve' && name) return eventTitles.get(Number(name)) || `事件 #${name}`;
+  if (kind === 'eve' && name) return `事件 #${name}`;
   return path;
 }
 
@@ -140,31 +140,23 @@ export async function siteObservation(db: Db, days: number, now = new Date()) {
       .groupBy(siteMetrics.key)
       .orderBy(sql`2 DESC`, siteMetrics.key)
       .limit(limit);
-  // Each list contains at most 20 paths. Use the thread index for the latest
-  // stored headline and reuse labels across the GA and search lists.
-  const eventTitles = new Map<number, string>();
+  // Read the stable thread name once, even if analytics saved a different headline.
+  const tags = new Map<string, string[]>();
   const titled = async (rows: Awaited<ReturnType<typeof topPages>>) => {
     const ids = rows.flatMap((r) => (!r.title && /^\/article\/\d+\/$/.test(r.path) ? [Number(r.path.split('/')[2])] : []));
-    const missing = new Set<number>();
-    for (const r of rows) {
-      if (!/^\/eve\/\d+\/$/.test(r.path)) continue;
-      const id = Number(r.path.split('/')[2]);
-      if (r.title && !/^事件 #\d+$/.test(r.title)) eventTitles.set(id, r.title);
-      else if (!eventTitles.has(id)) missing.add(id);
-    }
-    if (missing.size) {
+    const missing = rows.filter((r) => /^\/eve\/\d+\/$/.test(r.path) && !tags.has(r.path));
+    if (missing.length) {
       const threads = await db
-        .select({
-          id: eventThreads.id,
-          tags: eventThreads.majorTags,
-          headline: sql<
-            string | null
-          >`(SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(e.major_news,'$[0].title')), JSON_UNQUOTE(JSON_EXTRACT(e.news,'$[0].title')))
-          FROM ${events} e WHERE e.thread_id = ${eventThreads}.id ORDER BY e.id DESC LIMIT 1)`,
-        })
+        .select({ id: eventThreads.id, tags: eventThreads.majorTags })
         .from(eventThreads)
-        .where(inArray(eventThreads.id, [...missing]));
-      for (const thread of threads) eventTitles.set(thread.id, thread.headline || thread.tags.slice(0, 3).join('、'));
+        .where(
+          inArray(
+            eventThreads.id,
+            missing.map((r) => Number(r.path.split('/')[2])),
+          ),
+        );
+      for (const r of missing) tags.set(r.path, []);
+      for (const thread of threads) tags.set(`/eve/${thread.id}/`, thread.tags);
     }
     const articleTitles = new Map(
       ids.length
@@ -177,7 +169,8 @@ export async function siteObservation(db: Db, days: number, now = new Date()) {
     return rows.map((r) => ({
       path: r.path,
       kind: pageKind(r.path),
-      title: r.title && !/^事件 #\d+$/.test(r.title) ? r.title : fallbackTitle(r.path, articleTitles, eventTitles),
+      title: tags.has(r.path) ? fallbackTitle(r.path) : r.title || fallbackTitle(r.path, articleTitles),
+      threadTags: tags.get(r.path),
       views: Number(r.value),
     }));
   };

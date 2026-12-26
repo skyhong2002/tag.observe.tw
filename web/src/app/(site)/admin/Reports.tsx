@@ -12,7 +12,7 @@ import { taipeiTime } from '@/lib/taipei-time';
 import { useLoad } from '@/lib/use-load';
 import { adminFetch } from './AdminGate';
 import AdminLoad from './AdminLoad';
-import { type Batch, BatchBar, BatchCheck, useBatch } from './batch';
+import { type Batch, BatchBar, BatchCheck, useBatch, useQueueWrite } from './batch';
 
 // Readers' corrections (POST /auth/me/reports), newest open ones first.
 // 套用 writes the suggested tags through the same endpoint as /admin/media/,
@@ -43,9 +43,11 @@ export default function Reports() {
     adminFetch<{ open: number; reports: Report[] }>(`/auth/admin/reports?status=${status}`),
   );
   const [reply, setReply] = useState('');
+  const write = useQueueWrite();
   const batch = useBatch(
     (data?.reports ?? []).map((report) => ({ id: report.id, name: `#${report.id} ${report.article?.title ?? '文章已不在本站'}`, report })),
     status,
+    write,
   );
   // 採納並套用 only touches reports that suggest tags for an article still here; the others are just accepted.
   // A suggestion replaces an article's whole tag list, so a second one for the same article would undo the first.
@@ -59,7 +61,7 @@ export default function Reports() {
     }, reload);
   };
   return (
-    <section>
+    <fieldset disabled={write.busy} className="min-w-0" aria-label="讀者回報">
       <FilterButtons
         label="處理狀態"
         options={(Object.keys(STATUS) as Status[]).map((s) => [s, s === 'open' && data ? `${STATUS[s]} ${data.open}` : STATUS[s]] as const)}
@@ -100,12 +102,12 @@ export default function Reports() {
           )}
           <NewsList className="mt-1 text-sm">
             {data.reports.map((r) => (
-              <ReportRow key={r.id} report={r} batch={status === 'open' ? batch : null} onDone={() => void reload()} />
+              <ReportRow key={r.id} report={r} batch={batch} onDone={reload} />
             ))}
           </NewsList>
         </>
       )}
-    </section>
+    </fieldset>
   );
 }
 
@@ -117,27 +119,26 @@ async function resolveReport(r: Report, status: Status, resolution: string, appl
   await adminFetch(`/auth/admin/reports/${r.id}`, { method: 'PUT', body: { status, resolution } });
 }
 
-function ReportRow({ report: r, batch, onDone }: { report: Report; batch: Batch | null; onDone: () => void }) {
+function ReportRow({ report: r, batch, onDone }: { report: Report; batch: Batch; onDone: () => Promise<void> }) {
   const [reply, setReply] = useState(r.resolution ?? '');
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const resolve = async (status: Status, applyTags = false) => {
-    setBusy(true);
+    if (!batch.write.begin()) return;
     setError('');
     try {
       await resolveReport(r, status, reply, applyTags);
-      onDone();
+      await onDone();
     } catch (err) {
       setError((err as Error).message);
     } finally {
-      setBusy(false);
+      batch.write.end();
     }
   };
   const current = new Set(r.currentTags);
   const suggested = new Set(r.tags ?? []);
   return (
     <li className="flex items-start gap-3 py-3 [overflow-wrap:anywhere]">
-      {batch && <BatchCheck batch={batch} id={r.id} name={`回報 #${r.id}`} />}
+      {r.status === 'open' && <BatchCheck batch={batch} id={r.id} name={`回報 #${r.id}`} />}
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           #{r.id} · {KIND[r.kind]} · {r.reporter.name ?? r.reporter.email ?? '已刪除帳號'} · {when(r.createdAt)}
@@ -179,14 +180,14 @@ function ReportRow({ report: r, batch, onDone }: { report: Report; batch: Batch 
                 className="min-w-48 flex-1 rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-xs dark:border-zinc-700"
               />
               {r.tags && r.article && (
-                <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted', true)}>
+                <button type="button" className={button} onClick={() => resolve('accepted', true)}>
                   套用建議標籤並採納
                 </button>
               )}
-              <button type="button" className={button} disabled={busy} onClick={() => resolve('accepted')}>
+              <button type="button" className={button} onClick={() => resolve('accepted')}>
                 採納
               </button>
-              <button type="button" className={button} disabled={busy} onClick={() => resolve('rejected')}>
+              <button type="button" className={button} onClick={() => resolve('rejected')}>
                 不採納
               </button>
               {r.article && (
@@ -203,7 +204,7 @@ function ReportRow({ report: r, batch, onDone }: { report: Report; batch: Batch 
           <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
             {STATUS[r.status]}
             {r.resolution && `：${r.resolution}`}
-            <button type="button" className={button} disabled={busy} onClick={() => resolve('open')}>
+            <button type="button" className={button} onClick={() => resolve('open')}>
               改回待處理
             </button>
           </div>

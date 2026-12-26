@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { sessionProblem } from '@/components/reader/SignInCard';
 import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { loginHref, useSession } from '@/lib/session';
@@ -26,13 +26,13 @@ export default function ReaderGate({ next, children }: { next: string; children:
   const session = useSession();
   if (!session) return <Loading />;
   const problem = sessionProblem(session, next);
-  // One place in the tree for both, so an expiring session does not remount what is on the page.
+  // Keep drafts for the same reader. Settings contain credentials and must disappear on expiry.
   if (session.user || session.expired)
     return (
-      <>
+      <Fragment key={session.user?.id ?? session.expiredUserId}>
         {problem && <div className="mb-6">{problem}</div>}
-        {children}
-      </>
+        {(session.user || next !== '/my/settings/') && children}
+      </Fragment>
     );
   if (problem) return problem;
   if (!session.enabled) return <p className={note}>登入功能尚未開放。</p>;

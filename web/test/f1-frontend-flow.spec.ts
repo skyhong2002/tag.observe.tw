@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { eachInTurn } from '../src/lib/batch.mts';
 import { asRequestError, requestError } from '../src/lib/request.ts';
 import { taipeiTime } from '../src/lib/taipei-time.ts';
 
@@ -36,8 +37,8 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
     '@/lib/taipei-time': { taipeiTime },
     '@/lib/numbers': { count: String },
     '@/components/NewsList': { default: 'ul' },
-    // Choosing several rows at once is not exercised here: one row, one request.
-    '../batch': { useBatch: () => ({}), BatchBar: () => null, BatchCheck: () => null },
+    '@/lib/batch.mts': { eachInTurn },
+    '@/lib/notice': { notify: vi.fn() },
     react: hooks,
     'react/jsx-runtime': jsx,
     '@/components/FilterChips': { filterChipClass: () => '' },
@@ -51,6 +52,7 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
   runInNewContext(code, {
     exports,
     require: (name: string) => {
+      if (name === '../batch') return load('../src/app/(site)/admin/batch.tsx', [], {}).exports;
       if (!(name in allowed)) throw Error(`Unmocked ${name}`);
       return allowed[name as keyof typeof allowed];
     },
@@ -63,7 +65,7 @@ function load(path: string, states: unknown[], imports: Record<string, unknown>,
     Uint8Array,
     btoa,
   });
-  return { component: exports.default!, setters, effects, fetch };
+  return { exports, component: exports.default!, setters, effects, fetch };
 }
 function nodes(value: unknown, type: unknown): TestElement[] {
   const tree = value as TestElement;
@@ -292,7 +294,13 @@ describe('F1 isolated frontend state and markup contracts (not browser UI approv
     const tree = render(row);
     const cleanup = harness.effects[1]() as () => void;
     const review = action(nodes(tree, 'button')[0], 'onClick');
+    const { write } = row.props.batch as { write: { begin(): boolean; end(): void } };
+    expect(write.begin()).toBe(true);
+    await review();
+    expect(request).not.toHaveBeenCalled();
+    write.end();
     const first = review();
+    expect(write.begin()).toBe(false);
     await review();
     expect(request).toHaveBeenCalledTimes(1);
     cleanup();

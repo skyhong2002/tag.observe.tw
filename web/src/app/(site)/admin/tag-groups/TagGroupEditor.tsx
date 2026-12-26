@@ -1,12 +1,12 @@
 'use client';
 
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { filterChipClass } from '@/components/FilterChips';
 import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { useLoad } from '@/lib/use-load';
 import AdminGate, { adminFetch, note } from '../AdminGate';
 import AdminLoad from '../AdminLoad';
-import { BatchBar, BatchCheck, useBatch } from '../batch';
+import { BatchBar, BatchCheck, useBatch, useQueueWrite } from '../batch';
 
 // Tag groups (docs/tag-groups.md): look a tag up and tick its groups, or
 // open a group and confirm or reject what the rules filed there, rename it,
@@ -86,8 +86,7 @@ export default function TagGroupEditor({ initialTag = '' }: { initialTag?: strin
 }
 
 function Editor({ initialTag }: { initialTag: string }) {
-  const saving = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const write = useQueueWrite();
   const list = useLoad('groups', () => adminFetch<{ groups: Group[] }>('/auth/admin/tag-groups').then((r) => r.groups));
   const groups = list.data ?? null;
   const loadGroups = () => void list.reload();
@@ -96,9 +95,7 @@ function Editor({ initialTag }: { initialTag: string }) {
   const tag = initialTag;
   const [groupId, setGroupId] = useState<number | null>(null);
   const decide = async (group: number, name: string, status: 'confirmed' | 'rejected') => {
-    if (saving.current) return false;
-    saving.current = true;
-    setBusy(true);
+    if (!write.begin()) return false;
     try {
       await adminFetch(`/auth/admin/tag-groups/${group}/tags/${encodeURIComponent(name)}`, { method: 'PUT', body: { status } });
       setError('');
@@ -108,12 +105,11 @@ function Editor({ initialTag }: { initialTag: string }) {
       setError((e as Error).message);
       return false;
     } finally {
-      saving.current = false;
-      setBusy(false);
+      write.end();
     }
   };
   return (
-    <fieldset disabled={busy} aria-label="分類管理" className="min-w-0">
+    <fieldset disabled={write.busy} aria-label="分類管理" className="min-w-0">
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">
           沒有更改成功。{error}
@@ -161,6 +157,7 @@ function Editor({ initialTag }: { initialTag: string }) {
           )}
           {groupId !== null && groups.some((g) => g.id === groupId) && (
             <GroupMembers
+              write={write}
               key={groupId}
               group={groups.find((g) => g.id === groupId) as Group}
               decide={decide}
@@ -267,6 +264,7 @@ function TagLookup({ groups, tag, decide }: { groups: Group[] | null; tag: strin
 }
 
 function GroupMembers({
+  write,
   group,
   decide,
   openTag,
@@ -276,6 +274,7 @@ function GroupMembers({
   decide: Decide;
   openTag: (tag: string) => void;
   onChanged: () => void;
+  write: ReturnType<typeof useQueueWrite>;
 }) {
   const [status, setStatus] = useState<Status>(group.counts.review ? 'review' : 'auto');
   const [offset, setOffset] = useState(0);
@@ -285,6 +284,7 @@ function GroupMembers({
   const batch = useBatch(
     (page?.members ?? []).map((m) => ({ id: m.tag, name: m.tag })),
     query,
+    write,
   );
   const decideAll = (to: 'confirmed' | 'rejected') =>
     batch.run(

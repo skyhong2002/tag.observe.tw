@@ -8,7 +8,7 @@ import NewsList from '@/components/NewsList';
 import { secondaryAction } from '@/lib/action-styles';
 import { taipeiTime } from '@/lib/taipei-time';
 import AdminGate, { adminFetch } from '../AdminGate';
-import { type Batch, BatchBar, BatchCheck, useBatch } from '../batch';
+import { type Batch, BatchBar, BatchCheck, useBatch, useQueueWrite } from '../batch';
 
 type Status = 'pending' | 'approved' | 'revoked' | 'rejected';
 type Kind = 'relation' | 'picture';
@@ -72,12 +72,14 @@ function Queue({ kind }: { kind: Kind }) {
     };
   }, [status, kind, before, revision]);
   const [reason, setReason] = useState('');
+  const write = useQueueWrite();
   const batch = useBatch(
     (data?.items ?? []).map((item) => ({
       id: item.id,
       name: item.type ? `#${item.tag} → ${TYPES[item.type]}：${item.target}` : `#${item.tag} 的圖片`,
     })),
     `${kind}:${status}:${before}`,
+    write,
   );
   const reviewAll = (to: 'approved' | 'rejected' | 'revoked') =>
     batch.run(
@@ -89,7 +91,7 @@ function Queue({ kind }: { kind: Kind }) {
       () => setRevision((v) => v + 1),
     );
   return (
-    <section className="mt-6" aria-labelledby="tag-submissions-title">
+    <fieldset disabled={write.busy} className="mt-6 min-w-0" aria-labelledby="tag-submissions-title">
       <h2 id="tag-submissions-title" className="text-lg font-semibold">
         {kind === 'picture' ? '讀者上傳的配圖' : '讀者提出的關係'}
       </h2>
@@ -174,7 +176,7 @@ function Queue({ kind }: { kind: Kind }) {
           </button>
         )}
       </div>
-    </section>
+    </fieldset>
   );
 }
 
@@ -182,7 +184,6 @@ function Row({ item, batch, onDone }: { item: Submission; batch: Batch | null; o
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const pending = useRef(false);
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -191,8 +192,8 @@ function Row({ item, batch, onDone }: { item: Submission; batch: Batch | null; o
     };
   }, []);
   const review = async (status: 'approved' | 'rejected' | 'revoked') => {
-    if (pending.current || !reason.trim() || (status === 'approved' && item.kind === 'picture' && !item.rightsConfirmed)) return;
-    pending.current = true;
+    if (!reason.trim() || (status === 'approved' && item.kind === 'picture' && !item.rightsConfirmed)) return;
+    if (!batch?.write.begin()) return;
     setBusy(true);
     setError('');
     try {
@@ -204,7 +205,7 @@ function Row({ item, batch, onDone }: { item: Submission; batch: Batch | null; o
     } catch (err) {
       if (live.current) setError((err as Error).message);
     } finally {
-      pending.current = false;
+      batch.write.end();
       if (live.current) setBusy(false);
     }
   };

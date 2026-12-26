@@ -81,6 +81,8 @@ export function bylineParams(query: {
     page,
     kind: query.kind as CreditKind | undefined,
     media: query.media,
+    // Legacy callers filter by outlet but paginate by global article count.
+    sortMedia: query.sort || query.dir ? query.media : undefined,
     q: query.q?.trim().slice(0, 120) ?? '',
     sort,
     dir: (query.dir as 'asc' | 'desc' | undefined) ?? (sort === 'articles' ? ('desc' as const) : ('asc' as const)),
@@ -141,7 +143,7 @@ export function registerBylines(app: FastifyInstance, db: Db) {
         ),
         params.sort,
         params.dir,
-        params.media,
+        params.sortMedia,
       );
       const outlets = new Map<string, string>();
       for (const summary of data.summaries) for (const outlet of summary.outlets) outlets.set(outlet.media, outlet.name);

@@ -190,16 +190,14 @@ const { personGroups, SEED_GROUPS } = process.env.UI_PROXY
 const links = new Map(catalog.all.map((a) => [a.id, a.url]));
 function asServed(path, json) {
   if (path === '/api/v1/site-observation' && fallbackTitle) {
-    const headline = (id) => {
-      const found = data.get(`/api/v1/events/threads/${id}`);
-      return found?.hours?.flatMap((h) => h.news ?? []).find((n) => n.title)?.title ?? found?.thread.majorTags.slice(0, 3).join('、');
-    };
     const name = (row) => {
       const id = Number(/^\/eve\/(\d+)\/$/.exec(row.path)?.[1]);
-      if (!id || !/^事件 #/.test(row.title)) return row;
-      return { ...row, title: fallbackTitle(row.path, new Map(), new Map([[id, headline(id)]])) };
+      if (!id) return row;
+      const threadTags = data.get(`/api/v1/events/threads/${id}`)?.thread?.majorTags ?? [];
+      return { ...row, title: fallbackTitle(row.path), threadTags };
     };
-    return { ...json, content: json.content?.map(name), pages: json.pages?.map(name) };
+    const search = json.search && { ...json.search, pages: json.search.pages?.map(name) };
+    return { ...json, search, content: json.content?.map(name), pages: json.pages?.map(name) };
   }
   // The daily job files people by these rules and drops what no longer applies.
   const facts = /^\/api\/v1\/tags\/[^/]+\/(groups|relations)$/.test(path) && data.get(path.replace(/[^/]+$/, 'person'))?.person?.facts;

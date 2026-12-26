@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { sessionProblem } from '@/components/reader/SignInCard';
 import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { authFetch, loginHref, useSession } from '@/lib/session';
@@ -23,10 +23,10 @@ export default function AdminGate({ next, children }: { next: string; children: 
   const problem = sessionProblem(session, next);
   if (session.user?.role === 'admin' || session.expired)
     return (
-      <>
+      <Fragment key={session.user?.id ?? session.expiredUserId}>
         {problem && <div className="mb-6">{problem}</div>}
         {children}
-      </>
+      </Fragment>
     );
   if (problem) return problem;
   if (!session.enabled) return <p className={note}>登入功能尚未開放。</p>;

@@ -2,6 +2,11 @@
  * What an event is called everywhere: its number and its main keywords. The headline next to it is one
  * outlet's, chosen again every hour, so it changes from page to page; this line does not.
  */
+export function ObservedTitle({ page }: { page: Pick<import('@/lib/observation').ObservedPage, 'path' | 'title' | 'threadTags'> }) {
+  const id = page.path.match(/^\/eve\/(\d+)\/$/)?.[1];
+  return id ? <EventId id={id} tags={page.threadTags} /> : page.title;
+}
+
 export default function EventId({
   id,
   tags = [],

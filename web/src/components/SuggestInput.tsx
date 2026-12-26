@@ -7,7 +7,7 @@ import { RequestError } from '@/lib/request';
 // keys move through the list, Enter picks the highlighted item, and Enter with
 // nothing highlighted keeps the input's normal behaviour (filter or submit).
 
-export type Suggestion = { key: string; label: string; hint?: ReactNode; icon?: ReactNode };
+export type Suggestion = { value?: string; code?: string; href?: string; key: string; label: string; hint?: ReactNode; icon?: ReactNode };
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange'> & {
   ref?: Ref<HTMLInputElement>;

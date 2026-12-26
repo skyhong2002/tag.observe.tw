@@ -34,7 +34,7 @@ describe('compact event headline picks', () => {
         expect(p.parts.map((part) => part.text).join('')).toBe(p.article.title);
       }
   });
-  it('gives the shorter camp its next closest outlets, never an unrelated headline', () => {
+  it('keeps the same relevance floor even when one camp has fewer matches', () => {
     const story = [
       article(1, '綠一', 'green', focus),
       article(2, '綠二', 'green', '沈伯洋毒品政策辯論 民眾怎麼看'),
@@ -47,7 +47,7 @@ describe('compact event headline picks', () => {
         .find((c) => c.camp === camp)
         ?.picks.map((p) => p.article.id);
     expect(ids('green')).toEqual([1, 2]);
-    expect(ids('blue')).toEqual([3, 4]);
+    expect(ids('blue')).toEqual([3]);
   });
   it('keeps selection deterministic, respects per-column limits, and handles no matches', () => {
     expect(eventHeadlinePicks([...articles].reverse(), focus)).toEqual(eventHeadlinePicks(articles, focus));

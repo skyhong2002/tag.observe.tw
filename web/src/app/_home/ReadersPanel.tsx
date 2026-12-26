@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ObservedTitle } from '@/components/EventId';
 import { fetchObservation, KIND_LABELS, pageHref } from '@/lib/observation';
 import styles from './home.module.css';
 import SectionHead from './SectionHead';
@@ -19,7 +20,9 @@ export default async function ReadersPanel() {
             <Link href={pageHref(p.path)}>
               <span className={styles.rank}>{String(i + 1).padStart(2, '0')}</span>
               <span className={styles.rankBody}>
-                <strong className={styles.readerTitle}>{p.title}</strong>
+                <strong className={styles.readerTitle}>
+                  <ObservedTitle page={p} />
+                </strong>
                 <small>
                   {KIND_LABELS[p.kind]} · 近 7 天 {p.views.toLocaleString('zh-TW')} 次瀏覽
                 </small>
