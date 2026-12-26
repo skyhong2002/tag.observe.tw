@@ -5,13 +5,14 @@ import { campLean, foldBaseline, groupFeedCoverage, matchPrevRank, rankTrail } f
 const cats = { blue: ['udn', 'tvbs'], green: ['ltn', 'setn'] };
 
 describe('groupFeedCoverage', () => {
+  const publishedAt = new Date('2026-11-01T00:00:00Z');
   it('counts outlets once per event and flags the silent camp', () => {
     const rows = [
-      { articleId: 1, media: 'udn', tag: '核三' },
-      { articleId: 1, media: 'udn', tag: '黃國昌' },
-      { articleId: 2, media: 'tvbs', tag: '核三' },
-      { articleId: 3, media: 'cna', tag: '核三' },
-      { articleId: 4, media: 'ltn', tag: '大谷翔平' },
+      { publishedAt, articleId: 1, media: 'udn', tag: '核三' },
+      { publishedAt, articleId: 1, media: 'udn', tag: '黃國昌' },
+      { publishedAt, articleId: 2, media: 'tvbs', tag: '核三' },
+      { publishedAt, articleId: 3, media: 'cna', tag: '核三' },
+      { publishedAt, articleId: 4, media: 'ltn', tag: '大谷翔平' },
     ];
     const [nuclear, ohtani, empty] = groupFeedCoverage(rows, [['核三', '黃國昌'], ['大谷翔平'], ['沒人寫']], null, cats);
     expect(nuclear.articles).toBe(3);
@@ -28,20 +29,20 @@ describe('groupFeedCoverage', () => {
   });
   it('orders outlets by how much they wrote', () => {
     const rows = [
-      { articleId: 1, media: 'cna', tag: 'a' },
-      { articleId: 2, media: 'udn', tag: 'a' },
-      { articleId: 3, media: 'udn', tag: 'a' },
+      { publishedAt, articleId: 1, media: 'cna', tag: 'a' },
+      { publishedAt, articleId: 2, media: 'udn', tag: 'a' },
+      { publishedAt, articleId: 3, media: 'udn', tag: 'a' },
     ];
     expect(groupFeedCoverage(rows, [['a']], null, cats)[0].outlets.map((o) => o.media)).toEqual(['udn', 'cna']);
   });
   it('flags a blind spot when one camp is barely there and the other clearly is', () => {
     const wide = { blue: ['b1', 'b2', 'b3', 'b4', 'b5'], green: ['g1', 'g2', 'g3', 'g4', 'g5'] };
-    const rows = ['g1', 'g2', 'g3', 'g4', 'b1'].map((media, i) => ({ articleId: i, media, tag: 't' }));
+    const rows = ['g1', 'g2', 'g3', 'g4', 'b1'].map((media, i) => ({ publishedAt, articleId: i, media, tag: 't' }));
     const [c] = groupFeedCoverage(rows, [['t']], null, wide);
     expect(c.blindspot).toEqual(['blue']);
     expect(c.share).toEqual({ blue: 20, green: 80 });
     expect(c.tilt).toBe('green');
-    const both = groupFeedCoverage([...rows, { articleId: 9, media: 'b2', tag: 't' }], [['t']], null, wide)[0];
+    const both = groupFeedCoverage([...rows, { publishedAt, articleId: 9, media: 'b2', tag: 't' }], [['t']], null, wide)[0];
     expect(both.blindspot).toEqual([]);
   });
 });

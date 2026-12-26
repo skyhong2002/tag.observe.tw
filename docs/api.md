@@ -2719,6 +2719,7 @@ curl -s 'https://tag.observe.tw/api/v1/events?limit=10'
 | `events[].coverage.outlets[].media` | string |  |
 | `events[].coverage.outlets[].camp` | string | blue／green／other |
 | `events[].coverage.articles` | integer | 報導篇數 |
+| `events[].coverage.latestPublishedAt` | string (ISO 時間) \| null | 此次統計涵蓋的相關報導中最晚的刊登時間。無報導時為 null，與代表標題的時間可能不同 |
 | `events[].coverage.camps` | object | 各陣營媒體家數 |
 | `events[].coverage.camps.blue` | integer |  |
 | `events[].coverage.camps.green` | integer |  |
@@ -2816,6 +2817,7 @@ curl -s 'https://tag.observe.tw/api/v1/events/threads?day=2026-09-30'
 | `threads[].coverage.outlets[].media` | string |  |
 | `threads[].coverage.outlets[].camp` | string | blue／green／other |
 | `threads[].coverage.articles` | integer | 報導篇數 |
+| `threads[].coverage.latestPublishedAt` | string (ISO 時間) \| null | 此次統計涵蓋的相關報導中最晚的刊登時間。無報導時為 null，與代表標題的時間可能不同 |
 | `threads[].coverage.camps` | object | 各陣營媒體家數 |
 | `threads[].coverage.camps.blue` | integer |  |
 | `threads[].coverage.camps.green` | integer |  |
@@ -2892,6 +2894,7 @@ curl -s 'https://tag.observe.tw/api/v1/events/threads/period?days=7'
 | `threads[].coverage.outlets[].media` | string |  |
 | `threads[].coverage.outlets[].camp` | string | blue／green／other |
 | `threads[].coverage.articles` | integer | 報導篇數 |
+| `threads[].coverage.latestPublishedAt` | string (ISO 時間) \| null | 此次統計涵蓋的相關報導中最晚的刊登時間。無報導時為 null，與代表標題的時間可能不同 |
 | `threads[].coverage.camps` | object | 各陣營媒體家數 |
 | `threads[].coverage.camps.blue` | integer |  |
 | `threads[].coverage.camps.green` | integer |  |

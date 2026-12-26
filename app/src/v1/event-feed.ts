@@ -14,6 +14,7 @@ const HOUR = 3600e3;
 export interface EventFeedCoverage {
   outlets: Array<{ media: string; camp: Camp }>;
   articles: number;
+  latestPublishedAt: string | null;
   camps: Record<Camp, number>;
   /** Blue/green split of the outlets on the story, 其他 excluded; null when neither wrote. */
   share: { blue: number; green: number } | null;
@@ -51,23 +52,24 @@ export function campLean(camps: Record<Camp, number>, base: CampBaseline | null)
 }
 
 /** Outlets that carry at least one of each event's major tags, from one
- *  shared article set. `articles` is an upper bound (an article with two of
- *  the event's tags is counted once per tag). */
+ *  shared article set. Count a report that matches multiple tags once. */
 export function groupFeedCoverage(
-  rows: Array<{ articleId: number; media: string; tag: string }>,
+  rows: Array<{ articleId: number; media: string; tag: string; publishedAt: Date }>,
   majors: ReadonlyArray<readonly string[]>,
   base: CampBaseline | null = null,
   cats?: Record<string, string[]>,
 ): EventFeedCoverage[] {
-  const byTag = new Map<string, Array<{ articleId: number; media: string }>>();
+  const byTag = new Map<string, typeof rows>();
   for (const r of rows) byTag.set(r.tag, [...(byTag.get(r.tag) ?? []), r]);
   return majors.map((major) => {
     const seen = new Set<number>();
+    let latest: Date | null = null;
     const perOutlet = new Map<string, number>();
     for (const tag of major) {
       for (const r of byTag.get(tag) ?? []) {
         if (seen.has(r.articleId)) continue;
         seen.add(r.articleId);
+        if (!latest || r.publishedAt > latest) latest = r.publishedAt;
         perOutlet.set(r.media, (perOutlet.get(r.media) ?? 0) + 1);
       }
     }
@@ -84,13 +86,14 @@ export function groupFeedCoverage(
     const blindspot: Camp[] = [];
     if (camps.blue <= BLINDSPOT_MAX_OUTLETS && camps.green >= BLINDSPOT_MIN_OTHER_SIDE) blindspot.push('blue');
     if (camps.green <= BLINDSPOT_MAX_OUTLETS && camps.blue >= BLINDSPOT_MIN_OTHER_SIDE) blindspot.push('green');
-    return { outlets, articles: seen.size, camps, share, lean, tilt, blindspot };
+    return { outlets, articles: seen.size, latestPublishedAt: latest?.toISOString() ?? null, camps, share, lean, tilt, blindspot };
   });
 }
 
 const EMPTY: EventFeedCoverage = {
   outlets: [],
   articles: 0,
+  latestPublishedAt: null,
   camps: { blue: 0, green: 0, other: 0 },
   share: null,
   lean: null,
@@ -157,7 +160,7 @@ export async function coverageBetween(
   const tags = [...new Set(majors.flat().filter((t) => t.trim()))];
   if (tags.length === 0) return majors.map(() => EMPTY);
   const rows = await db
-    .select({ articleId: articleTags.articleId, media: articles.media, tag: articleTags.tag })
+    .select({ articleId: articleTags.articleId, media: articles.media, tag: articleTags.tag, publishedAt: articleTags.publishedAt })
     .from(articleTags)
     .innerJoin(articles, eq(articles.id, articleTags.articleId))
     .where(and(inArray(articleTags.tag, tags), gte(articleTags.publishedAt, from), lte(articleTags.publishedAt, to)))
