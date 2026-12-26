@@ -410,6 +410,9 @@ describe.skipIf(!url)('API key rate limit (MariaDB)', () => {
       expect(anon.headers['x-ratelimit-limit']).toBe('60');
       const keyed = await app.inject({ url: '/api/v1/no-such', headers: { ...ip, 'x-api-key': key } });
       expect(keyed.headers['x-ratelimit-limit']).toBe('1000');
+      const image = await app.inject({ url: '/api/v1/tags/demo/avatar', headers: { ...ip, 'x-api-key': key } });
+      expect(image.headers['x-ratelimit-limit']).toBe('1000');
+      expect(image.headers['x-ratelimit-remaining']).toBe('998');
       const wrong = await app.inject({ url: '/api/v1/no-such', headers: { ...ip, 'x-api-key': newApiKey() } });
       expect(wrong.headers['x-ratelimit-limit']).toBe('60');
     } finally {
