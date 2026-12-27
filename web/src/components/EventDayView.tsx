@@ -84,15 +84,13 @@ function Folded({ threads }: { threads: ArchivedThread[] }) {
   );
 }
 
-const previousDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 24 * HOUR).toISOString().slice(0, 10);
-
-/** No story on the table: say why that happens and offer the nearest places that have some. */
-function EmptyDay({ day, prev, today }: { day: string; prev: string; today: boolean }) {
+/** Snapshot days can have gaps, and a shared date can precede the entire archive. */
+function EmptyDay({ day, otherDay, today }: { day: string; otherDay?: string; today: boolean }) {
   return (
     <EmptyState
       title={today ? '今天還沒有整理出事件' : `${shortDay(day)} 沒有整理出事件`}
       actions={[
-        { href: dayHref(prev), label: `看前一天（${shortDay(prev)}）的事件` },
+        ...(otherDay ? [{ href: dayHref(otherDay), label: `看 ${dayText(otherDay)} 的事件表` }] : []),
         { href: '/ranking/', label: '看關鍵字排行' },
       ]}
     >
@@ -189,12 +187,12 @@ export default function EventDayView({ data, media, today }: { data: EventDay; m
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           今天才過了 {data.dayHours?.length ?? 0} 個小時，事件還在累積。
           <Link href={dayHref(prev)} className="ml-1 text-brand-700 hover:underline dark:text-brand-400">
-            看昨天（{shortDay(prev)}）的整理 →
+            看 {dayText(prev)} 的整理 →
           </Link>
         </p>
       )}
       {events.length === 0 ? (
-        <EmptyDay day={data.day} prev={prev ?? previousDay(data.day)} today={today} />
+        <EmptyDay day={data.day} otherDay={prev ?? data.days.find((d) => d > data.day)} today={today} />
       ) : (
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8">
           <MediaSidebar label={`事件索引（${events.length} 件）`}>
