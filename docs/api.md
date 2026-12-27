@@ -120,6 +120,8 @@ for a in r.json()["articles"]:
 | [`GET /api/v1/topics/{id}/stories`](#api-v1-topics-id-stories) | 議題／專題實際收錄的新聞索引 |
 | [`GET /api/v1/topics`](#api-v1-topics) | 各媒體的議題／專題 |
 | [`GET /api/v1/media`](#api-v1-media) | 所有媒體代碼與名稱 |
+| [`GET /api/v1/media/{media}/identity`](#api-v1-media-media-identity) | 媒體識別資料與圖片版本 |
+| [`GET /api/v1/media/{media}/icon`](#api-v1-media-media-icon) | 後端取得媒體識別圖 |
 | [`GET /api/v1/media/{media}`](#api-v1-media-media) | 單一媒體最近的文章與熱門標籤 |
 | [`GET /api/v1/media-traffic-comparison`](#api-v1-media-traffic-comparison) | 本站爬蟲跨月收錄量 |
 | [`GET /api/v1/media-stats`](#api-v1-media-stats) | 各媒體收錄量與爬蟲狀態 |
@@ -3869,8 +3871,68 @@ curl -s 'https://tag.observe.tw/api/v1/media'
 | 欄位 | 型別 | 說明 |
 | --- | --- | --- |
 | `{鍵}.title` | string \| null | 媒體名稱 |
-| `{鍵}.icon` | string \| null | favicon 網址；已存放在本站的為 https://tag.observe.tw/favicons/<媒體代碼>.png（64×64 PNG） |
+| `{鍵}.icon` | string \| null | 本站圖示為 192×192 PNG。後端取圖見 /api/v1/media/{media}/identity |
 | `{鍵}.camp` | "blue" \| "green" \| "other" | 政治傾向分組：blue 藍營傾向、green 綠營傾向、other 其他（依管理員維護的媒體標籤，兩者都有時算藍營） |
+
+<a id="api-v1-media-media-identity"></a>
+
+### `GET /api/v1/media/{media}/identity`
+
+**媒體識別資料與圖片版本**
+
+不含立場分類。圖示缺少或無法驗證時顯示 shortName。跨站呈現與下載圖卡須自行確認權利。
+
+| 參數 | 位置 | 型別 | 說明 |
+| --- | --- | --- | --- |
+| `media` | 路徑 | string | 媒體代碼，例：`udn` |
+
+範例：
+
+```sh
+curl -s 'https://tag.observe.tw/api/v1/media/udn/identity'
+```
+
+回應欄位：
+
+| 欄位 | 型別 | 說明 |
+| --- | --- | --- |
+| `media` | string | 媒體代碼，例如 cna、ltn、udn；完整清單見 /api/v1/media |
+| `name` | string | 媒體名稱 |
+| `shortName` | string | 未收錄簡稱時沿用名稱 |
+| `wordmark` | string \| null | 獨立文字標誌網址，目前均為 null |
+| `icon` | object \| null | 未收錄時為 null |
+| `icon.url` | string | 含版本的本站相對路徑 |
+| `icon.revision` | string | PNG 的 SHA-256 前 12 碼 |
+| `icon.format` | string | image/png |
+| `icon.width` | integer | 192 px |
+| `icon.height` | integer | 192 px |
+| `icon.dark` | "original" \| "invert" \| "outline" | 深色底建議使用原色、反相或淡描邊 |
+| `icon.source` | string | 來源網址 |
+| `icon.fetchedAt` | string | 來源擷取日期 |
+| `rights` | string | 識別用途與權利限制 |
+
+錯誤：`404` 未知媒體。
+
+<a id="api-v1-media-media-icon"></a>
+
+### `GET /api/v1/media/{media}/icon`
+
+**後端取得媒體識別圖**
+
+沿用 API 限流。只接受 HTTP 200、image/png 且版本相符的圖檔。版本失效時用 Cache-Control: no-cache 重新驗證識別資料一次。仍失敗或遇驗證頁時請改用簡稱。
+
+| 參數 | 位置 | 型別 | 說明 |
+| --- | --- | --- | --- |
+| `media` | 路徑 | string | 媒體代碼，例：`udn` |
+| `v` | query | string | 識別資料的 revision |
+
+範例：
+
+```sh
+curl -s 'https://tag.observe.tw/api/v1/media/udn/icon'
+```
+
+錯誤：`404` 未知媒體、缺圖或版本不符；`503` 圖檔暫時無法提供。
 
 <a id="api-v1-media-media"></a>
 
