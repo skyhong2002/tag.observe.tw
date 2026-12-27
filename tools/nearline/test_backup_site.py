@@ -207,6 +207,21 @@ class ResticStoreTests(unittest.TestCase):
         self.assertIn('--no-autocommit', module.DUMP_OPTIONS)
         self.assertIn('--single-transaction', module.DUMP_OPTIONS)
 
+    def test_restic_share_must_have_room_even_if_manifest_share_does(self):
+        nas, restic = self.nas(), self.fake_restic()
+        nas.command.side_effect = [Mock(stdout=json.dumps({'free': 200 * module.GIB})),
+                                   Mock(stdout=json.dumps({'free': 100 * module.GIB}))]
+        path = Mock()
+        path.stat.return_value.st_size = 1
+        path.parent.glob.return_value = []
+        report = {'bytes': 1, 'sha256': 'ok', 'backup_id': 'test', 'restore': {'status': 'passed'}}
+        with patch.object(module, 'digest', return_value='ok'), patch.object(module, 'atomic_json'), \
+                self.assertRaisesRegex(RuntimeError, 'NAS reserve'):
+            module.publish_restored(path, Mock(), report, nas, restic)
+        self.assertEqual([c.args[1] for c in nas.command.call_args_list], ['nas:test', 'nas:test-restic'])
+        restic.backup.assert_not_called()
+        nas.publish.assert_not_called()
+
     def test_success_stores_snapshot_verifies_it_then_publishes_manifest_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, nas, restic = Path(tmp), self.nas(), self.fake_restic()

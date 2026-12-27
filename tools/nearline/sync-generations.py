@@ -74,20 +74,20 @@ def synchronize(config, mode='sync'):
 def _synchronize_locked(config, mode, root, status_path):
     status = {'status': 'running', 'mode': mode, 'started_at': now()}
     write_json(status_path, status)
-    active = subprocess.run(['systemctl', '--user', 'is-active', 'tag-backup.service'], capture_output=True, text=True).stdout.strip()
-    if active in {'active', 'activating', 'reloading'} or shutil.disk_usage(root).free < 40 * 2**30:
-        status.update(status='waiting_for_verified_backup' if active in {'active','activating','reloading'} else 'waiting_for_capacity', updated_at=now())
-        write_json(status_path, status)
-        return status
-    baseline = json.loads(Path(config['baseline_plan']).read_text())
-    pipeline = Pipeline(json.loads(Path(config['backup_config']).read_text()))
-    listed = pipeline.rclone('lsf', pipeline.remote_path('generations'), '--dirs-only', capture_output=True).stdout.decode()
-    generations = sorted(line.rstrip('/') for line in listed.splitlines())
-    if any(not __import__('re').fullmatch(r'\d{8}T\d{6}Z-[a-f0-9]{8}', value) for value in generations):
-        raise ValueError('Invalid generation inventory')
-    generations = [baseline['generation']] if mode == 'replay' else [value for value in generations if value > baseline['generation']]
-    policy = 'binary-equivalent-v1'
     try:
+        active = subprocess.run(['systemctl', '--user', 'is-active', 'tag-backup.service'], capture_output=True, text=True).stdout.strip()
+        if active in {'active', 'activating', 'reloading'} or shutil.disk_usage(root).free < 40 * 2**30:
+            status.update(status='waiting_for_verified_backup' if active in {'active','activating','reloading'} else 'waiting_for_capacity', updated_at=now())
+            write_json(status_path, status)
+            return status
+        baseline = json.loads(Path(config['baseline_plan']).read_text())
+        pipeline = Pipeline(json.loads(Path(config['backup_config']).read_text()))
+        listed = pipeline.rclone('lsf', pipeline.remote_path('generations'), '--dirs-only', capture_output=True).stdout.decode()
+        generations = sorted(line.rstrip('/') for line in listed.splitlines())
+        if any(not __import__('re').fullmatch(r'\d{8}T\d{6}Z-[a-f0-9]{8}', value) for value in generations):
+            raise ValueError('Invalid generation inventory')
+        generations = [baseline['generation']] if mode == 'replay' else [value for value in generations if value > baseline['generation']]
+        policy = 'binary-equivalent-v1'
         repo = Path(__file__).resolve().parents[2]
         mapping_sha = hashlib.sha256((repo / 'app/data/legacy-media-mapping.json').read_bytes()).hexdigest()
         if mapping_sha != baseline['mappingSha256']:

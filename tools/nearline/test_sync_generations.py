@@ -30,6 +30,24 @@ import time
 from unittest import mock
 
 
+class InventoryFailureTest(unittest.TestCase):
+    def test_listing_failure_finishes_receipt_without_exposing_diagnostics(self):
+        pipeline = mock.Mock()
+        pipeline.rclone.side_effect = RuntimeError('private diagnostic')
+        saved = []
+        config = {'baseline_plan': 'fixture', 'backup_config': 'fixture'}
+        with mock.patch.object(module.subprocess, 'run', return_value=mock.Mock(stdout='inactive')), \
+                mock.patch.object(module.shutil, 'disk_usage', return_value=mock.Mock(free=2**50)), \
+                mock.patch.object(Path, 'read_text', return_value='{}'), \
+                mock.patch.object(module, 'Pipeline', return_value=pipeline), \
+                mock.patch.object(module, 'write_json', side_effect=lambda _, value: saved.append(value.copy())), \
+                self.assertRaisesRegex(RuntimeError, 'private diagnostic'):
+            module._synchronize_locked(config, 'sync', Path('.'), Path('fixture'))
+        self.assertEqual([s['status'] for s in saved], ['running', 'failed'])
+        self.assertIn('updated_at', saved[-1])
+        self.assertNotIn('private diagnostic', json.dumps(saved))
+
+
 class LockContentionTest(unittest.TestCase):
     """Colliding sync/replay invocations: keep mutual exclusion, never crash, never report skipped work as success."""
 
