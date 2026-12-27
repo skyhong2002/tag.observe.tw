@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { articles, articleTags, tagHistory, tagStats } from '../db/schema.ts';
 
@@ -83,7 +83,12 @@ export async function loadNewKeywords(
   }: { days: number; minArticles: number; sort: NewKeywordSort; dir: 'asc' | 'desc'; limit: number; media?: boolean; now?: Date },
 ) {
   const since = new Date(now.getTime() - days * 86_400_000);
-  const where = and(gte(tagHistory.firstAt, since), isNotNull(tagHistory.articleCount), gte(tagHistory.articleCount, minArticles));
+  const where = and(
+    gte(tagHistory.firstAt, since),
+    lte(tagHistory.firstAt, now),
+    isNotNull(tagHistory.articleCount),
+    gte(tagHistory.articleCount, minArticles),
+  );
   const column = NEW_KEYWORD_ORDER[sort];
   const [rows, [total]] = await Promise.all([
     db
