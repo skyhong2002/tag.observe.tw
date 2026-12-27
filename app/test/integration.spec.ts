@@ -128,6 +128,35 @@ describe.skipIf(!url)('integration (MariaDB)', () => {
     expect(later.combinedFrom).toEqual(expected ? [a.id] : []);
   });
 
+  it('measures a three-thread chain on the first run without adding a direct link across two Taipei days', async () => {
+    const category = 'test-chain';
+    const tags = ['甲市', '停電'];
+    const times = ['2026-12-30', '2026-12-31', '2027-01-01'].map((day) => new Date(`${day}T20:00:00+08:00`));
+    const [a, b, c] = await db
+      .insert(eventThreads)
+      .values(
+        times.map((time) => ({
+          category,
+          firstTime: time,
+          lastTime: time,
+          hours: 1,
+          allTags: tags,
+          majorTags: tags,
+          history: {},
+          combinedFrom: [],
+          combinedTo: [],
+        })),
+      )
+      .$returningId();
+    for (let run = 0; run < 2; run++) {
+      expect(await mergeThreads(db, category, new Date('2027-01-02T04:00:00+08:00'))).toBe(2);
+      const rows = await db.select().from(eventThreads).where(sql`${eventThreads.category} = ${category}`).orderBy(eventThreads.id);
+      expect(rows.map((r) => r.combinedFrom)).toEqual([[], [a.id], [b.id]]);
+      expect(rows.map((r) => r.combinedTo)).toEqual([[b.id], [c.id], []]);
+      for (const row of rows) expect(row).toMatchObject({ hoursTotal: 49, equalFirstTime: times[0], equalLastTime: times[2] });
+    }
+  });
+
   it('indexes a feed and dedupes scheme/tracking variants by url_key', async () => {
     const first = await runIndex(db, spec, { fetch: async (u: string) => res(u, feed('https')) });
     expect(first.inserted).toBe(4);
