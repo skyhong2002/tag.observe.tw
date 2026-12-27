@@ -60,6 +60,16 @@ export async function processTag(
   tag: string,
   { log = (() => {}) as Log, force = false, qid }: { log?: Log; force?: boolean; qid?: string } = {},
 ) {
+  // reviewed_at has second precision. Reconfirming the same photo can change only the log.
+  // Read its revision first, then check it again under the same person lock the admin uses.
+  const latestDecision = async (conn: Db) => {
+    const [row] = await conn
+      .select({ id: max(tagPeopleLog.id) })
+      .from(tagPeopleLog)
+      .where(eq(tagPeopleLog.tag, tag));
+    return row.id;
+  };
+  const decision = await latestDecision(db);
   const [prior] = await db.select().from(tagPeople).where(eq(tagPeople.tag, tag));
   if (prior?.status === 'nonhuman') return { tag, status: prior.status, skipped: true };
   // An admin's choice and readers' votes (docs/tag-pictures.md) outlive re-runs.
@@ -97,6 +107,7 @@ export async function processTag(
           current.reviewedAt?.getTime() !== prior.reviewedAt?.getTime() ||
           current.checkedAt.getTime() !== prior.checkedAt.getTime() ||
           current.wikidataId !== prior.wikidataId ||
+          (await latestDecision(tx)) !== decision ||
           current.note?.match(PINNED)?.[1] !== prior?.note?.match(PINNED)?.[1])
       )
         return current.status;
