@@ -121,7 +121,10 @@ export async function registerV1Routes(app: FastifyInstance, db: Db) {
     if (!['burst', 'score', 'growth'].includes(order)) return reply.code(400).send({ error: 'bad order' });
     const gate = request.query.gate ?? (order === 'growth' ? 'early' : 'all');
     if (!['all', 'early', 'broad'].includes(gate)) return reply.code(400).send({ error: 'bad gate' });
-    const limit = Math.min(500, Math.max(1, Math.floor(Number(request.query.limit) || 50)));
+    const rawLimit = request.query.limit ?? '50';
+    const limit = Number(rawLimit);
+    if (typeof rawLimit !== 'string' || !/^\d+$/.test(rawLimit) || limit < 1 || limit > 500)
+      return reply.code(400).send({ error: 'bad limit' });
     const at = request.query.at ? new Date(request.query.at) : undefined;
     if (at && Number.isNaN(at.getTime())) return reply.code(400).send({ error: 'bad at' });
     const result = await loadRanking(db, category, { at });
