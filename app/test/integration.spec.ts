@@ -128,7 +128,7 @@ describe.skipIf(!url)('integration (MariaDB)', () => {
     expect(later.combinedFrom).toEqual(expected ? [a.id] : []);
   });
 
-  it('measures a three-thread chain on the first run without adding a direct link across two Taipei days', async () => {
+  it('measures a three-thread chain on the first run without adding a direct link across two Taipei days', async ({ onTestFinished }) => {
     const category = 'test-chain';
     const tags = ['甲市', '停電'];
     const times = ['2026-12-30', '2026-12-31', '2027-01-01'].map((day) => new Date(`${day}T20:00:00+08:00`));
@@ -148,6 +148,10 @@ describe.skipIf(!url)('integration (MariaDB)', () => {
         })),
       )
       .$returningId();
+    // Later analytics fixtures use event IDs without a corresponding thread.
+    onTestFinished(async () => {
+      await db.delete(eventThreads).where(sql`${eventThreads.id} IN (${a.id}, ${b.id}, ${c.id})`);
+    });
     for (let run = 0; run < 2; run++) {
       expect(await mergeThreads(db, category, new Date('2027-01-02T04:00:00+08:00'))).toBe(2);
       const rows = await db.select().from(eventThreads).where(sql`${eventThreads.category} = ${category}`).orderBy(eventThreads.id);
