@@ -295,18 +295,30 @@ export function ArticleList({
   );
 }
 
-export function ArticlePager({ page, cursor, link }: { page: SearchResult; cursor: string | null; link: ListingLink }) {
+export function ArticlePager({
+  page,
+  cursor,
+  link,
+  anchor = '',
+}: {
+  page: SearchResult;
+  cursor: string | null;
+  link: ListingLink;
+  anchor?: string;
+}) {
+  // On a tag page the pager can sit below the charts, far from the replacement list.
+  const pageLink = (next: string | null) => ({ href: link({ cursor: next }) + anchor, scroll: Boolean(anchor) });
   return (
     <div className="flex justify-between text-sm">
       {cursor ? (
-        <Link href={link({ cursor: null })} scroll={false} className={secondaryAction}>
+        <Link {...pageLink(null)} className={secondaryAction}>
           ← 回到最新
         </Link>
       ) : (
         <span />
       )}
       {page.nextCursor && (
-        <Link href={link({ cursor: page.nextCursor })} scroll={false} className={secondaryAction}>
+        <Link {...pageLink(page.nextCursor)} className={secondaryAction}>
           <PendingLabel>更早的文章 →</PendingLabel>
         </Link>
       )}
