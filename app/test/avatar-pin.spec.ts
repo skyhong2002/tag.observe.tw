@@ -7,7 +7,7 @@ import { nearbyTerms, reviewNamesakes } from '../src/avatars/namesake-review.ts'
 import { addPhoto, processTag } from '../src/avatars/run.ts';
 import { namesakeCandidates } from '../src/avatars/wikidata.ts';
 import { createDb, type Db } from '../src/db/client.ts';
-import { articles, articleTags, tagAvatarCandidates, tagPeople, tagPictureVotes } from '../src/db/schema.ts';
+import { articles, articleTags, tagAvatarCandidates, tagPeople, tagPeopleLog, tagPictureVotes } from '../src/db/schema.ts';
 import { applyVotes } from '../src/pictures/votes.ts';
 
 const facts = (occupation: string) => ({ citizenship: ['中華民國'], occupations: [occupation], parties: [], positions: [] });
@@ -183,6 +183,19 @@ describe.skipIf(!url)('pin a namesake person (MariaDB)', () => {
     });
     expect(await processTag(db, tag, { force: true })).toMatchObject({ skipped: true, status: 'chosen' });
     expect((await db.select().from(tagPeople))[0].reviewedAt).toEqual(reviewedAt);
+  });
+
+  it('keeps a confirmation of the same rank within the same database second', async () => {
+    const at = new Date('2026-12-01T12:00:00Z');
+    const email = 'admin@example.com';
+    await db.update(tagPeople).set({ reviewedAt: at, reviewedBy: email }).where(eq(tagPeople.tag, tag));
+    stubs.personById.mockImplementationOnce(async () => {
+      // Reconfirming the same photo changes only the log, not the second-precision person row.
+      await db.insert(tagPeopleLog).values({ tag, action: 'show', fromRank: 1, toRank: 1, email, at });
+      return person('Q124293468', '政治人物', '立委');
+    });
+    expect(await processTag(db, tag, { force: true })).toMatchObject({ skipped: true, status: 'chosen' });
+    expect((await db.select().from(tagPeople))[0]).toMatchObject({ reviewedAt: at, reviewedBy: email });
   });
 
   it('retains the person pin when a new admin portrait is selected', async () => {
