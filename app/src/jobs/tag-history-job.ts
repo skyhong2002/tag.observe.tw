@@ -159,8 +159,10 @@ export async function copyNewKeywords(
   try {
     if (!sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='terms_first'").get()) return null;
     rows = sqlite
-      .prepare('SELECT CAST(label AS BLOB) label_bytes,n,first_at,last_at FROM terms INDEXED BY terms_first WHERE first_at>=? AND n>=?')
-      .all(since, minArticles)
+      .prepare(
+        'SELECT CAST(label AS BLOB) label_bytes,n,first_at,last_at FROM terms INDEXED BY terms_first WHERE first_at BETWEEN ? AND ? AND n>=?',
+      )
+      .all(since, now.toISOString(), minArticles)
       .map((r) => ({
         // Labels are read as bytes: Node's TEXT decoding stops at an embedded NUL.
         tag: Buffer.from(r.label_bytes as Uint8Array).toString('utf8'),

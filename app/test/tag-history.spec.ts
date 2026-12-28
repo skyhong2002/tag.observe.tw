@@ -35,7 +35,7 @@ describe('peakOf and taipeiDay', () => {
 const url = process.env.TEST_DB_URL;
 const IDS = Array.from({ length: 12 }, (_, i) => 991_000 + i);
 const TAG = '歷史測試詞';
-const NEW = ['新詞測試甲', '新詞測試乙', '新詞測試丙', '舊詞測試'];
+const NEW = ['新詞測試甲', '新詞測試乙', '新詞測試丙', '舊詞測試', '未來測試', '先前誤植'];
 
 describe.skipIf(!url)('tag history (MariaDB)', () => {
   let db: Db;
@@ -137,11 +137,15 @@ describe.skipIf(!url)('tag history (MariaDB)', () => {
       put.run('舊詞測試', 'd', 90, '2020-01-01T00:00:00.000Z', '2036-01-09T00:00:00.000Z'); // old
       put.run('甲', 'e', 9, '2036-01-05T00:00:00.000Z', '2036-01-09T00:00:00.000Z'); // one character
       const now = new Date('2036-01-10T00:00:00Z');
+      const future = new Date(now.getTime() + 1000);
+      put.run('未來測試', 'f', 5, future.toISOString(), future.toISOString());
       sqlite.close();
       expect(await copyNewKeywords(db, dir, now)).toBe(2);
       // A recount fills the peak later; the copy never clears it.
       await db.update(tagHistory).set({ peakDay: '2036-01-08', peakCount: 3 }).where(eq(tagHistory.tag, '新詞測試甲'));
       expect(await copyNewKeywords(db, dir, now)).toBe(2);
+      // A previous copy may already have stored a future first article.
+      await db.insert(tagHistory).values({ tag: '先前誤植', firstAt: future, lastAt: future, articleCount: 5, updatedAt: now });
       const recent = await loadNewKeywords(db, { days: 7, minArticles: 3, sort: 'first', dir: 'desc', limit: 10, now });
       expect(recent.total).toBe(1);
       expect(recent.keywords).toEqual([
@@ -160,6 +164,11 @@ describe.skipIf(!url)('tag history (MariaDB)', () => {
       const byPeak = await loadNewKeywords(db, { days: 30, minArticles: 3, sort: 'peak', dir: 'asc', limit: 10, now });
       expect(byPeak.keywords.map((k) => k.tag)).toEqual(['新詞測試甲', '新詞測試丙']);
       expect(await copyNewKeywords(db, join(dir, 'missing'), now)).toBeNull();
+      // The upper bound includes the instant the first article arrives.
+      expect(await copyNewKeywords(db, dir, future)).toBe(3);
+      const next = await loadNewKeywords(db, { days: 7, minArticles: 3, sort: 'first', dir: 'desc', limit: 10, now: future });
+      expect(next.total).toBe(3);
+      expect(next.keywords.map((k) => k.tag)).toContain('未來測試');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
