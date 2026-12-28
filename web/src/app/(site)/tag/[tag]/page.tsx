@@ -174,7 +174,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
           看其他報導 ↓
         </a>
       )}
-      {older && <ArticlePager page={page} cursor={cursor} link={link} />}
+      {older && <ArticlePager page={page} cursor={cursor} link={link} anchor="#reports" />}
       {untagged > 0 && (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           另有 {untagged.toLocaleString()} 篇標題或摘要提到「{tag}」，但沒有這個標籤。
@@ -294,7 +294,7 @@ export default async function TagPage({ params, searchParams }: { params: Promis
         <section id="more-reports" className="scroll-mt-20 space-y-4">
           <h2 className="text-lg font-semibold tracking-tight">其他報導</h2>
           <ArticleList page={{ ...page, articles: rest }} byHour={hours <= 24} empty="" />
-          <ArticlePager page={page} cursor={cursor} link={link} />
+          <ArticlePager page={page} cursor={cursor} link={link} anchor="#reports" />
         </section>
       )}
     </div>
