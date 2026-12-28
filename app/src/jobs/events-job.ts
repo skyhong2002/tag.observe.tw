@@ -212,46 +212,47 @@ export async function mergeThreads(db: Db, category: string, now: Date) {
   const ended = await db
     .select()
     .from(eventThreads)
-    .where(and(eq(eventThreads.category, category), sql`${eventThreads.lastTime} < ${notYet}`, gte(eventThreads.lastTime, expire)));
-  const all = await db
-    .select()
-    .from(eventThreads)
-    .where(and(eq(eventThreads.category, category), gte(eventThreads.firstTime, expire)));
-  let linked = 0;
+    .where(and(eq(eventThreads.category, category), sql`${eventThreads.lastTime} < ${notYet}`, gte(eventThreads.lastTime, expire)))
+    .orderBy(eventThreads.lastTime, eventThreads.id);
+  // Both ends must have finished. Share the same rows and finish linking
+  // before measuring any span, so A -> B sees B -> C on the first run.
+  const later = ended.filter((t) => t.firstTime >= expire).sort((a, b) => +a.firstTime - +b.firstTime || a.id - b.id);
+  const links: [typeof eventThreads.$inferSelect, typeof eventThreads.$inferSelect][] = [];
   for (const a of ended) {
     const cutoff = new Date(taipeiDayStart(a.lastTime) + 2 * 86400e3);
-    for (const b of all) {
-      if (b.id === a.id || b.firstTime <= a.firstTime || b.firstTime >= cutoff || b.lastTime >= notYet) continue;
+    for (const b of later) {
+      if (b.firstTime <= a.firstTime || b.firstTime >= cutoff) continue;
       const hits = b.majorTags.filter((t) => a.majorTags.includes(t)).length;
       if (hits >= 3 || hits === a.majorTags.length) {
-        const from = b.combinedFrom.includes(a.id) ? b.combinedFrom : [...b.combinedFrom, a.id];
-        const to = a.combinedTo.includes(b.id) ? a.combinedTo : [...a.combinedTo, b.id];
-        const ids = new Set([a.id, b.id, ...from, ...to, ...a.combinedFrom, ...b.combinedTo]);
-        const span = await db
-          .select({ f: sql<Date>`MIN(${eventThreads.firstTime})`, l: sql<Date>`MAX(${eventThreads.lastTime})` })
-          .from(eventThreads)
-          .where(
-            sql`${eventThreads.id} IN (${sql.join(
-              [...ids].map((i) => sql`${i}`),
-              sql`, `,
-            )})`,
-          );
-        const f = new Date(span[0].f),
-          l = new Date(span[0].l);
-        const total = Math.ceil((l.getTime() - f.getTime()) / 3600e3) + 1;
-        await db
-          .update(eventThreads)
-          .set({ combinedFrom: from, hoursTotal: total, equalFirstTime: f, equalLastTime: l })
-          .where(eq(eventThreads.id, b.id));
-        await db
-          .update(eventThreads)
-          .set({ combinedTo: to, hoursTotal: total, equalFirstTime: f, equalLastTime: l })
-          .where(eq(eventThreads.id, a.id));
-        a.combinedTo = to;
-        b.combinedFrom = from;
-        linked++;
+        if (!b.combinedFrom.includes(a.id)) b.combinedFrom.push(a.id);
+        if (!a.combinedTo.includes(b.id)) a.combinedTo.push(b.id);
+        links.push([a, b]);
       }
     }
+  }
+  for (const [a, b] of links) {
+    const ids = new Set([a.id, b.id, ...b.combinedFrom, ...a.combinedTo, ...a.combinedFrom, ...b.combinedTo]);
+    const [{ f, l }] = await db
+      .select({
+        f: sql`MIN(${eventThreads.firstTime})`.mapWith(eventThreads.firstTime),
+        l: sql`MAX(${eventThreads.lastTime})`.mapWith(eventThreads.lastTime),
+      })
+      .from(eventThreads)
+      .where(
+        sql`${eventThreads.id} IN (${sql.join(
+          [...ids].map((i) => sql`${i}`),
+          sql`, `,
+        )})`,
+      );
+    const total = Math.ceil((l.getTime() - f.getTime()) / 3600e3) + 1;
+    await db
+      .update(eventThreads)
+      .set({ combinedFrom: b.combinedFrom, hoursTotal: total, equalFirstTime: f, equalLastTime: l })
+      .where(eq(eventThreads.id, b.id));
+    await db
+      .update(eventThreads)
+      .set({ combinedTo: a.combinedTo, hoursTotal: total, equalFirstTime: f, equalLastTime: l })
+      .where(eq(eventThreads.id, a.id));
   }
   await db
     .update(eventThreads)
@@ -267,7 +268,7 @@ export async function mergeThreads(db: Db, category: string, now: Date) {
         gte(eventThreads.lastTime, expire),
       ),
     );
-  return linked;
+  return links.length;
 }
 
 export async function latestEvents(db: Db, category = 'news', limit = 30, at?: Date) {
