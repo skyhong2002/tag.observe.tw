@@ -16,11 +16,11 @@ vi.mock('@/lib/taipei-time', () => import('../src/lib/taipei-time'));
 vi.mock('@/lib/traffic-comparison.mts', () => import('../src/lib/traffic-comparison.mts'));
 
 it.each([
-  ['media overview', createElement(MediaOverviewMethod)],
-  ['single outlet', createElement(MediaMethod)],
-  ['media comparison', createElement(SimilarityMethod, { page: 'graph' })],
-] as const)('explains the scope of monthly visits without requiring hover in %s', (_, notes) => {
-  const text = load(renderToStaticMarkup(notes))('body').text();
+  ['media overview', () => createElement(MediaOverviewMethod)],
+  ['single outlet', () => createElement(MediaMethod)],
+  ['media comparison', () => createElement(SimilarityMethod, { page: 'graph' })],
+] as const)('explains the scope of monthly visits without requiring hover in %s', (_, createNotes) => {
+  const text = load(renderToStaticMarkup(createNotes()))('body').text();
   const scope = text.split('。').find((sentence) => sentence.includes('月造訪') && sentence.includes('Similarweb'));
   expect(scope).toMatch(/整站.*可能包含非新聞流量/);
 });
