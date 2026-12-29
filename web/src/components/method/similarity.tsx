@@ -68,6 +68,7 @@ export function SimilarityMethod({ page, camp = true }: { page?: SimilarityMetho
           <dt className={methodTerm}>媒體比較</dt>
           <dd>
             各媒體同署名跨站、已註明來源、未辨識稿源的篇數，皆依文章去重；同一篇文章若與不同文章形成不同類別配對，可出現在多欄，因此不可直接相加。引用與被引用另計。主要關係對象依直接配對數或引用篇數列出。
+            「台灣月造訪」依 Similarweb 最新一期整站月造訪量與台灣占比估算，可能包含非新聞流量。
           </dd>
           <dt className={methodTerm}>新聞對照</dt>
           <dd>

@@ -212,8 +212,11 @@ export default async function MediaPage({
               )}
               {visits && outlet && (
                 <>
-                  <dt className="text-zinc-600 dark:text-zinc-400">月造訪量</dt>
-                  <dd className="flex items-center justify-between gap-2" title="Similarweb 全網域估算月造訪次數，非 page views">
+                  <dt className="text-zinc-600 dark:text-zinc-400">整站月造訪</dt>
+                  <dd
+                    className="flex items-center justify-between gap-2"
+                    title={`Similarweb 估算 ${outlet.domain ?? '整站'} 的月造訪次數，可能包含非新聞流量，不等於頁面瀏覽量`}
+                  >
                     <span className="tabular-nums">
                       {trafficNumber(visits.traffic)}
                       <span className="ml-1 text-zinc-600 dark:text-zinc-400">{shortMonth(visits.month)}</span>
