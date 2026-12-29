@@ -288,13 +288,22 @@ def publish_restored(path, report_path, report, nas, restic=None):
     report.pop('error', None)
     report['status'] = 'publishing'
     atomic_json(report_path, report)
-    backend, path_in_backend = nas.remote.split(':', 1)
-    share_root = backend + ':' + path_in_backend.split('/')[0]
-    capacity = json.loads(nas.command('about', share_root, '--json', capture_output=True, text=True).stdout)
-    if 'free' not in capacity:
-        raise RuntimeError('NAS share capacity unavailable; local backup preserved')
-    if capacity['free'] < report['bytes'] + 100 * GIB:
-        raise RuntimeError('NAS reserve below 100 GiB; local backup preserved')
+    # Receipts and the restic payload can live on different shares.
+    remotes = [nas.remote]
+    if restic is not None and restic.repository.startswith('rclone:'):
+        remotes.append(restic.repository.removeprefix('rclone:'))
+    checked = set()
+    for remote in remotes:
+        backend, path_in_backend = remote.split(':', 1)
+        share_root = backend + ':' + path_in_backend.split('/')[0]
+        if share_root in checked:
+            continue
+        checked.add(share_root)
+        capacity = json.loads(nas.command('about', share_root, '--json', capture_output=True, text=True).stdout)
+        if 'free' not in capacity:
+            raise RuntimeError('NAS share capacity unavailable; local backup preserved')
+        if capacity['free'] < report['bytes'] + 100 * GIB:
+            raise RuntimeError('NAS reserve below 100 GiB; local backup preserved')
     if restic is None:
         report['object'] = nas.publish(path, 'objects/' + report['sha256'] + '.sql.zst')
     else:
