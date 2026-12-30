@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NewsSource, TrafficSource } from '../../web/src/lib/media-traffic.mts';
+import { type NewsSource, type TrafficSource, taiwanVisitsText } from '../../web/src/lib/media-traffic.mts';
 import {
   buildComparison,
   type ComparisonData,
@@ -571,6 +571,26 @@ describe('Taiwan readers outside /media/traffic/', () => {
     expect(readers.global).toMatchObject({ visits: 50_000, below: true });
     expect(readers.fixed).toMatchObject({ visits: 100_000 });
     expect(readers.fixed.title).toContain('（人工修正）');
+  });
+  it('distinguishes zero from positive Taiwan visit bounds rounded to zero in either column', () => {
+    const estimate = (total: number, below: number) => ({ ...taiwanVisits(total, { below })!, month: '202609', title: '' });
+    const daily = { perDay: 10, title: '' }; // 300 articles in September
+    for (const [total, below, monthly, perArticle, text, perText] of [
+      [0, 0.05, 0, 0, '0', '0'],
+      [8, 0.05, 0, 0, '< 1', '< 1'],
+      [10, 0.05, 1, 0, '< 1', '< 1'],
+      [3000, 0.05, 150, 1, '< 150', '< 1'],
+      [60_000, 0.05, 3000, 10, '< 3,000', '< 10'],
+      [600, 0, 0, 0, '0', '0'],
+    ] as const) {
+      const readers = withPerArticle(estimate(total, below), daily);
+      expect(readers).toMatchObject({ below: true, visits: monthly, perArticle: { visits: perArticle } });
+      expect(taiwanVisitsText(readers, 'monthly')).toBe(text);
+      expect(taiwanVisitsText(readers, 'perArticle')).toBe(perText);
+    }
+    expect(taiwanVisitsText(withPerArticle(estimate(0, 0.05), null), 'perArticle')).toBe('—');
+    expect(taiwanVisitsText(null, 'monthly')).toBe('—');
+    expect(taiwanVisitsText({ ...taiwanVisits(8, { share: 0.05 })!, month: '202609', title: '' }, 'monthly')).toBe('0');
   });
   it('spreads the month over the daily output', () => {
     // September: 10 articles a day → 300 for the month.
