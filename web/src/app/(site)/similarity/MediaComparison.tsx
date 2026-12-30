@@ -92,7 +92,7 @@ export default function MediaComparison({
       reach: readers[node.id],
       // An upper bound (Taiwan outside the top five) does not rank, as on /media/traffic/.
       readers: readers[node.id] && !readers[node.id].below ? readers[node.id].visits : -1,
-      perArticle: (!readers[node.id]?.below && readers[node.id]?.perArticle?.visits) || -1,
+      perArticle: readers[node.id]?.below ? -1 : (readers[node.id]?.perArticle?.visits ?? -1),
       relationships: data.edges
         .filter((edge) => edge.source === node.id || edge.target === node.id)
         .sort(
