@@ -270,11 +270,16 @@ export function withPerArticle(readers: TaiwanReaders, daily: DailyOutput | null
   const title = `${readers.below ? '上限：' : ''}台灣月造訪 ÷ ${shortMonth(readers.month)} 推估 ${articles.toLocaleString('zh-TW')} 篇。${daily.title}。造訪含首頁、非新聞頁與舊文，是相對指數，不是每篇讀者數`;
   return { ...readers, perArticle: { visits: Math.round(readers.visits / articles), title } };
 }
+/** An unlisted share is still a bound at zero. Keep positive bounds at least one display unit (0.1%). */
+export function taiwanBoundText(below: number, style: 'text' | 'symbol' = 'text') {
+  if (below === 0) return '上限 0%';
+  return `${style === 'symbol' ? '<' : '低於'} ${percent(Math.max(below, 0.001))}`;
+}
 /** Hover text for a corrected share: Similarweb's own figure and the reason. */
 export function overrideTitle(tw: TaiwanShare) {
   if (!tw || !('override' in tw) || !tw.override) return undefined;
   const original =
-    tw.similarweb == null ? '無資料' : 'share' in tw.similarweb ? percent(tw.similarweb.share) : `低於 ${percent(tw.similarweb.below)}`;
+    tw.similarweb == null ? '無資料' : 'share' in tw.similarweb ? percent(tw.similarweb.share) : taiwanBoundText(tw.similarweb.below);
   return `人工修正（Similarweb 為 ${original}）：${tw.override.note}・${tw.override.updatedAt.slice(0, 10).replaceAll('-', '/')}`;
 }
 /** Channels with a share, largest first. */

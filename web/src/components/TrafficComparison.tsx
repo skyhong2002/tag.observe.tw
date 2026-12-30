@@ -31,6 +31,7 @@ import {
   shortMonth,
   type TaiwanShareOverride,
   type TrafficPoint,
+  taiwanBoundText,
   taiwanShare,
   taiwanSortValue,
   taiwanVisits,
@@ -284,7 +285,7 @@ export default function TrafficComparison({
                   (tw && 'share' in tw && visitsAtProfile
                     ? `${shortMonth(profile.month)} 台灣估算約 ${Math.round(visitsAtProfile * tw.share).toLocaleString('zh-TW')} 次造訪`
                     : tw && 'below' in tw
-                      ? `台灣不在前五大來源國家，占比低於 ${percent(tw.below)}`
+                      ? `台灣不在前五大來源國家，占比${taiwanBoundText(tw.below)}`
                       : undefined));
               const identity = (
                 <>
@@ -365,7 +366,7 @@ export default function TrafficComparison({
                         人工校訂
                       </span>
                     )}
-                    {tw == null ? '—' : 'share' in tw ? percent(tw.share) : `< ${percent(tw.below)}`}
+                    {tw == null ? '—' : 'share' in tw ? percent(tw.share) : taiwanBoundText(tw.below, 'symbol')}
                     {admin && outlet.media && (
                       <TaiwanShareEditor
                         media={outlet.media}

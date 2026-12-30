@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { primaryAction, secondaryAction } from '@/lib/action-styles';
 import { asRequestError, requestError } from '@/lib/request';
-import { percent, type TaiwanShare, type TaiwanShareOverride } from '@/lib/traffic-comparison.mts';
+import { percent, type TaiwanShare, type TaiwanShareOverride, taiwanBoundText } from '@/lib/traffic-comparison.mts';
 
 // Admins correct an outlet's Taiwan share from the /media/traffic/ table
 // (PUT /auth/admin/media/:media/taiwan-share, app/src/media-traffic/taiwan-share.ts).
@@ -91,7 +91,7 @@ export default function TaiwanShareEditor({
               ? '無資料'
               : 'share' in similarweb
                 ? percent(similarweb.share)
-                : `不在前五大國家，低於 ${percent(similarweb.below)}`}
+                : `不在前五大國家，${taiwanBoundText(similarweb.below)}`}
             。修正值會取代所有月份的 Similarweb 數字，台灣造訪估算也跟著改。
           </p>
           <label className="mt-3 block">

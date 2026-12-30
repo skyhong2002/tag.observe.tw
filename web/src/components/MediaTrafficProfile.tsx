@@ -6,6 +6,7 @@ import {
   overrideTitle,
   percent,
   shortMonth,
+  taiwanBoundText,
   taiwanShare,
 } from '@/lib/traffic-comparison.mts';
 
@@ -91,7 +92,7 @@ export default function MediaTrafficProfile({ outlet }: { outlet: ComparisonOutl
               )}
             </>
           ) : (
-            <>台灣不在前五大來源國家，占比低於 {percent(tw.below)}</>
+            <>台灣不在前五大來源國家，占比{taiwanBoundText(tw.below)}</>
           )}
         </p>
       )}
