@@ -281,7 +281,7 @@ export default function TrafficComparison({
               const taiwanTitle =
                 overrideTitle(tw) ??
                 (profile &&
-                  (tw && 'share' in tw && visitsAtProfile
+                  (tw && 'share' in tw && visitsAtProfile != null
                     ? `${shortMonth(profile.month)} 台灣估算約 ${Math.round(visitsAtProfile * tw.share).toLocaleString('zh-TW')} 次造訪`
                     : tw && 'below' in tw
                       ? `台灣不在前五大來源國家，占比低於 ${percent(tw.below)}`
