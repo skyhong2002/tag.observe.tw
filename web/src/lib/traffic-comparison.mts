@@ -160,11 +160,20 @@ export function taiwanShare(profile: TrafficProfile | undefined, override?: Taiw
 /** Value for sorting: the share; an unknown share outside the top five sorts after
  *  every known one (negative), ordered by its bound. */
 export const taiwanSortValue = (tw: TaiwanShare) => (tw == null ? null : 'share' in tw ? tw.share : tw.below - 1);
+interface TaiwanVisitEstimate {
+  visits: number;
+  /** Taiwan outside the top five: `visits` is only an upper bound and does not rank. */
+  below?: true;
+  /** The bound itself is zero, even before rounding or dividing by articles. */
+  zeroBound?: true;
+}
 /** Estimated Taiwan visits for a month: visits × share. Outside the top five it is
  *  only an upper bound (`below`). */
-export function taiwanVisits(visits: number | null | undefined, tw: TaiwanShare): { visits: number; below?: true } | null {
+export function taiwanVisits(visits: number | null | undefined, tw: TaiwanShare): TaiwanVisitEstimate | null {
   if (visits == null || tw == null) return null;
-  return 'share' in tw ? { visits: Math.round(visits * tw.share) } : { visits: Math.round(visits * tw.below), below: true };
+  if ('share' in tw) return { visits: Math.round(visits * tw.share) };
+  if (visits === 0 || tw.below === 0) return { visits: 0, below: true, zeroBound: true };
+  return { visits: Math.round(visits * tw.below), below: true };
 }
 /** Articles collected over the past 7 days (app/src/v1/media-stats); `full` once collected for a whole week. */
 export interface WeeklyArticles {
@@ -172,10 +181,7 @@ export interface WeeklyArticles {
   full: boolean;
 }
 /** One outlet's estimated Taiwan readers, for tables outside /media/traffic/. */
-export interface TaiwanReaders {
-  visits: number;
-  /** Taiwan outside the top five: `visits` is only an upper bound and does not rank. */
-  below?: true;
+export interface TaiwanReaders extends TaiwanVisitEstimate {
   month: string;
   title: string;
   /** Taiwan visits per article published on the measured host; set by withPerArticle. */

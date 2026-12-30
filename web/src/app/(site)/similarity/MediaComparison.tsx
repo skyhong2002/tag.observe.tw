@@ -9,7 +9,7 @@ import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { edgeCategory, edgeHasArrow, edgeLabel } from '@/lib/graph-edge-style.mts';
 import type { CitationDirection, GraphSelection, RelationshipMode } from '@/lib/graph-evidence.mts';
 import { nodeArticleCounts } from '@/lib/media-graph.mts';
-import { trafficNumber } from '@/lib/media-traffic.mts';
+import { taiwanVisitsText } from '@/lib/media-traffic.mts';
 import type { SimilarityEdge, SimilarityNode } from '@/lib/similarity';
 import { table } from '@/lib/table-styles';
 import type { TaiwanReaders } from '@/lib/traffic-comparison.mts';
@@ -233,13 +233,13 @@ export default function MediaComparison({
                     className={`${table.num} whitespace-nowrap py-2.5 ${row.reach?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
                     title={row.reach?.title}
                   >
-                    {row.reach ? `${row.reach.below ? '< ' : ''}${trafficNumber(row.reach.visits)}` : '—'}
+                    {taiwanVisitsText(row.reach, 'monthly')}
                   </td>
                   <td
                     className={`${table.num} whitespace-nowrap py-2.5 ${row.reach?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
                     title={row.reach?.perArticle?.title ?? row.reach?.perArticleNote}
                   >
-                    {row.reach?.perArticle ? `${row.reach.below ? '< ' : ''}${trafficNumber(row.reach.perArticle.visits)}` : '—'}
+                    {taiwanVisitsText(row.reach, 'perArticle')}
                   </td>
                   <td className={`${table.cell} py-2.5`}>
                     <div className="flex gap-1.5 whitespace-nowrap">

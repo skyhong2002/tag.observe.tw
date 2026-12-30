@@ -1,3 +1,5 @@
+import type { TaiwanReaders } from './traffic-comparison.mts';
+
 export interface TrafficSource {
   row: number;
   name: string;
@@ -130,5 +132,11 @@ export function selectTrafficSources(
 
 export const monthLabel = (month: string) => `${month.slice(0, 4)} 年 ${Number(month.slice(4))} 月`;
 export const trafficNumber = (value: number | null) => (value == null ? '—' : value.toLocaleString('zh-TW', { maximumFractionDigits: 7 }));
+export function taiwanVisitsText(readers: TaiwanReaders | null | undefined, column: 'monthly' | 'perArticle') {
+  const visits = column === 'monthly' ? readers?.visits : readers?.perArticle?.visits;
+  if (visits == null) return '—';
+  if (!readers?.below || readers.zeroBound) return trafficNumber(visits);
+  return `< ${trafficNumber(Math.max(1, visits))}`;
+}
 export const trafficGrowth = (value: number | null) =>
   value == null ? '—' : `${value > 0 ? '+' : ''}${(value * 100).toLocaleString('zh-TW', { maximumFractionDigits: 2 })}%`;

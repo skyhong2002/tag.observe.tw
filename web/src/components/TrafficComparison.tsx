@@ -12,7 +12,7 @@ import TaiwanShareEditor from '@/components/TaiwanShareEditor';
 import TrafficSparkline from '@/components/TrafficSparkline';
 import { taipei } from '@/lib/api';
 import { mediaNames } from '@/lib/media-names.mts';
-import { trafficNumber } from '@/lib/media-traffic.mts';
+import { taiwanVisitsText, trafficNumber } from '@/lib/media-traffic.mts';
 import { useSession } from '@/lib/session';
 import { table } from '@/lib/table-styles';
 import { dayText, taipeiDayLabel } from '@/lib/taipei-time';
@@ -386,13 +386,13 @@ export default function TrafficComparison({
                         : undefined)
                     }
                   >
-                    {readers == null ? '—' : `${readers.below ? '< ' : ''}${trafficNumber(readers.visits)}`}
+                    {taiwanVisitsText(shareOut, 'monthly')}
                   </td>
                   <td
                     className={`${table.num} py-1.5 whitespace-nowrap ${readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
                     title={shared ?? perArticle?.title ?? shareOut?.perArticleNote}
                   >
-                    {perArticle ? `${readers?.below ? '< ' : ''}${trafficNumber(perArticle.visits)}` : '—'}
+                    {taiwanVisitsText(shareOut, 'perArticle')}
                   </td>
                   <td
                     className={`${table.num} py-1.5 whitespace-nowrap`}

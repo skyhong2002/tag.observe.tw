@@ -12,7 +12,7 @@ import SectionTabs from '@/components/SectionTabs';
 import SortIndicator from '@/components/SortIndicator';
 import TableScroller, { RowDetails } from '@/components/TableScroller';
 import { API_ORIGIN, taipei } from '@/lib/api';
-import { trafficNumber } from '@/lib/media-traffic.mts';
+import { taiwanVisitsText } from '@/lib/media-traffic.mts';
 import { PageDataError } from '@/lib/pages';
 import { pageMetadata } from '@/lib/seo.mts';
 import { table } from '@/lib/table-styles';
@@ -465,13 +465,13 @@ export default async function MediaStatsPage({
                     className={`${table.num} whitespace-nowrap ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
                     title={r.readers?.title}
                   >
-                    {r.readers ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.visits)}` : '—'}
+                    {taiwanVisitsText(r.readers, 'monthly')}
                   </td>
                   <td
                     className={`${table.num} whitespace-nowrap sm:hidden 2xl:table-cell ${r.readers?.below ? 'text-zinc-600 dark:text-zinc-400' : ''}`}
                     title={r.readers?.perArticle?.title ?? r.readers?.perArticleNote}
                   >
-                    {r.readers?.perArticle ? `${r.readers.below ? '< ' : ''}${trafficNumber(r.readers.perArticle.visits)}` : '—'}
+                    {taiwanVisitsText(r.readers, 'perArticle')}
                   </td>
                   <td className={`${table.cell} whitespace-nowrap`}>
                     {shownLabels(r).length || r.sourceKind === 'discovery' ? (
