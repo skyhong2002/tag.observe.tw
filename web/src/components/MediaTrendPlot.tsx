@@ -86,8 +86,9 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
     };
   }, [lines, labels, ratio, labelWidth]);
   return (
-    <div className="relative h-full">
-      <div ref={ref} className="h-full w-full" />
+    <div className="relative isolate h-full">
+      {/* The transparent canvas also draws the tooltip, which must cover the end labels. */}
+      <div ref={ref} className="relative z-10 h-full w-full" />
       {lines.map(
         (line, i) =>
           positions[i] != null && (
