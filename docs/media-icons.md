@@ -43,6 +43,24 @@ npx vitest run app/test/media-icons.spec.ts
 
 更換來源後應同時檢查 24px、64px 在白底與深色底的顯示效果；不要只依網址中的尺寸或有無 alpha channel 判斷品質。資料抓取的頁首也可能包含合作方、社群平台、廣告或紀念活動標誌，須先人工確認品牌。
 
+## 媒體品牌色表
+
+媒體趨勢圖依媒體代碼讀取 `web/src/lib/media-colors.json`，每組色碼依序用於淺色、深色背景。折線、圖例、線尾沿用同一組色，相近色以線型區分。這些色碼只供圖表辨識，並非官方品牌規範。依立場分組的圖表另用原有陣營色。
+
+更新圖示或校色後，在專案根目錄執行以下指令。
+
+```sh
+node tools/gen-media-colors.ts
+node tools/review-media-colors.ts
+npx vitest run app/test/media-colors.spec.ts app/test/media-icons.spec.ts web/test/media-trend.spec.ts
+```
+
+開啟 `artifacts/media-colors.html`，按名稱或代碼搜尋。可篩選人工校色、自動取色和中性備援，對照 Logo、兩種底色的線條、色碼及對比值。此檔內嵌縮圖，僅供離線檢查，不提交或部署。
+
+- 自動取色會略過透明和接近灰階的像素，將相近色分組，以像素數和色彩鮮明度選出主色。沒有彩色或查無代碼時使用中性灰。產生器會確認最終線條對白底與深底（`#0a0a0a`）的對比均至少為 3∶1。
+- [Color Thief](https://github.com/lokesh/color-thief) 以 OKLCH 分群，提供另一組候選色供核對。圓點依像素數從多到少排列，點選圓點可讀取色碼。大面積底色有時會蓋過圖案，例如壹蘋新聞網的藍底與紅蘋果。只有離線檢查工具需要 Color Thief。
+- 如需校色，在 `app/data/media-color-overrides.json` 以代碼記錄圖示 `revision`、主色 `color` 和 `reason`。主色會自動調整亮度。若淺色背景需要不同色調，可另填 `light`。圖示版本不符時會中止產生，請重新檢視圖示並更新紀錄或移除該筆，然後重跑上述指令。請一併提交校色紀錄和產出的 JSON。
+
 ## 歷史整理紀錄（非目前清單）
 
 當時共 283 個本地圖示，其中 195 個來源具有原生透明度。含原有 142 個圖示的品質整理，以及新增媒體來源的 141 個圖示。

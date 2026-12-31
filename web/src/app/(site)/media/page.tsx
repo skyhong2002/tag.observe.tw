@@ -284,7 +284,12 @@ export default async function MediaStatsPage({
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight">媒體收錄概況</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">媒體收錄概況</h1>
+        <Link href="/article/query/?days=7#media-trend" className="text-sm text-brand-700 hover:underline dark:text-brand-400">
+          比較各媒體每日收錄量 →
+        </Link>
+      </div>
       <SectionTabs here="/media/" />
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <Tile label="今日文章" value={t.today.toLocaleString()} />

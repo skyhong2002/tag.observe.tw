@@ -1,4 +1,4 @@
-import { EventMethod, EventThreadMethod, MediaCardMethod } from '@/components/MethodNotes';
+import { EventMethod, EventThreadMethod, MediaCardMethod, MediaTrendMethod } from '@/components/MethodNotes';
 import { fetchThreadPart } from '@/lib/event-thread-api';
 
 export const revalidate = 120;
@@ -13,6 +13,7 @@ export default async function EventThreadNotes({ params }: { params: Promise<{ i
   return (
     <>
       <EventThreadMethod majorTags={data?.thread.majorTags} coverage={cov} />
+      <MediaTrendMethod />
       <EventMethod page="thread" />
       <MediaCardMethod />
     </>

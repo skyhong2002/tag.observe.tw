@@ -9,6 +9,7 @@ import {
   MediaCardMethod,
   MediaMethod,
   MediaOverviewMethod,
+  MediaTrendMethod,
   ObserveMethod,
   PictureMethod,
   RankingMethod,
@@ -47,6 +48,14 @@ export function sectionsFor(pathname: string) {
       <>
         <SearchMethod />
         <MediaCardMethod />
+      </>
+    );
+  }
+  if (pathname === '/article/query' || pathname === '/article/query/') {
+    return (
+      <>
+        <MediaTrendMethod />
+        <SourceMethod />
       </>
     );
   }

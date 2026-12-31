@@ -1405,6 +1405,7 @@ curl -s 'https://tag.observe.tw/api/v1/articles/1/content'
 | `limit` | query | integer | 每頁筆數，1–200，預設 `50`，例：`20` |
 | `cursor` | query | string | 上一頁回應的 nextCursor |
 | `facets` | query | "0" \| "1" | 1 表示回傳 facets（整個查詢的總數、各政治傾向與各媒體篇數），例：`1` |
+| `trend` | query | "0" \| "1" | 與 facets=1 合用，回傳各媒體逐時或逐日篇數，例：`1` |
 | `settled` | query | "0" \| "1" | 1 表示略過刊登時間還沒確認的文章（datePending 為 true 的那些），facets 也一併略過，例：`1` |
 
 範例：
@@ -1439,6 +1440,14 @@ curl -s 'https://tag.observe.tw/api/v1/articles?q=%E9%A2%B1%E9%A2%A8&hours=72&li
 | `facets.media` | object[] | 各媒體篇數，多到少 |
 | `facets.media[].media` | string | 媒體代碼，例如 cna、ltn、udn；完整清單見 /api/v1/media |
 | `facets.media[].count` | integer |  |
+| `facets.trend` | object | 只有 trend=1 時出現，涵蓋所有結果，不受分頁影響 |
+| `facets.trend.since` | string (ISO 時間) | 查詢起點（含） |
+| `facets.trend.until` | string (ISO 時間) | 查詢終點（不含） |
+| `facets.trend.unit` | "hour" \| "day" | 72 小時內逐時，較長逐日 |
+| `facets.trend.outlets` | object[] |  |
+| `facets.trend.outlets[].media` | string | 媒體代碼，例如 cna、ltn、udn；完整清單見 /api/v1/media |
+| `facets.trend.outlets[].camp` | "blue" \| "green" \| "other" | 政治傾向分組：blue 藍營傾向、green 綠營傾向、other 其他（依管理員維護的媒體標籤，兩者都有時算藍營） |
+| `facets.trend.outlets[].counts` | integer[] | 台北時間從起點所在的小時或日期開始，依序列出符合篇數，首尾只計查詢範圍內，沒有符合文章補零 |
 | `nextCursor` | string \| null | 下一頁的 cursor；沒有下一頁為 null |
 | `articles` | object[] |  |
 | `articles[].id` | integer |  |

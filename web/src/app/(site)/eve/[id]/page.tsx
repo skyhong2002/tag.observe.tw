@@ -10,6 +10,7 @@ import EventTagCloud from '@/components/EventTagCloud';
 import KeywordFlow, { KeywordFlowLegend } from '@/components/KeywordFlow';
 import LoadFailure from '@/components/LoadFailure';
 import MediaHoverLink from '@/components/MediaHoverLink';
+import MediaTrend from '@/components/MediaTrend';
 import MethodLink from '@/components/MethodLink';
 import Phrases from '@/components/Phrases';
 import FollowButton from '@/components/reader/FollowButton';
@@ -50,6 +51,7 @@ import { fetchThreadPart } from '@/lib/event-thread-api';
 import { isAllowedImage } from '@/lib/images';
 import { threadKeywordFlow } from '@/lib/keyword-flow.mts';
 import { mediaNames } from '@/lib/media-names.mts';
+import { eventTrend } from '@/lib/media-trend.mts';
 import { count } from '@/lib/numbers';
 import type { EventCoverage } from '@/lib/pages';
 import { articleHref } from '@/lib/reading.mts';
@@ -554,6 +556,15 @@ export default async function EventThreadPage({
 
       <section className="space-y-3">
         <SectionTitle id="outlets">各媒體報導量{cov ? `（${cov.outlets} 家 · ${count(cov.articles)} 篇）` : ''}</SectionTitle>
+        {cov && cov.articles > 0 && (
+          <MediaTrend
+            event
+            title="事件報導趨勢"
+            trend={eventTrend(cov)}
+            names={Object.fromEntries(cov.byOutlet.map((o) => [o.media, o.title]))}
+            now={Date.now()}
+          />
+        )}
         {!cov && <LoadFailure title="報導分布暫時無法載入" detail="沒有讀到各媒體的完整報導；事件的走勢、標籤與快照標題仍可參考。" />}
         {cov && cov.articles > 0 && (
           <div className="grid grid-cols-1 gap-x-8 gap-y-3 border-t border-zinc-200 pt-4 text-sm md:grid-cols-2 dark:border-zinc-800">

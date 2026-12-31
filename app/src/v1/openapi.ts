@@ -1703,6 +1703,7 @@ export const ENDPOINTS: Endpoint[] = [
       q('limit', '每頁筆數', intIn(1, MAX_LIMIT, 50), 20),
       q('cursor', '上一頁回應的 nextCursor', str()),
       q('facets', '1 表示回傳 facets（整個查詢的總數、各政治傾向與各媒體篇數）', str('', { enum: ['0', '1'] }), '1'),
+      q('trend', '與 facets=1 合用，回傳各媒體逐時或逐日篇數', str('', { enum: ['0', '1'] }), '1'),
       q('settled', '1 表示略過刊登時間還沒確認的文章（datePending 為 true 的那些），facets 也一併略過', str('', { enum: ['0', '1'] }), '1'),
     ],
     response: obj(
@@ -1726,8 +1727,24 @@ export const ENDPOINTS: Endpoint[] = [
             total: int('整個查詢的篇數'),
             camps: obj({ blue: int(), green: int(), other: int() }, '各政治傾向篇數'),
             media: arr(obj({ media: ref('MediaKey'), count: int() }), '各媒體篇數，多到少'),
+            trend: obj(
+              {
+                since: time('查詢起點（含）'),
+                until: time('查詢終點（不含）'),
+                unit: str('72 小時內逐時，較長逐日', { enum: ['hour', 'day'] }),
+                outlets: arr(
+                  obj({
+                    media: ref('MediaKey'),
+                    camp,
+                    counts: arr(int(), '台北時間從起點所在的小時或日期開始，依序列出符合篇數，首尾只計查詢範圍內，沒有符合文章補零'),
+                  }),
+                ),
+              },
+              '只有 trend=1 時出現，涵蓋所有結果，不受分頁影響',
+            ),
           },
           '只有 facets=1 時出現',
+          ['trend'],
         ),
         nextCursor: nullable(str('下一頁的 cursor；沒有下一頁為 null')),
         articles: arr(

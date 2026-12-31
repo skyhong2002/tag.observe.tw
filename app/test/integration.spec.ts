@@ -35,6 +35,7 @@ import { runRetentionJob } from '../src/jobs/retention-job.ts';
 import { runSimilarityJob } from '../src/jobs/similarity-job.ts';
 import { archiveColdContent, touchArticleContent } from '../src/nearline/content.ts';
 import { loadEvidence } from '../src/similarity/store.ts';
+import { parseArticleQuery, searchArticles } from '../src/v1/articles.ts';
 import { loadThreadCoverage } from '../src/v1/coverage.ts';
 import { feedCoverage } from '../src/v1/event-feed.ts';
 import { cachedIndexView, loadSimilarity, similarityParams } from '../src/v1/similarity.ts';
@@ -92,6 +93,44 @@ describe.skipIf(!url)('integration (MariaDB)', () => {
     <item><title>川普再談關稅與習近平</title><link>${scheme}://www.setn.com/News.aspx?NewsID=3</link><pubDate>${iso(3)}</pubDate><category>川普</category></item>
     <item><title>沒有標籤的川普關稅新聞</title><link>${scheme}://www.setn.com/News.aspx?NewsID=4</link><pubDate>${iso(1)}</pubDate></item>
   </channel></rss>`;
+
+  it('keeps whole-query trend counts across Taipei midnight and pagination', async ({ onTestFinished }) => {
+    const times = ['15:59', '16:00', '16:05'].map((t) => new Date(`2026-01-01T${t}:00Z`));
+    const ids = await db
+      .insert(articles)
+      .values(
+        times.map((publishedAt, i) => ({
+          media: 'udn',
+          title: '測試趨勢',
+          tags: ['測試趨勢'],
+          publishedAt,
+          crawledAt: publishedAt,
+          url: `https://example.org/trend/${i}`,
+        })),
+      )
+      .$returningId();
+    onTestFinished(async () => {
+      await db.delete(articleTags).where(sql`${articleTags.tag} = '測試趨勢'`);
+      await db.delete(articles).where(sql`${articles.title} = '測試趨勢'`);
+    });
+    await db.insert(articleTags).values(ids.map(({ id }, i) => ({ articleId: id, tag: '測試趨勢', publishedAt: times[i] })));
+    const run = async (args: Record<string, string>) => {
+      const query = parseArticleQuery({ since: '2026-01-01', until: '2026-01-05', limit: '1', facets: '1', ...args });
+      if ('error' in query) throw Error(query.error);
+      return searchArticles(db, query);
+    };
+    const first = await run({ tag: '測試趨勢' });
+    expect(first.facets?.trend).toBeUndefined();
+    const next = await run({ tag: '測試趨勢', trend: '1', cursor: first.nextCursor! });
+    expect(next.articles[0].id).toEqual(ids[1].id);
+    expect(next.facets).toMatchObject({
+      ...first.facets,
+      total: 3,
+      trend: { unit: 'day', outlets: [{ media: 'udn', counts: [1, 2, 0, 0] }] },
+    });
+    const hours = await run({ q: '測試趨勢', trend: '1', since: '2026-01-01T15:30:00Z', until: '2026-01-01T17:00:00Z' });
+    expect(hours.facets?.trend).toMatchObject({ unit: 'hour', outlets: [{ media: 'udn', counts: [1, 2] }] });
+  });
 
   it.each([
     ['00:00', '02-01T00:00', true],

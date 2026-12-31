@@ -5,6 +5,7 @@ import { ArticleFacets, ArticleList, ArticlePager, type ListingLink, ListScope }
 import EventId from '@/components/EventId';
 import { filterChipClass, filterRowClass } from '@/components/FilterChips';
 import LoadFailure from '@/components/LoadFailure';
+import MediaTrend from '@/components/MediaTrend';
 import PictureLink from '@/components/PictureLink';
 import RelationLink from '@/components/RelationLink';
 import FollowButton from '@/components/reader/FollowButton';
@@ -265,6 +266,15 @@ export default async function TagPage({ params, searchParams }: { params: Promis
           {side}
         </aside>
       </div>
+      {facets?.trend && (
+        <MediaTrend
+          title={`#${tag} 各媒體報導趨勢`}
+          trend={facets.trend}
+          names={Object.fromEntries(Object.entries(media).map(([key, o]) => [key, o.title ?? key]))}
+          filters={{ tag }}
+          now={Date.now()}
+        />
+      )}
       <section id="report-trend" className="scroll-mt-20 border-t border-zinc-300 pt-4 dark:border-zinc-700">
         <h2 className="mb-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">
           報導趨勢（所有媒體 {series.basis.media.length} 家，{span}）
