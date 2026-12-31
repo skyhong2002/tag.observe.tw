@@ -66,7 +66,7 @@ export default function MediaTrendPlot({ lines, labels, ratio, dark }: { dark: b
             symbol: line.symbol,
             // A percentage between two missing denominators has no line segment.
             showSymbol: ratio || labels.length <= 24 || line.data.includes(null),
-            showAllSymbol: ratio || line.data.includes(null),
+            showAllSymbol: true, // Keep markers independent of the label interval.
             symbolSize: labels.length > 24 ? 4 : 7,
             lineStyle: { width: 2.5, type: line.dash ?? 'solid' },
           })),
