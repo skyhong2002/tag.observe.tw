@@ -19,6 +19,12 @@ describe('media comparisons', () => {
     expect(unknown[0].dash).not.toEqual(unknown[1].dash);
   });
 
+  it('uses the reviewed red apple in both themes and falls back to neutral for missing logos', () => {
+    const keys = ['nextapple', 'vogue', 'toString'];
+    expect(outletStyles(keys, false).map((s) => s.color)).toEqual(['#c53027', '#52525b', '#52525b']);
+    expect(outletStyles(keys, true).map((s) => s.color)).toEqual(['#fb5a50', '#d4d4d8', '#d4d4d8']);
+  });
+
   it('keeps the same strokes across themes even for several blue outlets', () => {
     const keys = ['news_pchome', 'setn', 'ftv'];
     const strokes = (dark: boolean) => outletStyles(keys, dark).map((s) => s.dash);

@@ -1,0 +1,58 @@
+{
+  "biao_news": {
+    "revision": "1598adc74bbd",
+    "color": "#e4007f",
+    "reason": "三道筆刷面積相近，選上方的桃紅色，避免黃線在白底顯得偏褐。"
+  },
+  "cdn_news": {
+    "revision": "59da6e48b5b9",
+    "color": "#b91d21",
+    "reason": "採用右側紅色底板，避開左側橙色漸層。"
+  },
+  "ftnn": {
+    "revision": "1239dce0405d",
+    "color": "#1f2b5b",
+    "reason": "採用橫跨圖示上方的深藍色橫筆。"
+  },
+  "greatnews": {
+    "revision": "900a18d4afad",
+    "color": "#ff0000",
+    "reason": "取「大成報」紅字，避開黃色底條。"
+  },
+  "healthnews": {
+    "revision": "481fb04a584b",
+    "color": "#559b35",
+    "reason": "採用綠色心形主體，避開橙色外框。"
+  },
+  "hsnews": {
+    "revision": "83180661dacf",
+    "color": "#d82021",
+    "reason": "採用左下方紅色字筆，避開右側亮黃區。"
+  },
+  "mohw": {
+    "revision": "09d67921c5ad",
+    "color": "#5bc4e8",
+    "reason": "以圓形標誌的水藍色底為主，避開黃色外圈。"
+  },
+  "nextapple": {
+    "revision": "146185adf983",
+    "color": "#c53027",
+    "reason": "採用紅蘋果的輪廓，避開大面積藍色底板。"
+  },
+  "readr": {
+    "revision": "a74925bc8aae",
+    "color": "#2550af",
+    "reason": "四色圓點大小相近，選左上深藍點，避免黃線在白底顯得偏褐。"
+  },
+  "tristarnews": {
+    "revision": "b69ae2d9674f",
+    "color": "#1d66a5",
+    "reason": "取藍色字母，避開環繞文字的金色弧線。"
+  },
+  "udn": {
+    "revision": "ea04367fe843",
+    "color": "#ffb750",
+    "light": "#dc7200",
+    "reason": "深色背景保留金橙色圓臉，淺色背景用較深的橙色強調輪廓。"
+  }
+}

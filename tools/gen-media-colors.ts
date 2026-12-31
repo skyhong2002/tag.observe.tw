@@ -1,15 +1,28 @@
 // Rebuild with node tools/gen-media-colors.ts after updating the reviewed logos.
 // Store only the swatches so charts don't need to download or sample images at runtime.
+import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import icons from '../app/data/favicon-local.json' with { type: 'json' };
+import overrides from '../app/data/media-color-overrides.json' with { type: 'json' };
+
+function rgb(hex: string) {
+  assert.match(hex, /^#[0-9a-f]{6}$/);
+  return [...Buffer.from(hex.slice(1), 'hex')];
+}
 
 function luminance(rgb: number[]) {
   const [r, g, b] = rgb.map((c) => (c <= 10 ? c / 3294.6 : ((c / 255 + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-async function swatch(id: string) {
+export function contrast(hex: string, background: string) {
+  const a = luminance(rgb(hex));
+  const b = luminance(rgb(background));
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+async function logoColor(id: string) {
   const pixels = await sharp(`web/public/favicons/${id}.png`).ensureAlpha().raw().toBuffer();
   // Group near-identical pixels and prefer colored ink over white/black backgrounds.
   const bins = new Map<number, { weight: number; rgb: number[] }>();
@@ -26,20 +39,39 @@ async function swatch(id: string) {
     bins.set(key, bin);
   }
   const best = [...bins.values()].sort((a, b) => b.weight - a.weight)[0];
-  if (!best) return ['#52525b', '#d4d4d8'];
+  return best?.rgb.map((c) => c / best.weight);
+}
+
+function swatch(source: number[] | undefined) {
+  if (!source) return ['#52525b', '#d4d4d8'];
   // Darken bright marks on white. On dark charts brighten the original hue
   // before adding white, so saturated blues and reds stay recognizable.
-  let light = best.rgb.map((c) => c / best.weight);
+  let light = source;
   let dark = light;
   while (luminance(light) > 0.29) light = light.map((c) => c * 0.98);
-  while (luminance(dark) < 0.28 && Math.max(...dark) < 249) dark = dark.map((c) => c * 1.02);
+  while (luminance(dark) < 0.28 && Math.max(...dark) > 0 && Math.max(...dark) < 249) dark = dark.map((c) => c * 1.02);
   while (luminance(dark) < 0.28) dark = dark.map((c) => c + (255 - c) * 0.02);
   return [light, dark].map((rgb) => '#' + Buffer.from(rgb.map(Math.round)).toString('hex'));
 }
 
-const colors: Record<string, string[]> = {};
-for (const id of Object.keys(icons)) colors[id] = await swatch(id);
-// The pale gold disc dominates the pixels, but its orange accent reads better on white.
-colors.udn[0] = '#dc7200';
-const rows = Object.entries(colors).map(([id, [light, dark]]) => `  "${id}": ["${light}", "${dark}"]`);
-await writeFile('web/src/lib/media-colors.json', `{\n${rows.join(',\n')}\n}\n`);
+export async function mediaColors() {
+  const colors: Record<string, string[]> = {};
+  for (const id of Object.keys(icons)) colors[id] = swatch(await logoColor(id));
+  for (const [id, choice] of Object.entries(overrides)) {
+    assert(Object.hasOwn(icons, id) && icons[id as keyof typeof icons].revision === choice.revision, `Review the new logo for ${id}`);
+    assert(choice.reason.trim(), `Missing color rationale for ${id}`);
+    const pair = swatch(rgb(choice.color));
+    if ('light' in choice) pair[0] = choice.light;
+    colors[id] = pair;
+  }
+  for (const [id, [light, dark]] of Object.entries(colors)) {
+    assert(contrast(light, '#ffffff') >= 3, `Low contrast on white for ${id}`);
+    assert(contrast(dark, '#0a0a0a') >= 3, `Low contrast on dark for ${id}`);
+  }
+  return colors;
+}
+
+if (import.meta.main) {
+  const rows = Object.entries(await mediaColors()).map(([id, [light, dark]]) => `  "${id}": ["${light}", "${dark}"]`);
+  await writeFile('web/src/lib/media-colors.json', `{\n${rows.join(',\n')}\n}\n`);
+}
