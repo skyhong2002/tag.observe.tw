@@ -1,4 +1,4 @@
-import { GroupMethod, MediaCardMethod, PictureMethod, RankingMethod, TagMethod } from '@/components/MethodNotes';
+import { GroupMethod, MediaCardMethod, MediaTrendMethod, PictureMethod, RankingMethod, TagMethod } from '@/components/MethodNotes';
 import { RankingBasisText } from '@/components/RankingBasisNote';
 import { methodHeading } from '@/components/SiteFooter';
 import { fetchMedia, fetchTagSeries } from '@/lib/api';
@@ -23,10 +23,11 @@ export default async function TagNotes({
       <TagMethod basisCount={series?.basis.media.length} />
       {series && media && (
         <>
-          <h3 className={methodHeading}>本頁圖表：固定基準 {series.basis.media.length} 家媒體</h3>
+          <h3 className={methodHeading}>關鍵字分數圖：固定基準 {series.basis.media.length} 家媒體</h3>
           <RankingBasisText basis={series.basis} media={media} chart />
         </>
       )}
+      <MediaTrendMethod />
       <RankingMethod />
       <GroupMethod />
       <PictureMethod />

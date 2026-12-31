@@ -119,25 +119,26 @@ function Comparison({ title, names, event = false, unfiltered, view, filters, no
             first + length,
           )
         : all;
-    return { ...row, id: group + ':' + row.key, symbol: symbols[i], data: values(metric, row.counts, base, first, size, calc) };
+    return {
+      ...row,
+      media: group === 'media' ? row.key : undefined,
+      id: group + ':' + row.key,
+      symbol: symbols[i],
+      data: values(metric, row.counts, base, first, size, calc),
+    };
   });
   const visible = lines.filter((l) => !hidden.includes(l.id));
   const shown = visible.length ? visible : lines;
   const span = hourly ? '小時' : '天';
   const windows = (hourly ? [3, 6, 12, 24] : [3, 7, 14, 30]).filter((n) => !event || n * step <= end - view.period.start);
-  const description = {
-    count: size === 1 ? '各時段收錄的報導篇數' : `含當期的 ${size} ${span}移動${calc === 'average' ? '平均' : '加總'}`,
-    cumulative: '從圖表起點累計的報導篇數',
-    share: '占全部符合條件報導的比例，隱藏媒體不影響分母',
-    within: '符合條件的篇數 ÷ 該媒體或群組同期全部收錄篇數',
-  }[metric];
+  const metricName = { count: '篇數', cumulative: '累計篇數', share: '報導份額', within: '媒體內占比' }[metric];
+  const windowLabel = size === 1 ? '' : `，${size} ${span}移動${ratio || calc === 'sum' ? '加總' : '平均'}`;
   return (
     <section id="media-trend" className="min-w-0 scroll-mt-20 space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         <span className={muted}>
-          {taipeiTime(times[0], true).slice(0, hourly ? 16 : 10)} – {stamp(times[times.length - 1])} · 台北時間 · 僅列完整
-          {hourly ? '小時' : '日'}
+          {taipeiTime(times[0], true).slice(0, hourly ? 16 : 10)} – {stamp(times[times.length - 1])} · 台北時間
         </span>
       </div>
       <div className="flex flex-wrap justify-between gap-2">
@@ -264,46 +265,41 @@ function Comparison({ title, names, event = false, unfiltered, view, filters, no
                 );
               })}
             </ul>
-            <DeferredChart className="h-64" label={title + '，' + description}>
+            <DeferredChart className="h-64" label={title + '，' + metricName + windowLabel}>
               <Plot lines={shown} labels={times.map(stamp)} ratio={ratio} />
             </DeferredChart>
-            <p className={muted}>
-              {ratio && size > 1 && `最近 ${size} ${span}合計，`}
-              {description}。{event && first < size - 1 && '事件起始資料不足時留空。'}
-              {ratio && '分母為零時留空。'}
-              {event ? '依事件所列報導去重統計，每日最多取 400 筆。' : '收錄可能不完整，零篇表示本站未收錄符合的報導。'}
-            </p>
           </div>
-
-          <details className="text-sm">
-            <summary className="w-fit cursor-pointer py-1">{hourly ? '逐時' : '每日'}數據</summary>
-            <div className="max-h-72 overflow-auto">
-              <table className="w-full whitespace-nowrap text-right tabular-nums">
-                <thead className="sticky top-0 bg-zinc-100 dark:bg-zinc-900">
-                  <tr>
-                    <th className="p-2 text-left">時間</th>
-                    {shown.map((l) => (
-                      <th key={l.key} className="p-2">
-                        {l.name}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {times.map((t, i) => (
-                    <tr key={t}>
-                      <th className="p-2 text-left font-normal">{stamp(t)}</th>
+          {!hourly && (
+            <details className="text-sm">
+              <summary className="w-fit cursor-pointer py-1">每日數據</summary>
+              <div className="max-h-72 overflow-auto">
+                <table className="w-full whitespace-nowrap text-right tabular-nums">
+                  <thead className="sticky top-0 bg-zinc-100 dark:bg-zinc-900">
+                    <tr>
+                      <th className="p-2 text-left">時間</th>
                       {shown.map((l) => (
-                        <td key={l.key} className="p-2">
-                          {formatTrend(l.data[i], ratio)}
-                        </td>
+                        <th key={l.key} className="p-2">
+                          {l.name}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
+                  </thead>
+                  <tbody>
+                    {times.map((t, i) => (
+                      <tr key={t}>
+                        <th className="p-2 text-left font-normal">{stamp(t)}</th>
+                        {shown.map((l) => (
+                          <td key={l.key} className="p-2">
+                            {formatTrend(l.data[i], ratio)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          )}
         </>
       )}
     </section>

@@ -10,6 +10,7 @@ import {
   MediaMethod,
   MediaOverviewMethod,
   MediaSourcesMethod,
+  MediaTrendMethod,
   ObserveMethod,
   PictureMethod,
   RankingMethod,
@@ -56,6 +57,7 @@ const GROUPS: Array<{ id: string; title: string; pages?: Array<[string, string]>
       <>
         <RankingMethod />
         <TagMethod camp={false} />
+        <MediaTrendMethod />
       </>
     ),
   },

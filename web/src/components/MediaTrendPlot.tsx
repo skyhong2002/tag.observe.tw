@@ -2,16 +2,19 @@
 import { LineChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
-import { LabelLayout } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { spreadLabels } from '@/lib/chart-labels.mts';
 import { formatTrend } from '@/lib/media-trend.mts';
+import MediaIcon from './MediaIcon';
 
-echarts.use([LineChart, GridComponent, TooltipComponent, LabelLayout, CanvasRenderer]);
+echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
-type Line = { symbol: string; name: string; color: string; data: (number | null)[] };
+type Line = { media?: string; symbol: string; name: string; color: string; data: (number | null)[] };
 export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]; labels: string[]; ratio: boolean }) {
+  const labelWidth = lines[0]?.media ? 168 : 72;
   const ref = useRef<HTMLDivElement>(null);
+  const [positions, setPositions] = useState<(number | null)[]>([]);
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -31,7 +34,7 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
             renderMode: 'richText',
             valueFormatter: (n: number | null) => formatTrend(n, ratio) + (ratio || n == null ? '' : ' 篇'),
           },
-          grid: { top: 20, bottom: 48, left: 50, right: wide ? 130 : 22 },
+          grid: { top: 20, bottom: 48, left: 50, right: wide ? labelWidth + 8 : 22 },
           xAxis: {
             type: 'category',
             data: labels,
@@ -59,19 +62,17 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
             showAllSymbol: ratio || line.data.includes(null),
             symbolSize: labels.length > 24 ? 4 : 7,
             lineStyle: { width: 2.5 },
-            endLabel: {
-              show: wide && line.data.at(-1) != null,
-              formatter: '{a}',
-              width: 116,
-              overflow: 'truncate',
-              color: text,
-              lineHeight: 18,
-            },
-            labelLayout: { moveOverlap: 'shiftY' },
           })),
         },
         true,
       );
+      // Keep the outlet marks in the DOM so they use the site's theme and fallback.
+      const ends = lines.map((line) => {
+        const last = line.data.at(-1);
+        return wide && last != null ? chart.convertToPixel({ yAxisIndex: 0 }, last) : null;
+      });
+      const shift = spreadLabels(ends, 22, node.clientHeight - 48);
+      setPositions(ends.map((y, i) => (y == null ? null : y + shift[i])));
     };
     const resize = new ResizeObserver(draw);
     resize.observe(node);
@@ -83,6 +84,24 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
       theme.disconnect();
       chart.dispose();
     };
-  }, [lines, labels, ratio]);
-  return <div ref={ref} className="h-64 w-full" />;
+  }, [lines, labels, ratio, labelWidth]);
+  return (
+    <div className="relative h-full">
+      <div ref={ref} className="h-full w-full" />
+      {lines.map(
+        (line, i) =>
+          positions[i] != null && (
+            <div
+              key={line.media ?? line.name}
+              className="pointer-events-none absolute right-0 flex -translate-y-1/2 items-center gap-1.5 text-xs text-zinc-700 dark:text-zinc-300"
+              style={{ top: positions[i], width: labelWidth }}
+            >
+              <span className="h-0.5 w-3 shrink-0 rounded-full" style={{ backgroundColor: line.color }} />
+              {line.media && <MediaIcon media={line.media} title={line.name} size={16} />}
+              <span className="truncate">{line.name}</span>
+            </div>
+          ),
+      )}
+    </div>
+  );
 }

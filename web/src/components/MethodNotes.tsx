@@ -21,6 +21,22 @@ export { methodHeading } from './method/styles';
 export { TopicMethod } from './method/topics';
 export { WritingMethod } from './method/writing';
 
+export function MediaTrendMethod() {
+  return (
+    <>
+      <h3 className={methodHeading}>各媒體報導趨勢</h3>
+      <p>
+        依刊登時間統計，只列台北時間已結束的小時或整天。零篇表示本站未收錄符合條件的報導，實際刊登量可能更高。移動平均與加總都包含當期，例如
+        14 時的 6 小時加總涵蓋 9 時至 14 時。事件起始資料不足一個窗口時留空。累計篇數從圖表起點算起。
+      </p>
+      <p>
+        「報導份額」以同期所有符合條件的報導為分母，隱藏折線不影響計算。「媒體內占比」以該媒體或群組同期全部收錄篇數為分母。
+        選擇移動窗口時，先加總窗口內的篇數再計算比例。分母為零時留空。
+      </p>
+    </>
+  );
+}
+
 export function SourceMethod() {
   return (
     <>

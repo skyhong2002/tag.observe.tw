@@ -9,6 +9,23 @@ vi.mock('@/lib/media-trend.mts', () => import('../src/lib/media-trend.mts'));
 vi.mock('@/lib/taipei-time', () => import('../src/lib/taipei-time'));
 
 describe('media comparisons', () => {
+  it.each(['hour', 'day'] as const)('keeps only the daily table and leaves methodology outside the %s chart', (unit) => {
+    const until = '2026-12-31T16:00:00Z';
+    const counts = Array(unit === 'hour' ? 24 : 1).fill(1);
+    const html = renderToStaticMarkup(
+      createElement(MediaTrend, {
+        title: '查詢',
+        trend: { since: '2026-12-30T16:00:00Z', until, unit, outlets: [{ media: 'a', camp: 'blue', counts }] },
+        names: { a: '甲報' },
+        now: Date.parse(until),
+      }),
+    );
+    expect(html).toContain('甲報');
+    expect(html).not.toContain('逐時數據');
+    expect(html.includes('每日數據')).toBe(unit === 'day');
+    expect(html).not.toContain('收錄可能不完整');
+  });
+
   it('keeps the chart period control when the initial search is empty', () => {
     const until = '2026-12-31T16:00:00Z';
     const html = renderToStaticMarkup(
