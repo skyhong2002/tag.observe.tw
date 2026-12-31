@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArticleList } from '@/components/ArticleResults';
 import FormSuggestInput from '@/components/FormSuggestInput';
 import LoadFailure from '@/components/LoadFailure';
+import MediaTrend from '@/components/MediaTrend';
 import { FormOutletPicker } from '@/components/OutletPicker';
 import SectionTabs from '@/components/SectionTabs';
 import { primaryAction, quietAction } from '@/lib/action-styles';
@@ -53,7 +54,7 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
   if (source) filters.source = source.media;
   const result = await (error || sourceError
     ? null
-    : queryArticles({ ...filters, limit: '30', facets: '1', ...(cursor ? { cursor } : {}) }));
+    : queryArticles({ ...filters, limit: '30', facets: '1', trend: '1', ...(cursor ? { cursor } : {}) }));
   const href = (nextCursor?: string) =>
     `/article/query/?${new URLSearchParams(Object.entries({ ...sp, cursor: nextCursor }).filter((entry): entry is [string, string] => !!entry[1]))}`;
   return (
@@ -200,6 +201,15 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
           <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
             符合 {result.facets?.total.toLocaleString('zh-TW') ?? '—'} 篇文章 · 依刊登時間排序
           </p>
+          {result.facets?.trend && (
+            <MediaTrend
+              title={filters.tag ? `#${filters.tag} 查詢結果的媒體趨勢` : '查詢結果的媒體趨勢'}
+              unfiltered={!(filters.q || filters.credit || filters.source || filters.tag || filters.section || filters.media)}
+              trend={result.facets.trend}
+              names={Object.fromEntries(result.facets.trend.outlets.map((o) => [o.media, media[o.media]?.title ?? o.media]))}
+              now={Date.now()}
+            />
+          )}
           <ArticleList page={result} empty="沒有符合這組條件的文章。" />
           <nav aria-label="查詢結果分頁" className="flex justify-between text-sm">
             {cursor ? (

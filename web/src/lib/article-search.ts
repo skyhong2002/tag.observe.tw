@@ -44,6 +44,7 @@ export interface Hit {
   tags: string[];
 }
 export interface Facets {
+  trend?: import('./media-trend.mts').Trend;
   total: number;
   camps: Record<Camp, number>;
   media: Array<{ media: string; count: number }>;
@@ -103,15 +104,16 @@ export async function fetchArticleListing({
   settled?: boolean;
 }): Promise<{ page: SearchResult | null; facets: Facets | undefined }> {
   const base = { ...(q ? { q } : {}), ...(tag ? { tag } : {}), ...(settled ? { settled: '1' } : {}), hours: String(hours) };
+  const facetsParams: Record<string, string> = tag ? { facets: '1', trend: '1' } : { facets: '1' };
   const [page, overall] = await Promise.all([
     searchArticles({
       ...base,
       limit: String(PAGE),
       ...(camp ? { camp } : {}),
       ...(cursor ? { cursor } : {}),
-      ...(camp ? {} : { facets: '1' }),
+      ...(camp ? {} : facetsParams),
     }),
-    camp ? searchArticles({ ...base, limit: '1', facets: '1' }) : Promise.resolve(null),
+    camp ? searchArticles({ ...base, limit: '1', ...facetsParams }) : Promise.resolve(null),
   ]);
   return { page, facets: (camp ? overall : page)?.facets };
 }

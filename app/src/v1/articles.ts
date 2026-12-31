@@ -26,6 +26,7 @@ export interface ArticleQuery {
   tag: string | null;
   camp: Camp | null;
   facets: boolean;
+  trend: boolean;
   /** Skip articles whose publish time is still only when we first saw them. */
   settled: boolean;
   since: Date;
@@ -48,6 +49,7 @@ type Raw = Partial<
     | 'hours'
     | 'limit'
     | 'cursor'
+    | 'trend'
     | 'facets'
     | 'settled',
     string
@@ -92,6 +94,7 @@ export function parseArticleQuery(raw: Raw, now = new Date()): ArticleQuery | { 
   const camp = raw.camp || null;
   if (camp && camp !== 'blue' && camp !== 'green' && camp !== 'other') return { error: 'unknown camp' };
   const facets = raw.facets === '1' || raw.facets === 'true';
+  const trend = raw.trend === '1';
   const settled = raw.settled === '1' || raw.settled === 'true';
   const untilArg = parseTime(raw.until);
   if (untilArg === null) return { error: 'bad until' };
@@ -106,7 +109,23 @@ export function parseArticleQuery(raw: Raw, now = new Date()): ArticleQuery | { 
   const limit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(Number(raw.limit)) || 50));
   const cursor = raw.cursor ? decodeCursor(raw.cursor) : null;
   if (raw.cursor && !cursor) return { error: 'bad cursor' };
-  return { q, credit, source, section, media, category, tag, camp: camp as Camp | null, facets, settled, since, until, limit, cursor };
+  return {
+    q,
+    credit,
+    source,
+    section,
+    media,
+    category,
+    tag,
+    camp: camp as Camp | null,
+    facets,
+    trend,
+    settled,
+    since,
+    until,
+    limit,
+    cursor,
+  };
 }
 
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -200,35 +219,63 @@ export async function searchArticles(db: Db, query: ArticleQuery) {
           .limit(query.limit + 1);
   const page = rows.slice(0, query.limit);
   // Totals for the whole match (not just this page), per outlet and camp.
-  let facets: { total: number; camps: Record<Camp, number>; media: Array<{ media: string; count: number }> } | undefined;
+  type Outlet = { media: string; camp: Camp; counts: number[] };
+  type Trend = { since: string; until: string; unit: 'hour' | 'day'; outlets: Outlet[] };
+  let facets: { total: number; camps: Record<Camp, number>; media: Array<{ media: string; count: number }>; trend?: Trend } | undefined;
   if (query.facets) {
+    // Split the existing full-match aggregation in the same pass. published_at
+    // is UTC DATETIME; align days to Taipei midnight without session time zones.
+    const hourly = query.until.getTime() - query.since.getTime() <= 72 * HOUR;
+    const step = hourly ? HOUR : 24 * HOUR;
+    const start = Math.floor((query.since.getTime() + 8 * HOUR) / step) * step - 8 * HOUR;
+    const length = Math.ceil((query.until.getTime() - start) / step);
+    const anchor = new Date(start).toISOString().slice(0, 19).replace('T', ' ');
+    const slot = query.trend ? sql<number>`TIMESTAMPDIFF(HOUR, ${anchor}, ${articles.publishedAt}) DIV ${step / HOUR}` : sql<number>`0`;
+    const fields = { media: articles.media, count: sql<number>`COUNT(*)`, slot };
+    const group = query.trend ? [articles.media, slot] : [articles.media];
     const counts = empty
       ? []
       : query.tag
         ? await db
-            .select({ media: articles.media, count: sql<number>`COUNT(*)` })
+            .select(fields)
             .from(articleTags)
             .innerJoin(articles, eq(articles.id, articleTags.articleId))
             .where(and(eq(articleTags.tag, query.tag), ...conds))
-            .groupBy(articles.media)
+            .groupBy(...group)
         : await db
-            .select({ media: articles.media, count: sql<number>`COUNT(*)` })
+            .select(fields)
             .from(articles)
             .where(and(...conds))
-            .groupBy(articles.media);
+            .groupBy(...group);
     const camps: Record<Camp, number> = { blue: 0, green: 0, other: 0 };
+    const outlets = new Map<string, Outlet>();
+    const totals = new Map<string, number>();
     let total = 0;
     for (const c of counts) {
-      camps[campOf(c.media)] += Number(c.count);
-      total += Number(c.count);
+      const n = Number(c.count);
+      const camp = campOf(c.media);
+      camps[camp] += n;
+      total += n;
+      totals.set(c.media, (totals.get(c.media) ?? 0) + n);
+      if (query.trend) {
+        const outlet = outlets.get(c.media) ?? { media: c.media, camp, counts: Array(length).fill(0) };
+        outlet.counts[c.slot] = n;
+        outlets.set(c.media, outlet);
+      }
     }
     facets = {
       total,
       camps,
-      media: counts
-        .map((c) => ({ media: c.media, count: Number(c.count) }))
-        .sort((a, b) => b.count - a.count || a.media.localeCompare(b.media)),
+      media: Array.from(totals, ([media, count]) => ({ media, count })).sort((a, b) => b.count - a.count || a.media.localeCompare(b.media)),
     };
+    if (query.trend) {
+      facets.trend = {
+        since: query.since.toISOString(),
+        until: query.until.toISOString(),
+        unit: hourly ? 'hour' : 'day',
+        outlets: [...outlets.values()],
+      };
+    }
   }
   const last = page.at(-1);
   return {
