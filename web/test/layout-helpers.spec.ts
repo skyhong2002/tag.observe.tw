@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { eachInTurn } from '../src/lib/batch.mts';
-import { spreadLabels } from '../src/lib/chart-labels.mts';
+import { spreadLabels, trendTicks } from '../src/lib/chart-labels.mts';
 import { edgeCrossings, routeEdge } from '../src/lib/graph-edge-route.mts';
 import { matchRanges, partRanges, phraseChunks } from '../src/lib/phrases.mts';
 
@@ -48,6 +48,16 @@ it('keeps the names beside a chart apart and on the panel', () => {
   for (let i = 1; i < heights.length; i++) expect(heights[i] - heights[i - 1]).toBeGreaterThanOrEqual(16);
   expect(Math.max(...heights)).toBeLessThanOrEqual(120);
   expect(spreadLabels([10, null, 60], 16, 120)).toEqual([0, 0, 0]);
+});
+
+it('spaces trend labels by plot width while keeping the first and last time', () => {
+  expect([...trendTicks(31, 840, false)]).toEqual([0, 5, 10, 15, 20, 25, 30]);
+  expect([...trendTicks(31, 240, false)]).toEqual([0, 10, 20, 30]);
+  expect([...trendTicks(72, 840, true)]).toEqual([0, 12, 24, 36, 48, 60, 71]);
+  expect([...trendTicks(72, 240, true)]).toEqual([0, 24, 48, 71]);
+  expect([...trendTicks(7, 840, false)]).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  expect([...trendTicks(1, 240, false)]).toEqual([0]);
+  expect([...trendTicks(0, 240, false)]).toEqual([]);
 });
 
 it('leads a connection round an outlet that stands in its way', () => {

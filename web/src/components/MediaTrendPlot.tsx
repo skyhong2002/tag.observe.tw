@@ -4,7 +4,7 @@ import { GridComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useRef, useState } from 'react';
-import { spreadLabels } from '@/lib/chart-labels.mts';
+import { spreadLabels, trendTicks } from '@/lib/chart-labels.mts';
 import { formatTrend } from '@/lib/media-trend.mts';
 import MediaIcon from './MediaIcon';
 import TrendStroke from './TrendStroke';
@@ -24,6 +24,8 @@ export default function MediaTrendPlot({ lines, labels, ratio, dark }: { dark: b
       chart.resize();
       const text = dark ? '#d4d4d8' : '#52525b';
       const wide = node.clientWidth > 540;
+      const grid = { top: 20, bottom: 48, left: 50, right: wide ? labelWidth + 8 : 22 };
+      const ticks = trendTicks(labels.length, node.clientWidth - grid.left - grid.right, labels[0]?.includes(':'));
       chart.setOption(
         {
           animation: false,
@@ -34,13 +36,18 @@ export default function MediaTrendPlot({ lines, labels, ratio, dark }: { dark: b
             renderMode: 'richText',
             valueFormatter: (n: number | null) => formatTrend(n, ratio) + (ratio || n == null ? '' : ' 篇'),
           },
-          grid: { top: 20, bottom: 48, left: 50, right: wide ? labelWidth + 8 : 22 },
+          grid,
           xAxis: {
             type: 'category',
             data: labels,
             boundaryGap: false,
             axisTick: { show: false },
-            axisLabel: { color: text, hideOverlap: true, formatter: (s: string) => s.replace(' ', '\n') },
+            axisLabel: {
+              color: text,
+              interval: (index: number) => ticks.has(index),
+              hideOverlap: true,
+              formatter: (s: string) => s.replace(' ', '\n'),
+            },
           },
           yAxis: {
             type: 'value',
@@ -71,7 +78,7 @@ export default function MediaTrendPlot({ lines, labels, ratio, dark }: { dark: b
         const last = line.data.at(-1);
         return wide && last != null ? chart.convertToPixel({ yAxisIndex: 0 }, last) : null;
       });
-      const shift = spreadLabels(ends, 22, node.clientHeight - 48);
+      const shift = spreadLabels(ends, 22, node.clientHeight - grid.bottom);
       setPositions(ends.map((y, i) => (y == null ? null : y + shift[i])));
     };
     const resize = new ResizeObserver(draw);
