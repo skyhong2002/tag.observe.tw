@@ -52,8 +52,10 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
             data: line.data,
             color: line.color,
             symbol: ['circle', 'rect', 'triangle', 'diamond', 'roundRect'][i],
-            showSymbol: labels.length <= 24,
-            symbolSize: 7,
+            // A percentage between two missing denominators has no line segment.
+            showSymbol: ratio || labels.length <= 24,
+            showAllSymbol: ratio,
+            symbolSize: labels.length > 24 ? 4 : 7,
             lineStyle: { width: 2.5 },
             endLabel: {
               show: wide && line.data.at(-1) != null,
