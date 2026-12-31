@@ -9,6 +9,7 @@ import {
   type Metric,
   type Outlet,
   type Period,
+  rankedOutlets,
   readTrend,
   sum,
   type Trend,
@@ -42,7 +43,7 @@ type Props = {
 
 export default function MediaTrend(props: Props) {
   const view = comparison(props.trend, props.now);
-  if (!view.outlets.length || view.times.length < 2) return null;
+  if (!view.times.length || (props.event && !view.outlets.length)) return null;
   return <Comparison key={JSON.stringify([props.title, props.filters, view.period])} {...props} view={view} />;
 }
 
@@ -94,7 +95,7 @@ function Comparison({ title, names, event = false, unfiltered, view, filters, no
   const error = data === null || (metric === 'within' && baseline.rows === null);
   const ready = data && (metric !== 'within' || baseline.rows);
   const volume = (o: { counts: number[] }) => sum(o.counts.slice(first));
-  const outlets = (data ?? []).filter((o) => volume(o) > 0).sort((a, b) => volume(b) - volume(a) || a.media.localeCompare(b.media));
+  const outlets = rankedOutlets(data ?? [], first);
   const available = picked?.filter((key) => outlets.some((o) => o.media === key));
   const chosen = available?.length ? available : outlets.slice(0, 4).map((o) => o.media);
   const all = totals(data ?? [], first + length);

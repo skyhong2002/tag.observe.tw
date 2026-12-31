@@ -1,7 +1,41 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { comparison, DAY, dailyPeriod, eventTrend, readTrend, totals, values } from '../src/lib/media-trend.mts';
+import MediaTrend from '../src/components/MediaTrend';
+import { comparison, DAY, dailyPeriod, eventTrend, rankedOutlets, readTrend, totals, values } from '../src/lib/media-trend.mts';
+
+vi.mock('@/components/SectionTabs', () => ({ tabClass: () => '', tabRowClass: '' }));
+vi.mock('@/lib/media-trend.mts', () => import('../src/lib/media-trend.mts'));
+vi.mock('@/lib/taipei-time', () => import('../src/lib/taipei-time'));
 
 describe('media comparisons', () => {
+  it('keeps the chart period control when the initial search is empty', () => {
+    const until = '2026-12-31T16:00:00Z';
+    const html = renderToStaticMarkup(
+      createElement(MediaTrend, {
+        title: '查詢',
+        trend: { since: '2026-12-30T16:00:00Z', until, unit: 'hour', outlets: [] },
+        filters: { tag: '跨年' },
+        names: {},
+        now: Date.parse(until),
+      }),
+    );
+    expect(html).toContain('圖表期間');
+    expect(html).toContain('這段期間沒有收錄符合的報導');
+  });
+
+  it('keeps outlets that contributed only during lookback, after those with visible volume', () => {
+    const outlets = rankedOutlets(
+      [
+        { media: 'a', camp: 'blue', counts: [3, 1, 0] },
+        { media: 'b', camp: 'other', counts: [0, 0, 1] },
+      ],
+      2,
+    );
+    expect(outlets.map((o) => o.media)).toEqual(['b', 'a']);
+    expect(values('count', outlets[1].counts, [], 2, 3, 'sum')).toEqual([4]);
+    expect(values('share', outlets[1].counts, totals(outlets, 3), 2, 3)).toEqual([80]);
+  });
   it('keeps only complete Taipei days and ranks by visible counts', () => {
     const view = comparison(
       {

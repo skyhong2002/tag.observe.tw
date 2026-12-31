@@ -32,16 +32,23 @@ export function eventTrend({ from, to, byOutlet }: { from: string; to: string; b
   return { since: from, until: to, unit, outlets };
 }
 
+// The legend counts only the visible period, but a rolling point can still
+// include an outlet whose last article predates the first visible bucket.
+export function rankedOutlets(rows: Outlet[], first: number) {
+  const volume = (o: Outlet) => sum(o.counts.slice(first));
+  return rows.filter((o) => sum(o.counts) > 0).sort((a, b) => volume(b) - volume(a) || a.media.localeCompare(b.media));
+}
+
 export function comparison(trend: Trend, now: number) {
   const { start, step, length } = windowOf(trend);
   // Skip partial calendar buckets, including any future dates in a date picker.
   const first = Number(start < Date.parse(trend.since));
   const end = Math.min(length, Math.floor((Math.min(now, Date.parse(trend.until)) - start) / step));
   const times = Array.from({ length: end - first }, (_, i) => new Date(start + (i + first) * step).toISOString());
-  const outlets = trend.outlets
-    .map((o) => ({ ...o, counts: o.counts.slice(first, end) }))
-    .filter((o) => sum(o.counts) > 0)
-    .sort((a, b) => sum(b.counts) - sum(a.counts) || a.media.localeCompare(b.media));
+  const outlets = rankedOutlets(
+    trend.outlets.map((o) => ({ ...o, counts: o.counts.slice(first, end) })),
+    0,
+  );
   return { times, outlets, period: { start: start + first * step, end: start + end * step, step } };
 }
 
