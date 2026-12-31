@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import MediaTrend from '../src/components/MediaTrend';
-import { comparison, DAY, dailyPeriod, eventTrend, rankedOutlets, readTrend, totals, values } from '../src/lib/media-trend.mts';
+import { comparison, DAY, eventTrend, rankedOutlets, readTrend, totals, values } from '../src/lib/media-trend.mts';
 
 vi.mock('@/components/SectionTabs', () => ({ tabClass: () => '', tabRowClass: '' }));
 vi.mock('@/lib/media-trend.mts', () => import('../src/lib/media-trend.mts'));
@@ -21,12 +21,14 @@ describe('media comparisons', () => {
       }),
     );
     expect(html).toContain('甲報');
+    expect(html).not.toContain('圖表期間');
+    expect(html).not.toContain('自訂日期');
     expect(html).not.toContain('逐時數據');
     expect(html.includes('每日數據')).toBe(unit === 'day');
     expect(html).not.toContain('收錄可能不完整');
   });
 
-  it('keeps the chart period control when the initial search is empty', () => {
+  it('shows an empty state without a separate date picker', () => {
     const until = '2026-12-31T16:00:00Z';
     const html = renderToStaticMarkup(
       createElement(MediaTrend, {
@@ -37,7 +39,7 @@ describe('media comparisons', () => {
         now: Date.parse(until),
       }),
     );
-    expect(html).toContain('圖表期間');
+    expect(html).not.toContain('圖表期間');
     expect(html).toContain('這段期間沒有收錄符合的報導');
   });
 
@@ -100,14 +102,7 @@ describe('media comparisons', () => {
     expect(values('count', counts, [], 0, 3)).toEqual([null, null, 1, 3]);
     expect(values('cumulative', counts, [], 2)).toEqual([1, 7]);
   });
-  it('accepts up to 90 complete Taipei days and includes both dates', () => {
-    const now = Date.parse('2027-01-01T00:00:00+08:00');
-    expect(dailyPeriod('2026-10-03', '2026-12-31', now)).toEqual({ start: now - 90 * DAY, end: now, step: DAY });
-    expect(dailyPeriod('2026-10-02', '2026-12-31', now)).toBeNull();
-    expect(dailyPeriod('2026-12-30', '2027-01-01', now)).toBeNull();
-    expect(dailyPeriod('2026-12-31', '2026-12-30', now)).toBeNull();
-  });
-  it('joins 90 days plus 29 warm-up days without crossing the API limit or losing filters', async ({ onTestFinished }) => {
+  it('joins 31 days plus 29 warm-up days without crossing the API limit or losing filters', async ({ onTestFinished }) => {
     const start = Date.parse('2026-09-04T00:00:00+08:00');
     let cursor = start;
     const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
@@ -126,11 +121,11 @@ describe('media comparisons', () => {
     onTestFinished(() => {
       request.mockRestore();
     });
-    const rows = await readTrend({ start, end: start + 119 * DAY, step: DAY }, { tag: '跨年', media: 'udn' }, new AbortController().signal);
-    expect(request).toHaveBeenCalledTimes(4);
-    expect(rows[0].counts).toEqual([...Array(29).fill(0), ...Array(90).fill(1)]);
+    const rows = await readTrend({ start, end: start + 60 * DAY, step: DAY }, { tag: '跨年', media: 'udn' }, new AbortController().signal);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(rows[0].counts).toEqual([...Array(30).fill(0), ...Array(30).fill(1)]);
   });
-  it('folds a one-day custom query into a single point and rejects an incomplete response', async ({ onTestFinished }) => {
+  it('folds a one-day baseline into a single point and rejects an incomplete response', async ({ onTestFinished }) => {
     const since = '2026-12-30T16:00:00.000Z',
       until = '2026-12-31T16:00:00.000Z';
     const response = (n: number) =>

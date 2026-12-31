@@ -57,15 +57,9 @@ export const totals = (rows: Outlet[], n: number) => Array.from({ length: n }, (
 export type Period = { start: number; end: number; step: number };
 export type Calculation = 'average' | 'sum';
 
-export function dailyPeriod(from: string, to: string, now: number): Period | null {
-  const start = Date.parse(from + 'T00:00:00+08:00');
-  const end = Date.parse(to + 'T00:00:00+08:00') + DAY;
-  return start < end && end <= now && end - start <= 90 * DAY ? { start, end, step: DAY } : null;
-}
-
 // The articles API caps requests at 31 days and automatically selects hourly
 // buckets up to 72 hours. Balance the chunks so the final daily chunk isn't
-// accidentally hourly. Only short custom periods need folding to days.
+// accidentally hourly. A page can have only a few complete days to fold.
 export async function readTrend({ start, end, step }: Period, filters: Record<string, string>, signal: AbortSignal) {
   const length = (end - start) / step;
   const parts = Math.ceil(length / (step === DAY ? 31 : 72));

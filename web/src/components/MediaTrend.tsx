@@ -19,7 +19,6 @@ import {
 import { taipeiTime } from '@/lib/taipei-time';
 import DeferredChart from './DeferredChart';
 import TabButtons from './TabButtons';
-import TrendPeriod, { trendInput } from './TrendPeriod';
 
 const Plot = lazy(() => import('./MediaTrendPlot'));
 const camps = [
@@ -30,6 +29,9 @@ const camps = [
 const colors = ['#347fdf', '#e47731', '#0ca679', '#a575de', '#db527c'];
 const symbols = ['circle', 'rect', 'triangle', 'diamond', 'roundRect'];
 const muted = 'text-xs leading-5 text-zinc-600 dark:text-zinc-400';
+
+const trendInput =
+  'min-h-10 min-w-0 field-sizing-content rounded-lg border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900';
 
 type Props = {
   title: string;
@@ -69,29 +71,28 @@ function useSeries(period: Period, filters: Record<string, string> | undefined) 
 }
 
 const allArticles = {};
-function Comparison({ title, names, event = false, unfiltered, view, filters, now }: Props & { view: ReturnType<typeof comparison> }) {
+function Comparison({ title, names, event = false, unfiltered, view, filters }: Props & { view: ReturnType<typeof comparison> }) {
   const [group, setGroup] = useState<'media' | 'camp'>('media');
   const [metric, setMetric] = useState<Metric>('count');
   const [picked, setPicked] = useState<string[]>();
   const [hidden, setHidden] = useState<string[]>([]);
-  const [period, setPeriod] = useState(view.period);
   const [width, setWidth] = useState(1);
   const [calc, setCalc] = useState<Calculation>('average');
-  const { start, end, step } = period;
+  const {
+    times,
+    period: { start, end, step },
+  } = view;
   const hourly = step !== DAY;
-  const length = (end - start) / step;
-  const times = Array.from({ length }, (_, i) => new Date(start + i * step).toISOString());
+  const length = times.length;
   const stamp = (t: string) => taipeiTime(t, true).slice(5, hourly ? 16 : 10);
   const size = metric === 'cumulative' ? 1 : width;
   const ratio = metric === 'share' || metric === 'within';
-  const from = start - (size - 1) * step;
-  const local = event || (step === view.period.step && from >= view.period.start && end <= view.period.end);
-  const range = { start: local ? Math.max(view.period.start, from) : from, end, step };
-  const first = (start - range.start) / step;
-  const source = useSeries(range, local ? undefined : filters);
+  // Only extend the input for rolling calculations. The page sets the visible range.
+  const first = event ? 0 : size - 1;
+  const range = { start: start - first * step, end, step };
+  const source = useSeries(range, first ? filters : undefined);
   const baseline = useSeries(range, metric === 'within' ? allArticles : undefined);
-  const offset = (range.start - view.period.start) / step;
-  const data = local ? view.outlets.map((o) => ({ ...o, counts: o.counts.slice(offset, offset + first + length) })) : source.rows;
+  const data = first ? source.rows : view.outlets;
   const error = data === null || (metric === 'within' && baseline.rows === null);
   const ready = data && (metric !== 'within' || baseline.rows);
   const volume = (o: { counts: number[] }) => sum(o.counts.slice(first));
@@ -130,7 +131,7 @@ function Comparison({ title, names, event = false, unfiltered, view, filters, no
   const visible = lines.filter((l) => !hidden.includes(l.id));
   const shown = visible.length ? visible : lines;
   const span = hourly ? '小時' : '天';
-  const windows = (hourly ? [3, 6, 12, 24] : [3, 7, 14, 30]).filter((n) => !event || n * step <= end - view.period.start);
+  const windows = (hourly ? [3, 6, 12, 24] : [3, 7, 14, 30]).filter((n) => !event || n <= length);
   const metricName = { count: '篇數', cumulative: '累計篇數', share: '報導份額', within: '媒體內占比' }[metric];
   const windowLabel = size === 1 ? '' : `，${size} ${span}移動${ratio || calc === 'sum' ? '加總' : '平均'}`;
   return (
@@ -159,15 +160,6 @@ function Comparison({ title, names, event = false, unfiltered, view, filters, no
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <TrendPeriod
-          initial={view.period}
-          now={now}
-          event={event}
-          onChange={(p) => {
-            if (p.step !== step || (event && width * p.step > p.end - view.period.start)) setWidth(1);
-            setPeriod(p);
-          }}
-        />
         {metric !== 'cumulative' && windows.length > 0 && (
           <>
             <select aria-label="移動窗口" className={trendInput} value={width} onChange={(e) => setWidth(Number(e.target.value))}>
@@ -189,7 +181,7 @@ function Comparison({ title, names, event = false, unfiltered, view, filters, no
         {group === 'media' && outlets.length > 1 && (
           <details className="text-sm open:w-full">
             <summary className="w-fit cursor-pointer px-2 py-2 font-medium text-brand-700 dark:text-brand-400">選擇媒體</summary>
-            <p className={muted}>最多 5 家，依圖表期間的總篇數排序。</p>
+            <p className={muted}>最多 5 家，依所選期間的總篇數排序。</p>
             <div className="mt-2 grid max-h-56 grid-cols-2 gap-x-3 overflow-auto rounded-lg border border-zinc-200 p-3 sm:grid-cols-3 lg:grid-cols-4 dark:border-zinc-700">
               {outlets.map((o) => {
                 const checked = chosen.includes(o.media);
