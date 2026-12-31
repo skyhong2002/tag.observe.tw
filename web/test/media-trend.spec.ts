@@ -2,13 +2,29 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import MediaTrend from '../src/components/MediaTrend';
-import { comparison, DAY, eventTrend, rankedOutlets, readTrend, totals, values } from '../src/lib/media-trend.mts';
+import { comparison, DAY, eventTrend, outletStyles, rankedOutlets, readTrend, totals, values } from '../src/lib/media-trend.mts';
 
 vi.mock('@/components/SectionTabs', () => ({ tabClass: () => '', tabRowClass: '' }));
 vi.mock('@/lib/media-trend.mts', () => import('../src/lib/media-trend.mts'));
 vi.mock('@/lib/taipei-time', () => import('../src/lib/taipei-time'));
 
 describe('media comparisons', () => {
+  it.each([false, true])('keeps brand colors across rankings and separates similar logos (dark=%s)', (dark) => {
+    const [udn, cti, ctitv] = outletStyles(['udn', 'cti', 'ctitv'], dark);
+    expect(outletStyles(['ctitv', 'udn', 'cti'], dark)[1].color).toBe(udn.color);
+    expect(udn.color).not.toBe(cti.color);
+    expect(cti.dash).not.toEqual(ctitv.dash);
+    const unknown = outletStyles(['missing', 'another'], dark);
+    expect(unknown[0].color).toBe(unknown[1].color);
+    expect(unknown[0].dash).not.toEqual(unknown[1].dash);
+  });
+
+  it('keeps the same strokes across themes even for several blue outlets', () => {
+    const keys = ['news_pchome', 'setn', 'ftv'];
+    const strokes = (dark: boolean) => outletStyles(keys, dark).map((s) => s.dash);
+    expect(strokes(true)).toEqual(strokes(false));
+  });
+
   it.each(['hour', 'day'] as const)('keeps only the daily table and leaves methodology outside the %s chart', (unit) => {
     const until = '2026-12-31T16:00:00Z';
     const counts = Array(unit === 'hour' ? 24 : 1).fill(1);

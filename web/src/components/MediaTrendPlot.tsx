@@ -7,12 +7,13 @@ import { useEffect, useRef, useState } from 'react';
 import { spreadLabels } from '@/lib/chart-labels.mts';
 import { formatTrend } from '@/lib/media-trend.mts';
 import MediaIcon from './MediaIcon';
+import TrendStroke from './TrendStroke';
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
-type Line = { media?: string; symbol: string; name: string; color: string; data: (number | null)[] };
-export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]; labels: string[]; ratio: boolean }) {
-  const labelWidth = lines[0]?.media ? 168 : 72;
+type Line = { media?: string; dash?: number[]; symbol: string; name: string; color: string; data: (number | null)[] };
+export default function MediaTrendPlot({ lines, labels, ratio, dark }: { dark: boolean; lines: Line[]; labels: string[]; ratio: boolean }) {
+  const labelWidth = lines[0]?.media ? 180 : 72;
   const ref = useRef<HTMLDivElement>(null);
   const [positions, setPositions] = useState<(number | null)[]>([]);
   useEffect(() => {
@@ -21,7 +22,6 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
     const chart = echarts.init(node);
     const draw = () => {
       chart.resize();
-      const dark = document.documentElement.dataset.theme === 'dark';
       const text = dark ? '#d4d4d8' : '#52525b';
       const wide = node.clientWidth > 540;
       chart.setOption(
@@ -61,7 +61,7 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
             showSymbol: ratio || labels.length <= 24 || line.data.includes(null),
             showAllSymbol: ratio || line.data.includes(null),
             symbolSize: labels.length > 24 ? 4 : 7,
-            lineStyle: { width: 2.5 },
+            lineStyle: { width: 2.5, type: line.dash ?? 'solid' },
           })),
         },
         true,
@@ -76,15 +76,12 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
     };
     const resize = new ResizeObserver(draw);
     resize.observe(node);
-    const theme = new MutationObserver(draw);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     draw();
     return () => {
       resize.disconnect();
-      theme.disconnect();
       chart.dispose();
     };
-  }, [lines, labels, ratio, labelWidth]);
+  }, [lines, labels, ratio, labelWidth, dark]);
   return (
     <div className="relative isolate h-full">
       {/* The transparent canvas also draws the tooltip, which must cover the end labels. */}
@@ -97,7 +94,7 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
               className="pointer-events-none absolute right-0 flex -translate-y-1/2 items-center gap-1.5 text-xs text-zinc-700 dark:text-zinc-300"
               style={{ top: positions[i], width: labelWidth }}
             >
-              <span className="h-0.5 w-3 shrink-0 rounded-full" style={{ backgroundColor: line.color }} />
+              <TrendStroke color={line.color} dash={line.dash} />
               {line.media && <MediaIcon media={line.media} title={line.name} size={16} />}
               <span className="truncate">{line.name}</span>
             </div>

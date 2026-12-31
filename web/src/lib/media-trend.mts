@@ -1,8 +1,30 @@
 import type { Camp, CoverageOutlet } from './event-thread.mts';
+import colors from './media-colors.json' with { type: 'json' };
 
 export type Outlet = { media: string; camp: Camp; counts: number[] };
 export type Trend = { since: string; until: string; unit: 'hour' | 'day'; outlets: Outlet[] };
 export type Metric = 'count' | 'share' | 'within' | 'cumulative';
+
+// Select by outlet ID, independent of rank. Only vary the stroke when nearby
+// colors would otherwise be hard to distinguish among the five selected outlets.
+const patterns = [undefined, [8, 4], [2, 3], [8, 3, 2, 3], [5, 3, 2, 3, 2, 3]];
+function similarColor(a: string, b: string) {
+  const channel = (hex: string, offset: number) => Number.parseInt(hex.slice(offset, offset + 2), 16);
+  return Math.hypot(...[1, 3, 5].map((i) => channel(a, i) - channel(b, i))) < 80;
+}
+
+export function outletStyles(keys: string[], dark: boolean) {
+  const palette: Record<string, string[]> = colors;
+  const pairs = keys.map((key) => (Object.hasOwn(palette, key) ? palette[key] : ['#52525b', '#d4d4d8']));
+  const styles: { color: string; dash?: number[] }[] = [];
+  for (const pair of pairs) {
+    // Check both themes so the line pattern survives a theme change.
+    const similar = styles.filter((_, i) => pair.some((color, t) => similarColor(color, pairs[i][t])));
+    const dash = patterns.find((pattern) => !similar.some((s) => s.dash === pattern));
+    styles.push({ color: pair[dark ? 1 : 0], dash });
+  }
+  return styles;
+}
 
 const HOUR = 3600_000;
 export const DAY = 24 * HOUR;

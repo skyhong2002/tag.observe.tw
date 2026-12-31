@@ -8,6 +8,7 @@ import {
   formatTrend,
   type Metric,
   type Outlet,
+  outletStyles,
   type Period,
   rankedOutlets,
   readTrend,
@@ -19,6 +20,7 @@ import {
 import { taipeiTime } from '@/lib/taipei-time';
 import DeferredChart from './DeferredChart';
 import TabButtons from './TabButtons';
+import TrendStroke from './TrendStroke';
 
 const Plot = lazy(() => import('./MediaTrendPlot'));
 const camps = [
@@ -26,7 +28,6 @@ const camps = [
   ['green', '偏綠', '#0ca679'],
   ['other', '其他', '#89899a'],
 ] as const;
-const colors = ['#347fdf', '#e47731', '#0ca679', '#a575de', '#db527c'];
 const symbols = ['circle', 'rect', 'triangle', 'diamond', 'roundRect'];
 const muted = 'text-xs leading-5 text-zinc-600 dark:text-zinc-400';
 
@@ -72,6 +73,15 @@ function useSeries(period: Period, filters: Record<string, string> | undefined) 
 
 const allArticles = {};
 function Comparison({ title, names, event = false, unfiltered, view, filters }: Props & { view: ReturnType<typeof comparison> }) {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setDark(root.dataset.theme === 'dark');
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
   const [group, setGroup] = useState<'media' | 'camp'>('media');
   const [metric, setMetric] = useState<Metric>('count');
   const [picked, setPicked] = useState<string[]>();
@@ -100,18 +110,20 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
   const available = picked?.filter((key) => outlets.some((o) => o.media === key));
   const chosen = available?.length ? available : outlets.slice(0, 4).map((o) => o.media);
   const all = totals(data ?? [], first + length);
+  const styles = outletStyles(chosen, dark);
   const rows =
     group === 'camp'
       ? camps.map(([key, name, color]) => ({
           key,
           name,
           color,
+          dash: undefined,
           counts: totals(
             (data ?? []).filter((o) => o.camp === key),
             first + length,
           ),
         }))
-      : chosen.map((key, i) => ({ key, name: names[key] ?? key, color: colors[i], counts: outlets.find((o) => o.media === key)!.counts }));
+      : chosen.map((key, i) => ({ key, name: names[key] ?? key, ...styles[i], counts: outlets.find((o) => o.media === key)!.counts }));
   const lines = rows.map((row, i) => {
     const base =
       metric === 'within'
@@ -246,7 +258,7 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
                         setHidden([...keep, ...off.map((line) => line.id)]);
                       }}
                     >
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: active ? l.color : '#a1a1aa' }} />
+                      <TrendStroke color={active ? l.color : '#a1a1aa'} dash={l.dash} />
                       <span className={active ? '' : 'line-through'}>{l.name}</span>
                       <span className={muted}>
                         <span className="sr-only">期間合計</span>
@@ -258,7 +270,7 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
               })}
             </ul>
             <DeferredChart className="h-64" label={title + '，' + metricName + windowLabel}>
-              <Plot lines={shown} labels={times.map(stamp)} ratio={ratio} />
+              <Plot dark={dark} lines={shown} labels={times.map(stamp)} ratio={ratio} />
             </DeferredChart>
           </div>
           {!hourly && (
