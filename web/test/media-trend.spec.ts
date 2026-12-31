@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { comparison, eventTrend, totals, values } from '../src/lib/media-trend.mts';
+import { describe, expect, it, vi } from 'vitest';
+import { comparison, DAY, dailyPeriod, eventTrend, readTrend, totals, values } from '../src/lib/media-trend.mts';
 
 describe('media comparisons', () => {
   it('keeps only complete Taipei days and ranks by visible counts', () => {
@@ -39,5 +39,59 @@ describe('media comparisons', () => {
     expect(values('cumulative', counts, [])).toEqual([1, 1, 2]);
     expect(values('share', counts, [2, 0, 1])).toEqual([50, null, 100]);
     expect(values('within', counts, [4, 2, 10])).toEqual([25, 0, 10]);
+  });
+
+  it('uses history before the first visible point, includes zeros, and weights shares by volume', () => {
+    const counts = [0, 2, 1, 6];
+    expect(values('count', counts, [], 2, 3)).toEqual([1, 3]);
+    expect(values('count', counts, [], 2, 3, 'sum')).toEqual([3, 9]);
+    expect(values('share', counts, [0, 2, 8, 20], 2, 3)).toEqual([30, 30]);
+    expect(values('count', counts, [], 0, 3)).toEqual([null, null, 1, 3]);
+    expect(values('cumulative', counts, [], 2)).toEqual([1, 7]);
+  });
+  it('accepts up to 90 complete Taipei days and includes both dates', () => {
+    const now = Date.parse('2027-01-01T00:00:00+08:00');
+    expect(dailyPeriod('2026-10-03', '2026-12-31', now)).toEqual({ start: now - 90 * DAY, end: now, step: DAY });
+    expect(dailyPeriod('2026-10-02', '2026-12-31', now)).toBeNull();
+    expect(dailyPeriod('2026-12-30', '2027-01-01', now)).toBeNull();
+    expect(dailyPeriod('2026-12-31', '2026-12-30', now)).toBeNull();
+  });
+  it('joins 90 days plus 29 warm-up days without crossing the API limit or losing filters', async ({ onTestFinished }) => {
+    const start = Date.parse('2026-09-04T00:00:00+08:00');
+    let cursor = start;
+    const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const params = new URL(String(url), 'https://example.org').searchParams;
+      const since = params.get('since')!;
+      const until = params.get('until')!;
+      expect(params.get('tag')).toBe('跨年');
+      expect(params.get('media')).toBe('udn');
+      expect(Date.parse(since)).toBe(cursor);
+      const n = (Date.parse(until) - cursor) / DAY;
+      expect(n).toBeLessThanOrEqual(31);
+      const outlets = cursor === start ? [] : [{ media: 'udn', camp: 'blue', counts: Array(n).fill(1) }];
+      cursor = Date.parse(until);
+      return Response.json({ facets: { trend: { since, until, unit: 'day', outlets } } });
+    });
+    onTestFinished(() => {
+      request.mockRestore();
+    });
+    const rows = await readTrend({ start, end: start + 119 * DAY, step: DAY }, { tag: '跨年', media: 'udn' }, new AbortController().signal);
+    expect(request).toHaveBeenCalledTimes(4);
+    expect(rows[0].counts).toEqual([...Array(29).fill(0), ...Array(90).fill(1)]);
+  });
+  it('folds a one-day custom query into a single point and rejects an incomplete response', async ({ onTestFinished }) => {
+    const since = '2026-12-30T16:00:00.000Z',
+      until = '2026-12-31T16:00:00.000Z';
+    const response = (n: number) =>
+      Response.json({
+        facets: { trend: { since, until, unit: 'hour', outlets: [{ media: 'udn', camp: 'blue', counts: Array(n).fill(1) }] } },
+      });
+    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(response(24)).mockResolvedValueOnce(response(23));
+    onTestFinished(() => {
+      request.mockRestore();
+    });
+    const run = () => readTrend({ start: Date.parse(since), end: Date.parse(until), step: DAY }, {}, new AbortController().signal);
+    expect((await run())[0].counts).toEqual([24]);
+    await expect(run()).rejects.toThrow('Incomplete trend');
   });
 });

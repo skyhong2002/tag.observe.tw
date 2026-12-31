@@ -270,7 +270,8 @@ export default async function TagPage({ params, searchParams }: { params: Promis
         <MediaTrend
           title={`#${tag} 各媒體報導趨勢`}
           trend={facets.trend}
-          names={Object.fromEntries(facets.trend.outlets.map((o) => [o.media, media[o.media]?.title ?? o.media]))}
+          names={Object.fromEntries(Object.entries(media).map(([key, o]) => [key, o.title ?? key]))}
+          filters={{ tag }}
           now={Date.now()}
         />
       )}

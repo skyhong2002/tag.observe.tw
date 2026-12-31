@@ -5,10 +5,11 @@ import * as echarts from 'echarts/core';
 import { LabelLayout } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useRef } from 'react';
+import { formatTrend } from '@/lib/media-trend.mts';
 
 echarts.use([LineChart, GridComponent, TooltipComponent, LabelLayout, CanvasRenderer]);
 
-type Line = { name: string; color: string; data: (number | null)[] };
+type Line = { symbol: string; name: string; color: string; data: (number | null)[] };
 export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]; labels: string[]; ratio: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -28,7 +29,7 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
             trigger: 'axis',
             confine: true,
             renderMode: 'richText',
-            valueFormatter: (n: number | null) => (n == null ? '—' : ratio ? n.toFixed(1) + '%' : n + ' 篇'),
+            valueFormatter: (n: number | null) => formatTrend(n, ratio) + (ratio || n == null ? '' : ' 篇'),
           },
           grid: { top: 20, bottom: 48, left: 50, right: wide ? 130 : 22 },
           xAxis: {
@@ -41,20 +42,21 @@ export default function MediaTrendPlot({ lines, labels, ratio }: { lines: Line[]
           yAxis: {
             type: 'value',
             min: 0,
-            minInterval: ratio ? undefined : 1,
+            minInterval: ratio || lines.some((l) => l.data.some((n) => n !== null && !Number.isInteger(n))) ? undefined : 1,
+            max: ratio && lines.some((l) => l.data.some((n) => n !== null && n >= 80)) ? 100 : undefined,
             splitNumber: 4,
             axisLabel: { color: text, formatter: ratio ? '{value}%' : '{value}' },
             splitLine: { lineStyle: { color: dark ? '#35353b' : '#e4e4e7' } },
           },
-          series: lines.map((line, i) => ({
+          series: lines.map((line) => ({
             name: line.name,
             type: 'line',
             data: line.data,
             color: line.color,
-            symbol: ['circle', 'rect', 'triangle', 'diamond', 'roundRect'][i],
+            symbol: line.symbol,
             // A percentage between two missing denominators has no line segment.
-            showSymbol: ratio || labels.length <= 24,
-            showAllSymbol: ratio,
+            showSymbol: ratio || labels.length <= 24 || line.data.includes(null),
+            showAllSymbol: ratio || line.data.includes(null),
             symbolSize: labels.length > 24 ? 4 : 7,
             lineStyle: { width: 2.5 },
             endLabel: {

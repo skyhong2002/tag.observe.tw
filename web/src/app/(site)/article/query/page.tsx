@@ -206,7 +206,8 @@ export default async function ArticleQueryPage({ searchParams }: { searchParams:
               title={filters.tag ? `#${filters.tag} 查詢結果的媒體趨勢` : '查詢結果的媒體趨勢'}
               unfiltered={!(filters.q || filters.credit || filters.source || filters.tag || filters.section || filters.media)}
               trend={result.facets.trend}
-              names={Object.fromEntries(result.facets.trend.outlets.map((o) => [o.media, media[o.media]?.title ?? o.media]))}
+              names={Object.fromEntries(Object.entries(media).map(([key, o]) => [key, o.title ?? key]))}
+              filters={filters}
               now={Date.now()}
             />
           )}

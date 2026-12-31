@@ -5,6 +5,7 @@ export type Trend = { since: string; until: string; unit: 'hour' | 'day'; outlet
 export type Metric = 'count' | 'share' | 'within' | 'cumulative';
 
 const HOUR = 3600_000;
+export const DAY = 24 * HOUR;
 const offset = 8 * HOUR;
 export const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
@@ -41,16 +42,63 @@ export function comparison(trend: Trend, now: number) {
     .map((o) => ({ ...o, counts: o.counts.slice(first, end) }))
     .filter((o) => sum(o.counts) > 0)
     .sort((a, b) => sum(b.counts) - sum(a.counts) || a.media.localeCompare(b.media));
-  return { times, outlets, first, end };
+  return { times, outlets, period: { start: start + first * step, end: start + end * step, step } };
 }
 
 export const totals = (rows: Outlet[], n: number) => Array.from({ length: n }, (_, i) => rows.reduce((s, o) => s + o.counts[i], 0));
 
-export function values(metric: Metric, counts: number[], base: number[]) {
+export type Period = { start: number; end: number; step: number };
+export type Calculation = 'average' | 'sum';
+
+export function dailyPeriod(from: string, to: string, now: number): Period | null {
+  const start = Date.parse(from + 'T00:00:00+08:00');
+  const end = Date.parse(to + 'T00:00:00+08:00') + DAY;
+  return start < end && end <= now && end - start <= 90 * DAY ? { start, end, step: DAY } : null;
+}
+
+// The articles API caps requests at 31 days and automatically selects hourly
+// buckets up to 72 hours. Balance the chunks so the final daily chunk isn't
+// accidentally hourly. Only short custom periods need folding to days.
+export async function readTrend({ start, end, step }: Period, filters: Record<string, string>, signal: AbortSignal) {
+  const length = (end - start) / step;
+  const parts = Math.ceil(length / (step === DAY ? 31 : 72));
+  const outlets = new Map<string, Outlet>();
+  for (let part = 0; part < parts; part++) {
+    const first = Math.floor((length * part) / parts);
+    const last = Math.floor((length * (part + 1)) / parts);
+    const since = new Date(start + first * step).toISOString();
+    const until = new Date(start + last * step).toISOString();
+    const params = new URLSearchParams({ ...filters, since, until, trend: '1', facets: '1', limit: '1' });
+    const response = await fetch('/api/v1/articles?' + params, { signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) });
+    const data: Trend | undefined = response.ok ? (await response.json()).facets?.trend : undefined;
+    if (!data || data.since !== since || data.until !== until) throw Error('Missing trend');
+    const stride = step === DAY && data.unit === 'hour' ? 24 : 1;
+    for (const row of data.outlets) {
+      if (row.counts.length !== (last - first) * stride) throw Error('Incomplete trend');
+      const merged = outlets.get(row.media) ?? { ...row, counts: Array<number>(length).fill(0) };
+      for (let i = 0; i < row.counts.length; i++) merged.counts[first + Math.floor(i / stride)] += row.counts[i];
+      outlets.set(row.media, merged);
+    }
+  }
+  return [...outlets.values()];
+}
+
+export function values(metric: Metric, counts: number[], base: number[], first = 0, width = 1, calc: Calculation = 'average') {
   let running = 0;
-  return counts.map((n, i) => {
-    if (metric === 'count') return n;
+  return counts.slice(first).map((n, i) => {
     if (metric === 'cumulative') return (running += n);
-    return base[i] ? (100 * n) / base[i] : null;
+    const end = first + i + 1;
+    if (end < width) return null;
+    const numerator = sum(counts.slice(end - width, end));
+    if (metric === 'count') return calc === 'average' ? numerator / width : numerator;
+    // A window's share is weighted by the corresponding volume, so small
+    // denominators do not carry as much weight as a whole day of coverage.
+    const denominator = sum(base.slice(end - width, end));
+    return denominator ? (100 * numerator) / denominator : null;
   });
+}
+
+export function formatTrend(n: number | null, ratio: boolean) {
+  if (n == null) return '—';
+  return ratio ? n.toFixed(1) + '%' : n.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
 }
