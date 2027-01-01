@@ -23,8 +23,12 @@ export default function MediaTrendPlot({ lines, labels, ratio, dark }: { dark: b
     const draw = () => {
       chart.resize();
       const text = dark ? '#d4d4d8' : '#52525b';
-      const wide = node.clientWidth > 540;
-      const grid = { top: 20, bottom: 48, left: 50, right: wide ? labelWidth + 8 : 22 };
+      const gap = 22;
+      const grid = { top: 20, bottom: 48, left: 50, right: 22 };
+      // Keep all series in the legend when their end labels cannot fit in the plot.
+      const crowded = (lines.length - 1) * gap > node.clientHeight - grid.top - grid.bottom;
+      const showEnds = node.clientWidth > 540 && !crowded;
+      if (showEnds) grid.right = labelWidth + 8;
       const ticks = trendTicks(labels.length, node.clientWidth - grid.left - grid.right, labels[0]?.includes(':'));
       chart.setOption(
         {
@@ -33,7 +37,9 @@ export default function MediaTrendPlot({ lines, labels, ratio, dark }: { dark: b
           tooltip: {
             trigger: 'axis',
             confine: true,
-            renderMode: 'richText',
+            renderMode: crowded ? 'html' : 'richText',
+            enterable: crowded,
+            extraCssText: 'max-height:200px;max-width:100%;overflow:auto;overscroll-behavior:contain;',
             valueFormatter: (n: number | null) => formatTrend(n, ratio) + (ratio || n == null ? '' : ' 篇'),
           },
           grid,
@@ -76,9 +82,9 @@ export default function MediaTrendPlot({ lines, labels, ratio, dark }: { dark: b
       // Keep the outlet marks in the DOM so they use the site's theme and fallback.
       const ends = lines.map((line) => {
         const last = line.data.at(-1);
-        return wide && last != null ? chart.convertToPixel({ yAxisIndex: 0 }, last) : null;
+        return showEnds && last != null ? chart.convertToPixel({ yAxisIndex: 0 }, last) : null;
       });
-      const shift = spreadLabels(ends, 22, node.clientHeight - grid.bottom);
+      const shift = spreadLabels(ends, gap, node.clientHeight - grid.bottom);
       setPositions(ends.map((y, i) => (y == null ? null : y + shift[i])));
     };
     const resize = new ResizeObserver(draw);

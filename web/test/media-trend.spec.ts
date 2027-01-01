@@ -1,3 +1,4 @@
+import { load } from 'cheerio';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,9 +7,38 @@ import { comparison, DAY, eventTrend, outletStyles, rankedOutlets, readTrend, to
 
 vi.mock('@/components/SectionTabs', () => ({ tabClass: () => '', tabRowClass: '' }));
 vi.mock('@/lib/media-trend.mts', () => import('../src/lib/media-trend.mts'));
+vi.mock('@/lib/media-icons', () => import('../src/lib/media-icons'));
 vi.mock('@/lib/taipei-time', () => import('../src/lib/taipei-time'));
 
 describe('media comparisons', () => {
+  it('lists every outlet with its logo and a selectable checkbox, in order of coverage', () => {
+    const until = '2026-12-31T16:00:00Z';
+    const keys = ['udn', 'ftv', 'ltn', 'setn', 'chinatimes', 'ebc', 'msn', 'unknown'];
+    const $ = load(
+      renderToStaticMarkup(
+        createElement(MediaTrend, {
+          title: '事件',
+          event: true,
+          trend: {
+            since: '2026-12-30T16:00:00Z',
+            until,
+            unit: 'day',
+            outlets: keys.map((media, i) => ({ media, camp: 'other' as const, counts: [i + 1] })),
+          },
+          names: { unknown: '其他報社' },
+          now: Date.parse(until),
+        }),
+      ),
+    );
+    const picker = $('#media-trend details').first();
+    expect(picker.text()).not.toContain('最多');
+    expect(picker.find('input:checked')).toHaveLength(4);
+    expect(picker.find('input:enabled')).toHaveLength(keys.length);
+    expect(picker.find('label img')).toHaveLength(keys.length - 1);
+    expect(picker.find('label').first().find('[aria-hidden]').text()).toBe('其');
+    expect(picker.find('label').last().text()).toContain('udn');
+  });
+
   it.each([false, true])('keeps brand colors across rankings and separates similar logos (dark=%s)', (dark) => {
     const [udn, cti, ctitv] = outletStyles(['udn', 'cti', 'ctitv'], dark);
     expect(outletStyles(['ctitv', 'udn', 'cti'], dark)[1].color).toBe(udn.color);
@@ -17,6 +47,14 @@ describe('media comparisons', () => {
     const unknown = outletStyles(['missing', 'another'], dark);
     expect(unknown[0].color).toBe(unknown[1].color);
     expect(unknown[0].dash).not.toEqual(unknown[1].dash);
+  });
+
+  it('cycles the stroke patterns after exhausting them for similar colors', () => {
+    const strokes = outletStyles(
+      Array.from({ length: 10 }, (_, i) => 'unknown-' + i),
+      false,
+    ).map((style) => style.dash);
+    expect(strokes.slice(5)).toEqual(strokes.slice(0, 5));
   });
 
   it('uses the reviewed red apple in both themes and falls back to neutral for missing logos', () => {
