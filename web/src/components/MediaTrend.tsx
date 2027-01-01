@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, useEffect, useState } from 'react';
+import { lazy, useEffect, useId, useState } from 'react';
 import {
   type Calculation,
   comparison,
@@ -86,6 +86,8 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
   const [group, setGroup] = useState<'media' | 'camp'>('media');
   const withinAvailable = !event && !unfiltered;
   const [metric, setMetric] = useState<Metric>(withinAvailable ? 'within' : 'count');
+  const pickerId = useId();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>();
   const [hidden, setHidden] = useState<string[]>([]);
   const {
@@ -112,6 +114,7 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
   const ready = data && (metric !== 'within' || baseline.rows);
   const volume = (o: { counts: number[] }) => sum(o.counts.slice(first));
   const outlets = rankedOutlets(data ?? [], first);
+  const canPick = group === 'media' && outlets.length > 0;
   const available = picked?.filter((key) => outlets.some((o) => o.media === key));
   // An explicitly empty selection must not restore the default four.
   const chosen = picked?.length === 0 ? picked : available?.length ? available : outlets.slice(0, 4).map((o) => o.media);
@@ -161,26 +164,40 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
           {taipeiTime(times[0], true).slice(0, hourly ? 16 : 10)} – {stamp(times[times.length - 1])} · 台北時間
         </span>
       </div>
-      <div className="flex flex-wrap justify-between gap-2">
-        <TabButtons
-          label="比較對象"
-          options={[
-            ['media', '個別媒體'],
-            ['camp', '媒體傾向'],
-          ]}
-          value={group}
-          onChange={setGroup}
-        />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <TabButtons
+            label="比較對象"
+            options={[
+              ['media', '個別媒體'],
+              ['camp', '媒體傾向'],
+            ]}
+            value={group}
+            onChange={setGroup}
+          />
+          {canPick && (
+            <button
+              type="button"
+              aria-controls={pickerId}
+              aria-expanded={pickerOpen}
+              onClick={() => setPickerOpen((open) => !open)}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1 px-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
+            >
+              <span aria-hidden="true" className="text-xs">
+                {pickerOpen ? '▼' : '▶'}
+              </span>
+              選擇媒體
+            </button>
+          )}
+        </div>
         <TabButtons
           label="報導量單位"
           options={[['count', '篇數'], ['share', '報導份額'], withinAvailable ? ['within', '媒體內占比'] : ['cumulative', '累計篇數']]}
           value={metric}
           onChange={setMetric}
         />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
         {metric !== 'cumulative' && windows.length > 0 && (
-          <>
+          <div className="flex items-center gap-2">
             <select aria-label="移動窗口" className={trendInput} value={width} onChange={(e) => setWidth(Number(e.target.value))}>
               <option value={1}>{hourly ? '每小時原值' : '每日原值'}</option>
               {windows.map((n) => (
@@ -195,39 +212,40 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
                 {metric === 'within' ? <option value="weighted">加權平均</option> : <option value="sum">移動加總</option>}
               </select>
             )}
-          </>
+          </div>
         )}
-        {group === 'media' && outlets.length > 0 && (
-          <details className="min-w-0 text-sm open:w-full">
-            <summary className="w-fit cursor-pointer px-2 py-2 font-medium text-brand-700 dark:text-brand-400">選擇媒體</summary>
-            <div className="grid max-h-56 grid-cols-2 gap-x-3 overflow-y-auto sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
-              {outlets.map((o) => {
-                const checked = chosen.includes(o.media);
-                const name = names[o.media] ?? o.media;
-                return (
-                  <label
-                    key={o.media}
-                    className="flex min-h-8 min-w-0 cursor-pointer items-center gap-1.5 px-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      className="size-3.5 shrink-0 cursor-pointer accent-brand-700 dark:accent-brand-500"
-                      onChange={() => {
-                        setPicked(checked ? chosen.filter((k) => k !== o.media) : [...chosen, o.media]);
-                        setHidden((keys) => keys.filter((id) => id !== 'media:' + o.media));
-                      }}
-                    />
-                    <MediaIcon media={o.media} title={name} size={16} />
-                    <span className="min-w-0 leading-4 wrap-anywhere sm:truncate" title={name}>
-                      {name}
-                    </span>
-                    <span className={muted}>{volume(o)}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </details>
+        {canPick && (
+          <div
+            id={pickerId}
+            hidden={!pickerOpen}
+            className="grid max-h-56 w-full grid-cols-2 gap-x-3 overflow-y-auto text-sm sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]"
+          >
+            {outlets.map((o) => {
+              const checked = chosen.includes(o.media);
+              const name = names[o.media] ?? o.media;
+              return (
+                <label
+                  key={o.media}
+                  className="flex min-h-8 min-w-0 cursor-pointer items-center gap-1.5 px-1 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    className="size-3.5 shrink-0 cursor-pointer accent-brand-700 dark:accent-brand-500"
+                    onChange={() => {
+                      setPicked(checked ? chosen.filter((k) => k !== o.media) : [...chosen, o.media]);
+                      setHidden((keys) => keys.filter((id) => id !== 'media:' + o.media));
+                    }}
+                  />
+                  <MediaIcon media={o.media} title={name} size={16} />
+                  <span className="min-w-0 leading-4 wrap-anywhere sm:truncate" title={name}>
+                    {name}
+                  </span>
+                  <span className={muted}>{volume(o)}</span>
+                </label>
+              );
+            })}
+          </div>
         )}
       </div>
       {error ? (

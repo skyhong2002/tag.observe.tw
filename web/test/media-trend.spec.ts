@@ -30,7 +30,12 @@ describe('media comparisons', () => {
         }),
       ),
     );
-    const picker = $('#media-trend details').first();
+    const toggle = $('#media-trend button[aria-controls]');
+    expect(toggle.text()).toContain('選擇媒體');
+    expect(toggle.attr('aria-expanded')).toBe('false');
+    expect(toggle.siblings('fieldset').find('legend').text()).toBe('比較對象');
+    const picker = $('#media-trend [hidden]').filter((_, el) => $(el).attr('id') === toggle.attr('aria-controls'));
+    expect(toggle.parent().find('input')).toHaveLength(0);
     expect(picker.text()).not.toContain('最多');
     expect(picker.find('input:checked')).toHaveLength(4);
     expect(picker.find('input:enabled')).toHaveLength(keys.length);
