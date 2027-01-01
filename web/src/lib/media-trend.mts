@@ -6,7 +6,7 @@ export type Trend = { since: string; until: string; unit: 'hour' | 'day'; outlet
 export type Metric = 'count' | 'share' | 'within' | 'cumulative';
 
 // Select by outlet ID, independent of rank. Only vary the stroke when nearby
-// colors would otherwise be hard to distinguish among the five selected outlets.
+// colors would otherwise be hard to distinguish among the selected outlets.
 const patterns = [undefined, [8, 4], [2, 3], [8, 3, 2, 3], [5, 3, 2, 3, 2, 3]];
 function similarColor(a: string, b: string) {
   const channel = (hex: string, offset: number) => Number.parseInt(hex.slice(offset, offset + 2), 16);
@@ -20,7 +20,9 @@ export function outletStyles(keys: string[], dark: boolean) {
   for (const pair of pairs) {
     // Check both themes so the line pattern survives a theme change.
     const similar = styles.filter((_, i) => pair.some((color, t) => similarColor(color, pairs[i][t])));
-    const dash = patterns.find((pattern) => !similar.some((s) => s.dash === pattern));
+    const used = new Set(similar.map((s) => s.dash));
+    const unused = patterns.findIndex((pattern) => !used.has(pattern));
+    const dash = patterns[unused < 0 ? similar.length % patterns.length : unused];
     styles.push({ color: pair[dark ? 1 : 0], dash });
   }
   return styles;
