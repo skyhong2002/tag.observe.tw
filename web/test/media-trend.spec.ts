@@ -96,6 +96,7 @@ describe('media comparisons', () => {
       }),
     );
     expect(html).toContain('甲報');
+    if (unit === 'hour') expect(html).toContain('value="1" selected="">每小時原值');
     expect(html).toMatch(/aria-pressed="true"[^>]*>篇數/);
     expect(html).not.toContain('媒體內占比');
     expect(html).not.toContain('圖表期間');
@@ -103,6 +104,21 @@ describe('media comparisons', () => {
     expect(html).not.toContain('逐時數據');
     expect(html.includes('每日數據')).toBe(unit === 'day');
     expect(html).not.toContain('收錄可能不完整');
+  });
+
+  it('defaults to a 24-hour average once an event has two complete windows', () => {
+    const until = '2026-12-31T17:00:00Z';
+    const html = renderToStaticMarkup(
+      createElement(MediaTrend, {
+        title: '事件',
+        event: true,
+        trend: { since: '2026-12-30T16:00:00Z', until, unit: 'hour', outlets: [{ media: 'a', camp: 'blue', counts: Array(25).fill(1) }] },
+        names: { a: '甲報' },
+        now: Date.parse(until),
+      }),
+    );
+    expect(html).toContain('value="24" selected="">24 小時窗口');
+    expect(html).toContain('value="average" selected="">移動平均');
   });
 
   it('shows an empty state without a separate date picker', () => {
