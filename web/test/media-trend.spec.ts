@@ -31,23 +31,94 @@ describe('media comparisons', () => {
     expect(strokes(true)).toEqual(strokes(false));
   });
 
+  it.each(['hour', 'day'] as const)('defaults to within-media percentages over 24 hours on a filtered %s chart', (unit) => {
+    const until = '2026-12-31T16:00:00Z';
+    const html = renderToStaticMarkup(
+      createElement(MediaTrend, {
+        title: '跨年',
+        trend: {
+          since: '2026-12-30T16:00:00Z',
+          until,
+          unit,
+          outlets: [{ media: 'a', camp: 'blue', counts: Array(unit === 'hour' ? 24 : 1).fill(1) }],
+        },
+        filters: { tag: '跨年' },
+        names: { a: '甲報' },
+        now: Date.parse(until),
+      }),
+    );
+    expect(html).toMatch(/aria-pressed="true"[^>]*>媒體內占比/);
+    if (unit === 'hour') {
+      expect(html).toContain('value="24" selected="">24 小時窗口');
+      expect(html).toContain('value="average" selected="">移動平均');
+    } else {
+      expect(html).toContain('value="1" selected="">每日原值');
+      expect(html).not.toContain('計算方式');
+    }
+  });
+
+  it('defaults to the 24-hour moving average of counts without a query filter', () => {
+    const until = '2026-12-31T16:00:00Z';
+    const html = renderToStaticMarkup(
+      createElement(MediaTrend, {
+        title: '全部報導',
+        trend: { since: '2026-12-30T16:00:00Z', until, unit: 'hour', outlets: [{ media: 'a', camp: 'blue', counts: Array(24).fill(1) }] },
+        unfiltered: true,
+        filters: {},
+        names: { a: '甲報' },
+        now: Date.parse(until),
+      }),
+    );
+    expect(html).toMatch(/aria-pressed="true"[^>]*>篇數/);
+    expect(html).not.toContain('媒體內占比');
+    expect(html).toContain('value="24" selected="">24 小時窗口');
+    expect(html).toContain('value="average" selected="">移動平均');
+  });
+
+  it('averages hourly percentages equally, skipping missing denominators but keeping genuine zeros', () => {
+    const counts = [1, 0, 1, 0];
+    const base = [2, 0, 10, 5];
+    expect(values('within', counts, base, 2, 3)).toEqual([30, 5]);
+    expect(values('within', counts, base, 2, 3, 'weighted')[0]).toBeCloseTo(100 / 6);
+    expect(values('within', [0, 0], [0, 0], 1, 2)).toEqual([null]);
+  });
+
   it.each(['hour', 'day'] as const)('keeps only the daily table and leaves methodology outside the %s chart', (unit) => {
     const until = '2026-12-31T16:00:00Z';
     const counts = Array(unit === 'hour' ? 24 : 1).fill(1);
     const html = renderToStaticMarkup(
       createElement(MediaTrend, {
-        title: '查詢',
+        title: '事件',
+        event: true,
         trend: { since: '2026-12-30T16:00:00Z', until, unit, outlets: [{ media: 'a', camp: 'blue', counts }] },
         names: { a: '甲報' },
         now: Date.parse(until),
       }),
     );
     expect(html).toContain('甲報');
+    if (unit === 'hour') expect(html).toContain('value="1" selected="">每小時原值');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>篇數/);
+    expect(html).not.toContain('媒體內占比');
     expect(html).not.toContain('圖表期間');
     expect(html).not.toContain('自訂日期');
     expect(html).not.toContain('逐時數據');
     expect(html.includes('每日數據')).toBe(unit === 'day');
     expect(html).not.toContain('收錄可能不完整');
+  });
+
+  it('defaults to a 24-hour average once an event has two complete windows', () => {
+    const until = '2026-12-31T17:00:00Z';
+    const html = renderToStaticMarkup(
+      createElement(MediaTrend, {
+        title: '事件',
+        event: true,
+        trend: { since: '2026-12-30T16:00:00Z', until, unit: 'hour', outlets: [{ media: 'a', camp: 'blue', counts: Array(25).fill(1) }] },
+        names: { a: '甲報' },
+        now: Date.parse(until),
+      }),
+    );
+    expect(html).toContain('value="24" selected="">24 小時窗口');
+    expect(html).toContain('value="average" selected="">移動平均');
   });
 
   it('shows an empty state without a separate date picker', () => {

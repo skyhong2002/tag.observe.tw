@@ -83,17 +83,21 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
     return () => observer.disconnect();
   }, []);
   const [group, setGroup] = useState<'media' | 'camp'>('media');
-  const [metric, setMetric] = useState<Metric>('count');
+  const withinAvailable = !event && !unfiltered;
+  const [metric, setMetric] = useState<Metric>(withinAvailable ? 'within' : 'count');
   const [picked, setPicked] = useState<string[]>();
   const [hidden, setHidden] = useState<string[]>([]);
-  const [width, setWidth] = useState(1);
-  const [calc, setCalc] = useState<Calculation>('average');
   const {
     times,
     period: { start, end, step },
   } = view;
   const hourly = step !== DAY;
   const length = times.length;
+  // A daily point already spans 24 hours. Events have no history before their first point.
+  const [width, setWidth] = useState(hourly && (!event || length > 24) ? 24 : 1);
+  const countCalc = useState<Calculation>('average');
+  const withinCalc = useState<Calculation>('average');
+  const [calc, setCalc] = metric === 'within' ? withinCalc : countCalc;
   const stamp = (t: string) => taipeiTime(t, true).slice(5, hourly ? 16 : 10);
   const size = metric === 'cumulative' ? 1 : width;
   const ratio = metric === 'share' || metric === 'within';
@@ -145,7 +149,8 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
   const span = hourly ? '小時' : '天';
   const windows = (hourly ? [3, 6, 12, 24] : [3, 7, 14, 30]).filter((n) => !event || n <= length);
   const metricName = { count: '篇數', cumulative: '累計篇數', share: '報導份額', within: '媒體內占比' }[metric];
-  const windowLabel = size === 1 ? '' : `，${size} ${span}移動${ratio || calc === 'sum' ? '加總' : '平均'}`;
+  const calculation = metric === 'share' || calc === 'weighted' ? '加權平均' : calc === 'sum' ? '移動加總' : '移動平均';
+  const windowLabel = size === 1 ? '' : `，${size} ${span}${calculation}`;
   return (
     <section id="media-trend" className="min-w-0 scroll-mt-20 space-y-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -166,7 +171,7 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
         />
         <TabButtons
           label="報導量單位"
-          options={[['count', '篇數'], ['share', '報導份額'], event || unfiltered ? ['cumulative', '累計篇數'] : ['within', '媒體內占比']]}
+          options={[['count', '篇數'], ['share', '報導份額'], withinAvailable ? ['within', '媒體內占比'] : ['cumulative', '累計篇數']]}
           value={metric}
           onChange={setMetric}
         />
@@ -182,10 +187,10 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
                 </option>
               ))}
             </select>
-            {width > 1 && !ratio && (
+            {width > 1 && metric !== 'share' && (
               <select className={trendInput} aria-label="計算方式" value={calc} onChange={(e) => setCalc(e.target.value as Calculation)}>
                 <option value="average">移動平均</option>
-                <option value="sum">移動加總</option>
+                {metric === 'within' ? <option value="weighted">加權平均</option> : <option value="sum">移動加總</option>}
               </select>
             )}
           </>
@@ -230,13 +235,13 @@ function Comparison({ title, names, event = false, unfiltered, view, filters }: 
             重試
           </button>
         </p>
+      ) : !(data ?? view.outlets).length ? (
+        <p role="status" className="text-sm">
+          這段期間沒有收錄符合的報導。
+        </p>
       ) : !ready ? (
         <p role="status" className="grid h-64 place-items-center text-sm">
           讀取報導趨勢…
-        </p>
-      ) : !outlets.length ? (
-        <p role="status" className="text-sm">
-          這段期間沒有收錄符合的報導。
         </p>
       ) : (
         <>

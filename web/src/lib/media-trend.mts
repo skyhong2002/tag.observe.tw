@@ -77,7 +77,7 @@ export function comparison(trend: Trend, now: number) {
 export const totals = (rows: Outlet[], n: number) => Array.from({ length: n }, (_, i) => rows.reduce((s, o) => s + o.counts[i], 0));
 
 export type Period = { start: number; end: number; step: number };
-export type Calculation = 'average' | 'sum';
+export type Calculation = 'average' | 'sum' | 'weighted';
 
 // The articles API caps requests at 31 days and automatically selects hourly
 // buckets up to 72 hours. Balance the chunks so the final daily chunk isn't
@@ -112,6 +112,16 @@ export function values(metric: Metric, counts: number[], base: number[], first =
     if (metric === 'cumulative') return (running += n);
     const end = first + i + 1;
     if (end < width) return null;
+    if (metric === 'within' && calc === 'average') {
+      let total = 0;
+      let periods = 0;
+      for (let j = end - width; j < end; j++) {
+        if (!base[j]) continue;
+        total += (100 * counts[j]) / base[j];
+        periods++;
+      }
+      return periods ? total / periods : null;
+    }
     const numerator = sum(counts.slice(end - width, end));
     if (metric === 'count') return calc === 'average' ? numerator / width : numerator;
     // A window's share is weighted by the corresponding volume, so small
